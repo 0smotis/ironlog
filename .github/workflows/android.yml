@@ -31,11 +31,6 @@ jobs:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
       - uses: android-actions/setup-android@v3
 
       - name: Install Capacitor

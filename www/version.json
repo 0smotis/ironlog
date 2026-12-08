@@ -1,6 +1,6 @@
 {
-  "version": 202612050622,
-  "size": 8654636,
-  "sha256": "41aa8596f64b29109d0ff98e898e0ad6f93c300e96e4c674e00e47d62a250fa0",
-  "notes": "Form videos: Jeff Nippard and Jeremy Ethier for every exercise, plus pin your own link"
+  "version": 202612081945,
+  "size": 8664609,
+  "sha256": "9276aad4b2895c097c4fc78ea53ea8394fe5243502bfe2d651d7c7f0a7b05869",
+  "notes": "Timed-set timer (planks, hangs, holds) that logs the set when time's up; option to keep the lock-screen banner from being swiped away"
 }

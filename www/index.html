@@ -299,6 +299,15 @@ table.rec td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:60
 .wbar .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;opacity:.92}
 .wbar .go{font-size:13px;padding:4px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent-ink) 18%,transparent);flex:none}
 #rest:not(.hidden) ~ .wbar{display:none}
+#hold:not(.hidden) ~ .wbar{display:none}
+#hold:has(~ #rest:not(.hidden)){bottom:calc(64px + 66px + env(safe-area-inset-bottom,0px))}
+.resttimer.hold .bar > i{background:var(--good)}
+.setrow .tm{height:34px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--accent);font-family:var(--display);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.setrow .tm svg{width:17px;height:17px}
+.setrow .tm.on{background:var(--accent);color:var(--accent-ink,#fff)}
+.setrow .tm.paused{background:var(--surface2);color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.setrow .tm:disabled{opacity:.35}
+.setrow.done .tm{background:var(--good-soft);color:var(--good)}
 body.has-wbar .screen{padding-bottom:150px}
 body.has-wbar .fab{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 body.has-wbar .toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
@@ -310,6 +319,7 @@ body.has-wbar .toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
   <main id="screen" class="screen" aria-live="polite"></main>
   <nav class="tabbar" aria-label="Main"><div class="in" id="tabs"></div></nav>
 </div>
+<div id="hold" class="resttimer hold hidden"></div>
 <div id="rest" class="resttimer hidden"></div>
 <div id="layer"></div>
 <div id="toasts"></div>
@@ -344,6 +354,7 @@ const DAY = 86400000;
 
 /* ---------- icons ---------- */
 const I = {
+  play: '<svg class="i" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
   home: '<svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>',
   clock: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   bell: '<svg class="i" viewBox="0 0 24 24"><path d="M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8"/></svg>',
@@ -722,7 +733,7 @@ const DEFAULT_SETTINGS = {
   units: 'lbs', restDefault: 90, autoRest: true, sound: true, vibrate: true, weekStart: 1, weeklyTarget: 4,
   showRPE: true, accent: 'ember', theme: 'system', bodyWeight: 170, barWeight: 45, plates: [45, 35, 25, 10, 5, 2.5],
   xp: { set: 5, workout: 50, pr: 50, volumePer1k: 10, streakWeek: 100, goal: 200, rep: 1, minute: 2, streakStep: 25, perFig: 250 }, name: 'Noah', prevAutofill: true, keepAwake: true, tapClears: true, workoutNotif: true, dailyNotif: true,
-  restSound: 'chime', soundVolume: 0.8, countdownTicks: true, setSound: true, celebrateSounds: true, vibePattern: 'triple', alarmStream: false, lockDetails: true,
+  restSound: 'chime', soundVolume: 0.8, countdownTicks: true, setSound: true, celebrateSounds: true, vibePattern: 'triple', alarmStream: false, lockDetails: true, holdLeadIn: 3, pinBanner: true,
 };
 const S = { settings: { ...DEFAULT_SETTINGS }, exercises: {}, templates: {}, workouts: {}, measurements: { entries: [] }, goals: {}, profile: { achievements: {}, folders: [] }, active: null };
 const UI = { view: 'home', stack: [], params: {}, exFilter: { q: '', bp: '', cat: '' }, histMode: 'list', calMonth: null, progTab: 'overview', tmplEdit: null, picker: null, editingWorkoutId: null };
@@ -1208,7 +1219,7 @@ const WN = { last: '', timer: null, off: false };
 function wnNative() { const C = window.Capacitor; return !!(C && typeof C.nativePromise === 'function' && (!C.isNativePlatform || C.isNativePlatform())); }
 function wnCall(method, opts) { return window.Capacitor.nativePromise('WorkoutNotification', method, opts || {}); }
 function wnSync(now) { if (WN.off || !wnNative()) return; clearTimeout(WN.timer); WN.timer = setTimeout(wnPush, now ? 0 : 400); }
-function wnSoundOpts() { const s = S.settings; return { sound: !!s.sound, soundId: s.restSound || 'chime', volume: s.soundVolume ?? 0.8, countdown: !!s.countdownTicks, vibrate: !!s.vibrate && s.vibePattern !== 'off', vibePattern: s.vibePattern || 'triple', alarmStream: !!s.alarmStream, lockDetails: s.lockDetails !== false }; }
+function wnSoundOpts() { const s = S.settings; return { sound: !!s.sound, soundId: s.restSound || 'chime', volume: s.soundVolume ?? 0.8, countdown: !!s.countdownTicks, vibrate: !!s.vibrate && s.vibePattern !== 'off', vibePattern: s.vibePattern || 'triple', alarmStream: !!s.alarmStream, lockDetails: s.lockDetails !== false, pinBanner: s.pinBanner !== false }; }
 // Buttons on the notification (−15 s, +15 s, Skip, Complete set) arrive here, even if they were tapped while the phone was locked.
 function wnActions() {
   if (!wnNative() || wnActions.on || typeof window.Capacitor.addListener !== 'function') return; wnActions.on = true;
@@ -1216,6 +1227,11 @@ function wnActions() {
 }
 function wnHandleAction(d) {
   const a = d.action;
+  if (holdOn() && (a === 'restMinus' || a === 'restPlus' || a === 'restSkip')) {
+    if (a === 'restSkip') A.holdDone();
+    else if (d.restEndMs > 0 && !HT.paused) { const delta = Math.round((d.restEndMs - HT.end) / 1000); HT.end = d.restEndMs; HT.total = Math.max(1, HT.total + delta); if (HT.s) HT.s.reps = HT.total; HT.lastTick = 0; tickHold(); saveW(300); WN.last = ''; wnSync(true); }
+    return;
+  }
   if (a === 'restMinus' || a === 'restPlus' || a === 'restSkip' || a === 'restSync') {
     if (d.restEndMs > Date.now()) { RT.end = d.restEndMs; RT.total = Math.max(1, Math.round((d.restTotalMs || RT.total * 1000) / 1000)); RT.lastTick = 0; if (!RT.t) RT.t = setInterval(tickRest, 250); tickRest(); }
     else { stopRest(); }
@@ -1252,6 +1268,13 @@ function wnPush() {
   const st = S.active && !UI.editingWorkoutId && S.settings.workoutNotif ? wnStatus() : null;
   if (!st) { if (WN.last !== 'stop') { WN.last = 'stop'; wnCall('stop').catch(() => { }); } return; }
   const payload = { ...st, ...wnSoundOpts(), restEndMs: RT.end > Date.now() ? RT.end : 0, restTotalMs: RT.end > Date.now() ? RT.total * 1000 : 0, remindAfterMs: 30 * 60 * 1000, canComplete: / · Set \d+ of \d+$/.test(st.title || ''), ...wnAfter() }; delete payload.short;
+  // A running timed set (plank, hang…) uses the phone's countdown + alarm, so it still rings with the screen locked.
+  if (holdOn()) {
+    const hf = holdFind(), setTxt = hf ? `set ${hf.j + 1} of ${hf.x.sets.length}` : '';
+    if (HT.paused) { payload.title = `Paused · ${HT.name}`; payload.restEndMs = 0; payload.restTotalMs = 0; }
+    else { payload.restEndMs = HT.end; payload.restTotalMs = HT.total * 1000; payload.restTitle = `Hold · ${HT.name}${setTxt ? ', ' + setTxt : ''}`; payload.restOverTitle = `Time! ${HT.name} done`; payload.restOverText = 'Set logged — open IronLog'; }
+    payload.canComplete = false; payload.completeRestSec = 0;
+  }
   const key = JSON.stringify(payload); if (key === WN.last) return; WN.last = key;
   wnCall('update', payload).catch(e => { const m = String(e && e.message || e); if (/not implemented|not available|plugin/i.test(m)) WN.off = true; console.warn('workout notification', m); });
 }
@@ -1570,14 +1593,14 @@ function vWorkout() {
 function localISO(t) { const d = new Date(t); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
 function exBlock(x, i, w, rpe) {
   const ex = exById(x.exId); const prev = prevSets(x.exId, w); const rec = recordsFor(x.exId, w.start, w.id);
-  const cols = colsFor(ex.type);
+  const cols = colsFor(ex.type); const hold = ex.type === 'dur' && !UI.editingWorkoutId;
   return `<div class="exblock ${x.ss ? 'ss' + x.ss : ''}" id="exb${i}">
     <div class="exhead"><button class="name" onclick="A.openEx('${x.exId}')">${esc(ex.name)}${x.ss ? ` <span class="pill info">Superset ${x.ss}</span>` : ''}</button>${exVideoBtn(x.exId, true)}<button class="iconbtn" onclick="A.exMenu(${i})" aria-label="Exercise options">${I.more}</button></div>
     <textarea class="exnote" placeholder="Notes for this exercise" oninput="A.exField(${i},'notes',this.value)">${esc(x.notes)}</textarea>
     <div class="rest-inline">${I.timer} Rest <button class="btn xs" onclick="A.exRest(${i})">${x.restSec ? fmtDur(x.restSec) : 'off'}</button>${rec.max1rm ? `<span style="margin-left:auto">Best 1RM ${fmtW(Math.round(rec.max1rm))}</span>` : ''}</div>
-    <div class="sets ${rpe ? '' : 'norpe'}" style="grid-template-columns:40px 1fr ${cols.map(() => '66px').join(' ')} ${rpe ? '44px' : ''} 44px">
-      <div class="h">Set</div><div class="h">Previous</div>${cols.map(c => `<div class="h">${c.label}</div>`).join('')}${rpe ? '<div class="h">RPE</div>' : ''}<div class="h">${I.check}</div>
-      ${x.sets.map((s, j) => setRow(s, j, i, x, ex, prev, cols, rpe)).join('')}
+    <div class="sets ${rpe ? '' : 'norpe'}" style="grid-template-columns:40px 1fr ${cols.map(() => '66px').join(' ')} ${rpe ? '44px' : ''} ${hold ? '44px ' : ''}44px">
+      <div class="h">Set</div><div class="h">Previous</div>${cols.map(c => `<div class="h">${c.label}</div>`).join('')}${rpe ? '<div class="h">RPE</div>' : ''}${hold ? '<div class="h">Timer</div>' : ''}<div class="h">${I.check}</div>
+      ${x.sets.map((s, j) => setRow(s, j, i, x, ex, prev, cols, rpe, hold)).join('')}
     </div>
     <button class="btn sm block addset" onclick="A.addSet(${i})">${I.plus} Add set</button>
   </div>`;
@@ -1592,7 +1615,7 @@ function colsFor(type) {
   return [{ k: 'weight', label: unit(), ph: '0' }, { k: 'reps', label: 'Reps', ph: '0' }];
 }
 function setLabel(s, j, sets) { if (s.type === 'W') return 'W'; if (s.type === 'D') return 'D'; if (s.type === 'F') return 'F'; let n = 0; for (let k = 0; k <= j; k++) if (sets[k].type !== 'W') n++; return n; }
-function setRow(s, j, i, x, ex, prev, cols, rpe) {
+function setRow(s, j, i, x, ex, prev, cols, rpe, hold) {
   const p = prev[j]; const pv = p ? setDisp(p, ex) : '';
   const val = (c) => { const v = s[c.k]; if (v == null || v === '') return ''; if (c.time) return fmtDur(v); if (c.raw || c.k === 'reps') return v; return toDisp(v); };
   const ph = (c) => { if (!p) return c.ph; const v = p[c.k]; if (v == null) return c.ph; if (c.time) return fmtDur(v); if (c.raw || c.k === 'reps') return v; return toDisp(v); };
@@ -1601,7 +1624,7 @@ function setRow(s, j, i, x, ex, prev, cols, rpe) {
     <button class="prev" onclick="A.fillPrev(${i},${j})" title="Tap to use previous">${esc(pv)}</button>
     ${cols.map(c => `<input type="${c.time ? 'text' : 'number'}" inputmode="decimal" step="any" placeholder="${ph(c)}" value="${val(c)}" onchange="A.setVal(${i},${j},'${c.k}',this.value,${!!c.time})" aria-label="${c.label}">`).join('')}
     ${rpe ? `<input type="number" inputmode="decimal" step="0.5" min="1" max="10" placeholder="—" value="${s.rpe ?? ''}" onchange="A.setVal(${i},${j},'rpe',this.value,false)" aria-label="RPE">` : ''}
-    <button class="ck" onclick="A.toggleDone(${i},${j})" aria-label="Complete set">${I.check}</button>
+    ${hold ? holdBtn(s, i, j) : ''}<button class="ck" onclick="A.toggleDone(${i},${j})" aria-label="Complete set">${I.check}</button>
   </div>`;
 }
 function parseDur(v) { if (v == null || v === '') return null; v = String(v).trim(); if (/^\d+$/.test(v)) return +v; const parts = v.split(':').map(Number); if (parts.some(isNaN)) return null; return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1]; }
@@ -1632,6 +1655,7 @@ A.applyType = (i, j, t) => { curW().exercises[i].sets[j].type = t; closeLayer();
 A.delSet = (i, j) => { const x = curW().exercises[i]; x.sets.splice(j, 1); closeLayer(); saveW(300); render(); };
 A.toggleDone = (i, j) => {
   const w = curW(), x = w.exercises[i], s = x.sets[j]; const ex = exById(x.exId);
+  if (typeof HT !== 'undefined' && HT.s === s) { clearInterval(HT.t); holdClear(); }
   if (!s.done) {
     // autofill from previous / placeholder when blank
     const p = prevSets(x.exId, w)[j];
@@ -1751,6 +1775,102 @@ function tickRest() {
 A.restAdj = d => { RT.lastTick = 0; RT.end += d * 1000; RT.total = Math.max(1, RT.total + d); tickRest(); wnSync(); };
 A.restSkip = () => stopRest();
 A.restSheet = () => { const opts = [30, 45, 60, 90, 120, 150, 180, 240, 300]; sheet(`<h2>Rest timer</h2><div class="chips">${opts.map(o => `<button class="chip" onclick="A.closeLayer();primeAudio();startRest(${o})">${fmtDur(o)}</button>`).join('')}</div><p class="small muted" style="margin:0">Timers start automatically after each completed set (change in Settings). Tap an exercise's rest chip to set a per-exercise rest.</p>`); };
+
+/* ---------- hold timer: timed sets (planks, hangs, L-sits…) count down and log themselves ---------- */
+// HT.s is the set object being timed (so reordering exercises mid-hold can't log the wrong set).
+const HT = { s: null, exId: '', name: '', total: 0, end: 0, leadEnd: 0, startAt: 0, paused: null, t: null, lastTick: 0, lastLead: 0 };
+function holdOn() { return !!HT.s; }
+function holdBtn(s, i, j) {
+  if (s.done) return `<button class="tm" disabled aria-label="Timer">${I.timer}</button>`;
+  if (HT.s === s) { const lead = HT.leadEnd && Date.now() < HT.leadEnd; const txt = HT.paused ? fmtDur(Math.ceil(HT.paused.left / 1000)) : lead ? String(Math.ceil((HT.leadEnd - Date.now()) / 1000)) : fmtDur(Math.ceil(holdLeft() / 1000)); return `<button class="tm ${HT.paused ? 'paused' : 'on'}" id="htbtn" onclick="A.holdTap(${i},${j})" aria-label="${HT.paused ? 'Resume timer' : 'Pause timer'}">${txt}</button>`; }
+  return `<button class="tm" onclick="A.holdTap(${i},${j})" aria-label="Start timer">${I.timer}</button>`;
+}
+function holdFind() { const w = S.active; if (!w || !HT.s) return null; for (let i = 0; i < w.exercises.length; i++) { const j = w.exercises[i].sets.indexOf(HT.s); if (j >= 0) return { i, j, x: w.exercises[i] }; } return null; }
+function holdLeft() { return HT.paused ? HT.paused.left : Math.max(0, HT.end - Date.now()); }
+function holdClear() { clearInterval(HT.t); Object.assign(HT, { s: null, exId: '', name: '', total: 0, end: 0, leadEnd: 0, startAt: 0, paused: null, t: null, lastTick: 0, lastLead: 0 }); const el = $('#hold'); if (el) { el.classList.add('hidden'); el.innerHTML = ''; } }
+function holdTarget(i, j) { const w = S.active, x = w.exercises[i], s = x.sets[j]; if (s.reps > 0) return s.reps; const p = prevSets(x.exId, w)[j]; return p && p.reps > 0 ? p.reps : 0; }
+A.holdTap = (i, j) => {
+  if (UI.editingWorkoutId || !S.active) return;
+  const s = S.active.exercises[i].sets[j]; if (!s || s.done) return;
+  if (HT.s === s) { A.holdPause(); return; }
+  const t = holdTarget(i, j); if (!t) { A.holdPick(i, j); return; }
+  holdBegin(i, j, t);
+};
+A.holdPick = (i, j) => {
+  const ex = exById(S.active.exercises[i].exId), opts = [10, 15, 20, 30, 45, 60, 90, 120, 180];
+  const o = sheet(`<h2>${esc(ex.name)} · how long?</h2><div class="chips">${opts.map(v => `<button class="chip" onclick="A.closeLayer();A.holdSet(${i},${j},${v})">${fmtDur(v)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px"><input class="f" id="hp_in" placeholder="Custom (m:ss or seconds)" inputmode="numeric"><button class="btn primary" id="hp_go">Start</button></div>`);
+  const go = () => { const v = parseDur(o.querySelector('#hp_in').value); if (!(v > 0)) { toast('Enter a time like 0:45 or 45'); return; } closeLayer(); A.holdSet(i, j, v); };
+  o.querySelector('#hp_go').onclick = go; o.querySelector('#hp_in').onkeydown = e => { if (e.key === 'Enter') go(); };
+};
+A.holdSet = (i, j, v) => { const s = S.active && S.active.exercises[i] && S.active.exercises[i].sets[j]; if (!s) return; s.reps = v; saveW(300); holdBegin(i, j, v); };
+function holdBegin(i, j, sec) {
+  const x = S.active.exercises[i], s = x.sets[j];
+  if (holdOn()) holdClear();
+  if (RT.end) stopRest();
+  primeAudio();
+  const lead = Math.max(0, +S.settings.holdLeadIn || 0), now = Date.now();
+  Object.assign(HT, { s, exId: x.exId, name: exById(x.exId).name, total: sec, leadEnd: lead ? now + lead * 1000 : 0, startAt: now + lead * 1000, end: now + (lead + sec) * 1000, paused: null, lastTick: 0, lastLead: 0 });
+  HT.t = setInterval(tickHold, 200);
+  render(); tickHold(); WN.last = ''; wnSync(true);
+}
+function holdBar() {
+  let el = $('#hold'); if (!el) return null;
+  if (el.classList.contains('hidden') || !el.firstElementChild) {
+    el.innerHTML = `<div class="in"><div style="min-width:70px"><span class="t" id="ht_t"></span><div class="small" id="ht_l" style="opacity:.75;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px"></div></div><div class="bar"><i id="ht_b"></i></div><button id="ht_p" onclick="A.holdPause()">Pause</button><button onclick="A.holdAdj(15)">+15</button><button onclick="A.holdDone()">Done</button><button onclick="A.holdStop()" aria-label="Cancel timer">✕</button></div>`;
+    el.classList.remove('hidden');
+  }
+  return el;
+}
+function tickHold() {
+  if (!holdOn()) return;
+  if (!holdFind()) { holdClear(); render(); return; }
+  const now = Date.now(); holdBar();
+  const t = $('#ht_t'), l = $('#ht_l'), b = $('#ht_b'), p = $('#ht_p'), btn = document.getElementById('htbtn');
+  if (p) p.textContent = HT.paused ? 'Resume' : 'Pause';
+  if (HT.paused) { if (l) l.textContent = 'Paused · ' + HT.name; return; }
+  if (HT.leadEnd && now < HT.leadEnd) {
+    const s = Math.ceil((HT.leadEnd - now) / 1000);
+    if (t) t.textContent = String(s); if (l) l.textContent = 'Get ready · ' + HT.name; if (b) b.style.width = '0%';
+    if (btn) btn.textContent = s;
+    if (HT.lastLead !== s) { HT.lastLead = s; if (appOnScreen()) playSnd('tick', 0.7); }
+    return;
+  }
+  if (HT.leadEnd) { HT.leadEnd = 0; if (appOnScreen()) { playSnd('set', 0.9); vibe('short'); } }
+  const left = Math.max(0, HT.end - now), s = Math.ceil(left / 1000), txt = fmtDur(s);
+  if (t && t.textContent !== txt) t.textContent = txt;
+  if (l) l.textContent = HT.name;
+  if (b) b.style.width = Math.round((1 - left / (HT.total * 1000)) * 100) + '%';
+  if (btn && btn.textContent !== txt) btn.textContent = txt;
+  if (s >= 1 && s <= 3 && left > 0 && HT.lastTick !== s && left < s * 1000 - 50) { HT.lastTick = s; sfx.tick(); }
+  if (left <= 0) holdFinish(true);
+}
+// full = the countdown ran out; otherwise "Done" was tapped and the time actually held is logged.
+function holdFinish(full) {
+  const f = holdFind(); const s = HT.s, end = HT.end, name = HT.name;
+  const late = full && Date.now() - end > 2000;
+  const held = full ? HT.total : Math.max(1, Math.round(HT.total - holdLeft() / 1000));
+  const started = !HT.leadEnd || Date.now() >= HT.leadEnd || HT.paused;
+  holdClear();
+  if (!f || s.done) { render(); wnSync(true); return; }
+  if (!full && !started) { render(); WN.last = ''; wnSync(true); return; }
+  s.reps = held;
+  if (full && !late) beep();
+  A.toggleDone(f.i, f.j);
+  if (late && s.done) { s.doneAt = end; saveW(300); }
+  if (!s.pr || !s.pr.length) toast(`${name}: ${fmtDur(held)} logged`);
+  WN.last = ''; wnSync(true);
+}
+A.holdPause = () => {
+  if (!holdOn()) return;
+  const now = Date.now();
+  if (HT.paused) { HT.end = now + HT.paused.left; HT.leadEnd = 0; HT.paused = null; HT.lastTick = 0; }
+  else { HT.paused = { left: Math.max(0, HT.end - now - (HT.leadEnd > now ? HT.leadEnd - now : 0)) }; HT.leadEnd = 0; }
+  tickHold(); render(); WN.last = ''; wnSync(true);
+};
+A.holdAdj = d => { if (!holdOn()) return; if (HT.paused) HT.paused.left += d * 1000; else HT.end += d * 1000; HT.total = Math.max(1, HT.total + d); HT.lastTick = 0; if (HT.s) { HT.s.reps = HT.total; saveW(300); } tickHold(); WN.last = ''; wnSync(true); };
+A.holdDone = () => { if (holdOn()) holdFinish(false); };
+A.holdStop = () => { if (!holdOn()) return; holdClear(); render(); WN.last = ''; wnSync(true); };
 
 /* ---- plate calculator ---- */
 A.plateCalc = () => {
@@ -2078,13 +2198,15 @@ function soundCard() {
     ${tog('Sound', 'sound')}
     <div class="row between"><span>Volume</span><input type="range" id="snd_vol" min="0" max="1" step="0.05" value="${s.soundVolume ?? 0.8}" style="width:160px;accent-color:var(--accent)" onchange="A.setPath('soundVolume',+this.value);playSnd('rest_'+S.settings.restSound,1,true)"></div>
     <div><div class="small" style="margin-bottom:6px">Rest-over sound <span class="muted">· tap to hear it</span></div><div class="chips">${REST_SOUNDS.map(([k, l]) => `<button class="chip ${s.restSound === k ? 'on' : ''}" onclick="A.pickRestSound('${k}')">${l}</button>`).join('')}</div></div>
-    ${tog('3-2-1 countdown ticks', 'countdownTicks', 'Ticks in the last three seconds of rest')}
+    ${tog('3-2-1 countdown ticks', 'countdownTicks', 'Ticks in the last three seconds of rest and of timed sets')}
+    <div><div class="small" style="margin-bottom:6px">Timed-set lead-in <span class="muted">· get-ready countdown before planks, hangs, holds</span></div><div class="chips">${[[0, 'Off'], [3, '3 s'], [5, '5 s'], [10, '10 s']].map(([v, l]) => `<button class="chip ${(s.holdLeadIn ?? 3) === v ? 'on' : ''}" onclick="A.set('holdLeadIn',${v})">${l}</button>`).join('')}</div></div>
     ${tog('Set-complete click', 'setSound')}
     ${tog('Celebration sounds', 'celebrateSounds', 'PRs, level-ups, achievements, figurines, finishing a workout')}
     ${tog('Vibrate', 'vibrate', 'Phones only')}
     <div><div class="small" style="margin-bottom:6px">Vibration pattern</div><div class="chips">${VIBE_LABELS.map(([k, l]) => `<button class="chip ${s.vibePattern === k ? 'on' : ''}" onclick="A.pickVibe('${k}')">${l}</button>`).join('')}</div></div>
     ${tog('Ring through silent mode', 'alarmStream', 'Android app: plays the rest alarm on the alarm volume, like a clock alarm')}
     ${tog('Show details on lock screen', 'lockDetails', 'Android app: exercise, set and timer visible without unlocking')}
+    ${tog('Keep banner from being swiped away', 'pinBanner', 'Android app: the workout banner stays put until you finish or cancel the workout')}
     <button class="btn block" onclick="A.testAlert()">${native ? 'Test lock-screen alert (5 s)' : 'Test rest alert'}</button>
     ${native ? '' : '<div class="small muted">Lock-screen notifications and alarms that ring with the screen off need the IronLog Android app; in a browser the sound plays while the page is open.</div>'}
   </div>`;
@@ -2096,7 +2218,7 @@ A.testAlert = () => {
   if (typeof wnNative === 'function' && wnNative()) { wnCall('test', { ...wnSoundOpts(), seconds: 5 }).then(() => toast('Lock your phone — the alert fires in 5 s')).catch(e => toast('Test failed: ' + (e && e.message || e))); return; }
   toast('Rest alert in 5 s'); let n = 5; const t = setInterval(() => { n--; if (n <= 3 && n >= 1) sfx.tick(); if (n <= 0) { clearInterval(t); beep(); } }, 1000);
 };
-A.set = (k, v) => { S.settings[k] = v; save('settings', 'main'); applyTheme(); render(); if (['workoutNotif', 'sound', 'vibrate', 'countdownTicks', 'alarmStream', 'lockDetails'].includes(k)) { WN.last = ''; wnSync(true); } if (k === 'dailyNotif') dailySync(true); };
+A.set = (k, v) => { S.settings[k] = v; save('settings', 'main'); applyTheme(); render(); if (['workoutNotif', 'sound', 'vibrate', 'countdownTicks', 'alarmStream', 'lockDetails', 'pinBanner'].includes(k)) { WN.last = ''; wnSync(true); } if (k === 'dailyNotif') dailySync(true); };
 A.setPath = (p, v) => { const ks = p.split('.'); let o = S.settings; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; save('settings', 'main'); if (p === 'soundVolume') { WN.last = ''; wnSync(true); } };
 A.setPlates = v => { const ps = v.split(/[,\s]+/).map(x => fromDisp(x)).filter(x => x > 0); if (ps.length) { S.settings.plates = ps.sort((a, b) => b - a); save('settings', 'main'); render(); } };
 A.exportData = async () => {

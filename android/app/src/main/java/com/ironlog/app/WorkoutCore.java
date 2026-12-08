@@ -50,6 +50,7 @@ final class WorkoutCore {
     static final String A_IDLE = "com.ironlog.app.IDLE";
     static final String A_DAILY = "com.ironlog.app.DAILY";
     static final String A_TEST = "com.ironlog.app.TEST";
+    static final String A_REPOST = "com.ironlog.app.REPOST";
 
     static final String EXTRA_ROUTINE = "ironlog_routine";
     private static final String PREFS = "ironlog_native";
@@ -178,6 +179,7 @@ final class WorkoutCore {
         long restEnd = st.optLong("restEndMs", 0);
         boolean resting = !restOver && restEnd > now;
         boolean details = st.optBoolean("lockDetails", true);
+        boolean pinned = st.optBoolean("pinBanner", true);
 
         String title;
         String text;
@@ -198,7 +200,7 @@ final class WorkoutCore {
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setSubText(workoutName)
-                .setOngoing(true)
+                .setOngoing(pinned)
                 .setOnlyAlertOnce(!restOver)
                 .setContentIntent(openApp(c, null, 1))
                 .setCategory(restOver ? Notification.CATEGORY_ALARM : "stopwatch")
@@ -229,7 +231,12 @@ final class WorkoutCore {
                     .build();
             b.setPublicVersion(pub);
         }
-        notify(c, ID_WORKOUT, b.build());
+        // Newer Android lets people swipe away even "ongoing" banners. When the banner is pinned, a swipe
+        // (or "Clear all") puts it straight back; it only goes away when the workout is finished or cancelled.
+        if (pinned) b.setDeleteIntent(broadcast(c, A_REPOST, 15, null));
+        Notification n = b.build();
+        if (pinned) n.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT;
+        notify(c, ID_WORKOUT, n);
     }
 
     // ---------------------------------------------------------------- alarms

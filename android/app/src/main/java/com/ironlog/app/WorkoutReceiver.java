@@ -34,6 +34,12 @@ public class WorkoutReceiver extends BroadcastReceiver {
                 case WorkoutCore.A_REST_ALARM:
                     restAlarm(c);
                     break;
+                case WorkoutCore.A_REPOST: {
+                    // The workout banner was swiped away; bring it back while a workout is still running.
+                    JSONObject st = WorkoutCore.state(c);
+                    if (st != null && st.optBoolean("pinBanner", true)) WorkoutCore.postWorkout(c, st, false);
+                    break;
+                }
                 case WorkoutCore.A_TEST:
                     testAlarm(c);
                     break;

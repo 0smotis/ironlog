@@ -6,3 +6,6 @@ node_modules/
 signing/
 .DS_Store
 Thumbs.db
+# build output for the artifact, and real backups used by tests
+dist/
+tests/fixtures/private/

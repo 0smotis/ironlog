@@ -1,0 +1,250 @@
+/* ====================== MOBILITY (MASTER_PLAN §5 MobilityScreen, MobilityEditor, MobilityAttach) ====================== */
+// Standalone flows start a kind:'mobility' workout; warm-ups and cool-downs go into the lifting session as role
+// 'prep' / 'mobility' exercises. The runner is ui/sequence.js.
+function mobMin(sec) { return `${Math.max(1, Math.round(sec / 60))} min`; }
+function mobTargetsText(ts) { return (ts || []).slice(0, 4).map(t => MOB_TARGET_LABEL[t]).join(' · '); }
+function mobFlowCopy(r) { return { name: r.name, mode: r.mode, context: r.context, targets: (r.targets || []).slice(), steps: r.steps.map(s => ({ ...s })), estSec: flowEstSec(r.steps) }; }
+function mobStepText(s) { const ex = exById(s.exId); return `${s.reps ? `${s.reps} reps` : fmtDur(s.sec)}${s.sides === 2 ? (ex.type === 'dur' || s.reps ? ' per side' : ' × 2') : ''}`; }
+
+/* ---- running a flow ---- */
+// Into the lifting session in progress: 'pre' → warm-up drills before the lifting, 'post' → cool-down at the end.
+function mobRunInWorkout(flow, context) {
+  const w = S.active; if (!w || !flow || !flow.steps.length) return;
+  const role = context === 'pre' ? 'prep' : 'mobility';
+  insertFlow(w, flow, role); saveW(300);
+  flowStart({ roles: [role], title: flow.name, context, mode: flow.mode });
+}
+// As its own session. With a workout already running, offer to add it there instead.
+function mobRunStandalone(flow) {
+  if (!flow || !flow.steps.length) { toast('This flow has no drills'); return; }
+  const begin = () => { S.active = newWorkoutFromTemplate(flowAsRoutine(flow)); S.active.kind = 'mobility'; save('active', 'main'); flowStart({ title: flow.name, context: 'standalone', mode: flow.mode }); };
+  if (!S.active) { begin(); return; }
+  const lifting = workoutKind(S.active) !== 'mobility', started = S.active.exercises.some(x => !isMobRole(x) && x.sets.some(s => s.done));
+  const o = modal(`<h2>Workout in progress</h2><p class="t2" style="margin:0">${esc(S.active.name)} is still running.</p>
+    <div class="stack" style="gap:8px">${lifting ? `<button class="btn primary block" id="mr_add">Add as ${started ? 'a cool-down' : 'a warm-up'} to it</button>` : ''}<button class="btn danger block" id="mr_new">Discard it & start this flow</button><button class="btn ghost block" id="mr_no">Cancel</button></div>`);
+  if (lifting) o.querySelector('#mr_add').onclick = () => { o.remove(); mobRunInWorkout(flow, started ? 'post' : 'pre'); };
+  o.querySelector('#mr_new').onclick = () => { o.remove(); stopRest(); if (holdOn()) holdClear(); flowStop(true); begin(); };
+  o.querySelector('#mr_no').onclick = () => o.remove();
+}
+
+// Workout screen: resume a flow that is running or has drills left.
+function mobWorkoutCard(w, editing) {
+  if (editing) return '';
+  const F = UI.flow, live = F && flowW() === w && F.phase !== 'done';
+  const all = workoutKind(w) === 'mobility', open = w.exercises.filter(x => (all || isMobRole(x)) && x.sets.some(s => !s.done));
+  if (!live && !open.length) return '';
+  const what = live ? F.title : all ? 'the flow' : open[0].role === 'prep' ? 'the warm-up' : 'the cool-down';
+  return `<button class="card mobrun row" style="gap:10px;text-align:left" onclick="${live ? 'A.flowOpen()' : 'A.flowResume()'}"><span class="mobplay">${I.play}</span><div style="flex:1;min-width:0"><b>${live ? `${esc(what)} is running` : `Resume ${esc(what)}`}</b><div class="small muted">${live ? `Drill ${F.idx + 1} of ${F.queue.length} · open the timer` : `${open.length} ${open.length === 1 ? 'drill' : 'drills'} left · guided timer`}</div></div>${I.chev}</button>`;
+}
+// "Save as flow" from a finished mobility session's summary.
+A.mobSaveFromWorkout = async wid => {
+  const w = S.workouts[wid]; if (!w) return; const name = await promptDlg('Name this flow', w.name); if (name === null) return;
+  const steps = w.exercises.map(x => { const ex = exById(x.exId), d = mobDrill(x.exId), sides = x.sets.length === 2 && d && d.mob.perSide ? 2 : 1; const o = { exId: x.exId, sides, sec: ex.type === 'dur' ? Math.max(...x.sets.map(z => +z.reps || 0), 10) : (d ? d.mob.sec : 40) }; if (ex.type !== 'dur') o.reps = Math.max(...x.sets.map(z => +z.reps || 0), 1); return o; });
+  const id = saveMobFlow({ name: name || w.name, mode: steps.length && flowEstSec(steps) >= 1200 ? 'deep' : flowEstSec(steps) >= 600 ? 'standard' : 'express', context: 'standalone', steps });
+  save('mobilityRoutines', id); toast('Flow saved · find it under Mobility');
+};
+
+/* ---- the warm-up / cool-down offer around a lifting session ---- */
+// Shows the three modes built for this session (with their real length) and runs the one picked.
+function mobOfferSheet(context, { title, sub = '', budget = Infinity, defMode, skipLabel, onSkip } = {}) {
+  const w = S.active; if (!w) return;
+  const seed = dateKey(Date.now()), exs = w.exercises, flows = {};
+  const rows = MOB_MODE_ORDER.map(m => {
+    const f = flows[m] = buildFlow({ mode: m, context, exercises: exs, seed }), over = f.estSec > budget;
+    return `<button class="mobopt ${m === defMode ? 'def' : ''}" ${over ? 'disabled' : ''} onclick="A.mobOffer('${m}')"><div class="row between"><b>${MOB_MODES[m].label}</b><span class="small muted tnum">${mobMin(f.estSec)}</span></div><div class="small muted">${f.steps.length} drills · ${esc(f.steps.slice(0, 3).map(s => exById(s.exId).name).join(', '))}${f.steps.length > 3 ? '…' : ''}${over ? ' · longer than your time cap allows' : ''}</div></button>`;
+  });
+  UI._mobOffer = { context, flows, onSkip };
+  sheet(`<h2>${esc(title)}</h2>${sub ? `<p class="small muted" style="margin:0">${sub}</p>` : ''}<div class="stack" style="gap:8px">${rows.join('')}</div>
+    <button class="btn ghost block" onclick="A.mobOfferSkip()">${esc(skipLabel || 'Skip')}</button>
+    <div class="small muted">Change what happens by default in Settings → Mobility, or per routine in its editor.</div>`);
+}
+A.mobOffer = m => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.flows[m]) mobRunInWorkout(o.flows[m], o.context); };
+A.mobOfferSkip = () => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.onSkip) o.onSkip(); };
+
+// After a routine starts (A.startTemplate): the pre-workout warm-up it asks for.
+function mobAfterStart(t) {
+  const w = S.active; if (!w || workoutKind(w) === 'mobility') return;
+  const a = mobAttach(t, 'pre'); if (a.action === 'off') return;
+  const budget = preBudgetSec(t), cap = t && t.capSec ? `${Math.round(t.capSec / 60)}-min cap` : 'time cap';
+  const focus = mobTargetsText(sessionTargets(w.exercises));
+  if (a.action === 'ask') {
+    const fit = fitMobMode(a.mode, budget);
+    if (!fit.mode) return; // no warm-up fits before the cap
+    mobOfferSheet('pre', { title: 'Warm up first?', sub: focus ? `For ${esc(w.name)}: ${esc(focus)}` : '', budget, defMode: fit.mode, skipLabel: 'Skip the warm-up' });
+    return;
+  }
+  let flow;
+  if (a.action === 'flow') {
+    flow = mobFlowCopy(mobFlowById(a.flowId));
+    if (flow.estSec > budget) {
+      const fit = fitMobMode(flow.mode, budget); if (!fit.mode) { toast(`No time for a warm-up within the ${cap}`); return; }
+      toast(`${flow.name} is longer than the time left before your ${cap}: ${MOB_MODES[fit.mode].label} instead`, 4000);
+      flow = buildFlow({ mode: fit.mode, context: 'pre', exercises: w.exercises, seed: dateKey(Date.now()) });
+    }
+  } else {
+    const fit = fitMobMode(a.mode, budget);
+    if (!fit.mode) { toast(`No time for a warm-up within the ${cap}`); return; }
+    if (fit.downgraded) toast(`Warm-up shortened to ${MOB_MODES[fit.mode].label} to fit your ${cap}`, 4000);
+    if (a.missing) toast('The warm-up flow attached to this routine was removed: building one instead', 4000);
+    flow = buildFlow({ mode: fit.mode, context: 'pre', exercises: w.exercises, seed: dateKey(Date.now()) });
+  }
+  mobRunInWorkout(flow, 'pre');
+}
+// Before Finish (A.finish): offer a cool-down when the routine or settings ask for one. Returns true if it took over.
+function mobBeforeFinish(w) {
+  if (!w || UI.editingWorkoutId || workoutKind(w) === 'mobility') return false;
+  if (w.exercises.some(x => x.role === 'mobility')) return false; // already cooled down
+  if (!w.exercises.some(x => !isMobRole(x) && x.sets.some(s => s.done))) return false;
+  const a = mobAttach(w.templateId ? routineById(w.templateId) : null, 'post'); if (a.action === 'off') return false;
+  if (a.action === 'flow') {
+    const r = mobFlowById(a.flowId), o = modal(`<h2>Cool down first?</h2><p class="t2" style="margin:0">${esc(r.name)} · ${mobMin(r.estSec)}</p><div class="stack" style="gap:8px"><button class="btn primary block" id="cd_go">Start the cool-down</button><button class="btn ghost block" id="cd_skip">Finish now</button></div>`);
+    o.querySelector('#cd_go').onclick = () => { o.remove(); mobRunInWorkout(mobFlowCopy(r), 'post'); };
+    o.querySelector('#cd_skip').onclick = () => { o.remove(); A.finish(true); };
+    return true;
+  }
+  mobOfferSheet('post', { title: 'Cool down before you finish?', sub: mobTargetsText(sessionTargets(w.exercises)) ? `Easing off: ${esc(mobTargetsText(sessionTargets(w.exercises)))}` : '', defMode: a.mode, skipLabel: 'Finish now', onSkip: () => A.finish(true) });
+  return true;
+}
+// "Mobility" button on the workout screen: a warm-up before any lifting is done, a cool-down after.
+A.mobSessionSheet = () => {
+  const w = S.active; if (!w || UI.editingWorkoutId) return;
+  if (workoutKind(w) === 'mobility') { A.flowResume(); return; }
+  const started = w.exercises.some(x => !isMobRole(x) && x.sets.some(s => s.done)), ctx = started ? 'post' : 'pre';
+  const focus = mobTargetsText(sessionTargets(w.exercises));
+  mobOfferSheet(ctx, { title: started ? 'Cool-down' : 'Warm-up', sub: focus ? `${started ? 'Easing off' : 'Preparing'}: ${esc(focus)}` : 'No lifting in this workout yet: a balanced full-body flow', defMode: mobDefaultMode(ctx), skipLabel: 'Cancel' });
+};
+
+/* ---- Mobility screen ---- */
+function mobUI() { if (!UI.mob) UI.mob = { mode: mobDefaultMode('standalone'), forId: 'auto', targets: null, seed: 0 }; return UI.mob; }
+A.openMobility = (p = {}) => { const m = mobUI(); if (p.mode && MOB_MODES[p.mode]) m.mode = p.mode; go('mobility'); };
+function mobForExercises(m) {
+  if (m.forId === 'rest') return { name: 'Rest day', exercises: [] };
+  if (m.forId !== 'auto') { const t = routineById(m.forId); if (t) return { name: t.name, exercises: t.exercises }; m.forId = 'auto'; }
+  const s = mobSession(); return { name: s.source === 'none' ? 'Rest day' : s.name, exercises: s.exercises, source: s.source };
+}
+function mobPreview() {
+  const m = mobUI(), sess = mobForExercises(m);
+  return { sess, flow: buildFlow({ mode: m.mode, context: 'standalone', exercises: sess.exercises, targets: m.targets, seed: dateKey(Date.now()) + ':' + m.seed }) };
+}
+function vMobility() {
+  const m = mobUI(), { sess, flow } = mobPreview(), auto = !m.targets;
+  const routines = Object.values(S.templates).filter(t => !t.example && t.kind !== 'mobility').sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).slice(0, 12);
+  const autoLabel = m.forId === 'auto' ? (sess.source === 'active' ? `Now: ${sess.name}` : sess.source === 'plan' ? `Today: ${sess.name}` : sess.source === 'done' ? `Done today: ${sess.name}` : 'Today: rest day') : 'Today';
+  const todayMin = mobilityMinutesOn(dateKey(Date.now()));
+  const mine = mobSavedFlows(), presets = mobPresets();
+  const card = r => `<button class="card stack" style="text-align:left;gap:4px" onclick="A.mobFlowMenu('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · ${r.steps.length} drills${r.targets && r.targets.length ? ' · ' + esc(mobTargetsText(r.targets)) : ''}</div></button>`;
+  return `${topbar('Mobility', { back: true, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
+  <div class="seg mobmodes">${MOB_MODE_ORDER.map(k => `<button class="${m.mode === k ? 'on' : ''}" onclick="A.mobMode('${k}')"><b>${MOB_MODES[k].label}</b><small>${MOB_MODES[k].span}</small></button>`).join('')}</div>
+  <div class="card stack" style="gap:10px">
+    <div class="row between"><span class="small"><b>For</b></span><select class="f" style="width:auto;min-height:34px;max-width:65%" onchange="A.mobFor(this.value)">
+      <option value="auto" ${m.forId === 'auto' ? 'selected' : ''}>${esc(autoLabel)}</option><option value="rest" ${m.forId === 'rest' ? 'selected' : ''}>Rest day / desk break</option>
+      ${routines.map(t => `<option value="${t.id}" ${m.forId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="row between"><span class="small muted">${auto ? 'Areas picked from the session' : 'Your areas'}</span>${auto ? '' : '<button class="link" onclick="A.mobAuto()">Use the session</button>'}</div>
+    <div class="chips">${MOB_TARGETS.map(t => `<button class="chip ${flow.targets.includes(t) ? 'on' : ''}" onclick="A.mobTarget('${t}')">${MOB_TARGET_LABEL[t]}</button>`).join('')}</div>
+  </div>
+  <div class="card stack" style="gap:8px">
+    <div class="row between"><div><b>${esc(flow.name)}</b><div class="small muted">${flow.steps.length} drills · about ${mobMin(flow.estSec)}</div></div><button class="btn xs soft" onclick="A.mobShuffle()">${I.swap} Shuffle</button></div>
+    <div class="list">${flow.steps.map((s, i) => `<div class="item"><span class="mobn">${i + 1}</span><div class="main"><div class="title">${esc(exById(s.exId).name)}</div><div class="sub">${esc(mobStepText(s))} · ${esc(mobTargetsText((mobDrill(s.exId) || { mob: { targets: [] } }).mob.targets))}</div></div><button class="iconbtn" onclick="A.openEx('${s.exId}')" aria-label="Exercise details">${I.chev}</button></div>`).join('') || '<div class="empty">No drills match. Pick another area.</div>'}</div>
+    <div class="row" style="gap:8px"><button class="btn soft block" onclick="A.mobSavePreview()">${I.copy} Save as flow</button><button class="btn primary block" onclick="A.mobStartPreview()">${I.play} Start</button></div>
+  </div>
+  <div class="sechead"><h2>Saved flows</h2><button class="link" onclick="A.mobEdit()">+ New flow</button></div>
+  ${mine.length ? `<div class="grid2">${mine.map(card).join('')}</div>` : '<div class="empty">Save a flow you like, or build your own.</div>'}
+  <div class="sechead"><h2>Ready-made</h2></div><div class="grid2">${presets.map(card).join('')}</div>`;
+}
+A.mobMode = k => { mobUI().mode = k; render(); };
+A.mobFor = v => { const m = mobUI(); m.forId = v; m.targets = null; render(); };
+A.mobAuto = () => { mobUI().targets = null; render(); };
+A.mobShuffle = () => { mobUI().seed++; render(); };
+A.mobTarget = t => {
+  const m = mobUI(), cur = m.targets ? m.targets.slice() : mobPreview().flow.targets.slice();
+  m.targets = cur.includes(t) ? cur.filter(x => x !== t) : cur.concat(t);
+  if (!m.targets.length) m.targets = null; render();
+};
+A.mobStartPreview = () => mobRunStandalone(mobPreview().flow);
+A.mobSavePreview = async () => {
+  const f = mobPreview().flow, name = await promptDlg('Name this flow', f.name); if (name === null) return;
+  const id = saveMobFlow({ ...f, name: name || f.name }); save('mobilityRoutines', id); toast('Flow saved'); render();
+};
+// Started from a mobility daily goal on Home.
+A.mobGoalStart = id => {
+  const g = S.dailyGoals[id]; if (!g) return; const mg = g.mobility || {};
+  const sess = mobSession();
+  mobRunStandalone(buildFlow({ mode: MOB_MODES[mg.mode] ? mg.mode : 'express', context: 'standalone', exercises: sess.exercises, targets: mg.targets, seed: dateKey(Date.now()) }));
+};
+A.mobFlowMenu = id => {
+  const r = mobFlowById(id); if (!r) return;
+  sheet(`<h2>${esc(r.name)}</h2><div class="small muted" style="margin-top:-6px">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · about ${mobMin(r.estSec)}${r.builtin ? ' · ready-made' : ''}</div>
+  <div class="stack" style="gap:6px">${r.steps.map(s => `<div class="row between small"><span>${esc(exById(s.exId).name)}</span><span class="muted">${esc(mobStepText(s))}</span></div>`).join('')}</div>
+  <button class="btn primary block" onclick="A.closeLayer();A.mobStartFlow('${id}')">${I.play} Start</button>
+  <div class="menu"><button onclick="A.closeLayer();A.mobEdit('${id}')">${I.edit} ${r.builtin ? 'Copy & edit' : 'Edit flow'}</button>${r.builtin ? '' : `<button class="danger" onclick="A.closeLayer();A.mobDelete('${id}')">${I.trash} Delete flow</button>`}</div>`);
+};
+A.mobStartFlow = id => { const r = mobFlowById(id); if (r) mobRunStandalone(mobFlowCopy(r)); };
+A.mobDelete = async id => {
+  const r = S.mobilityRoutines[id]; if (!r) return;
+  if (!(await confirmDlg('Delete flow?', `"${r.name}" will be removed. Sessions you already did stay in your history.`, 'Delete', true))) return;
+  r.archived = true; r.updatedAt = Date.now(); save('mobilityRoutines', id); render();
+};
+
+/* ---- Mobility editor ---- */
+A.mobEdit = (id = null) => {
+  const r = id ? mobFlowById(id) : null;
+  UI.mobEdit = r ? { id: r.builtin ? null : r.id, ...mobFlowCopy(r), name: r.builtin ? r.name + ' (my copy)' : r.name } : { id: null, name: '', mode: 'standard', context: 'standalone', targets: [], steps: [] };
+  go('mobEdit');
+};
+function vMobEdit() {
+  const e = UI.mobEdit; if (!e) { UI.view = 'mobility'; return vMobility(); }
+  return `${topbar(e.id ? 'Edit flow' : 'New flow', { back: true, right: `<button class="btn primary sm" onclick="A.meSave()">Save</button>` })}
+  <div class="field"><label class="lab">Name</label><input class="f" value="${esc(e.name)}" placeholder="e.g. Morning hips" oninput="UI.mobEdit.name=this.value"></div>
+  <div class="row" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Mode</label><select class="f" onchange="UI.mobEdit.mode=this.value">${MOB_MODE_ORDER.map(k => `<option value="${k}" ${e.mode === k ? 'selected' : ''}>${MOB_MODES[k].label}</option>`).join('')}</select></div>
+    <div class="field" style="flex:1"><label class="lab">Use it</label><select class="f" onchange="UI.mobEdit.context=this.value"><option value="standalone" ${e.context === 'standalone' ? 'selected' : ''}>On its own</option><option value="pre" ${e.context === 'pre' ? 'selected' : ''}>Before lifting</option><option value="post" ${e.context === 'post' ? 'selected' : ''}>After lifting</option></select></div></div>
+  <div class="small muted">${e.steps.length} drills · about ${mobMin(flowEstSec(e.steps))}</div>
+  ${e.steps.map((s, i) => { const ex = exById(s.exId), byReps = mobByReps(s.exId); return `<div class="exblock"><div class="exhead"><span class="name">${esc(ex.name)}</span><button class="btn xs" onclick="A.meMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>${I.up}</button><button class="btn xs" onclick="A.meMove(${i},1)" ${i === e.steps.length - 1 ? 'disabled' : ''}>${I.down}</button><button class="btn xs danger" onclick="A.meDel(${i})">${I.trash}</button></div>
+    <div class="row small" style="gap:8px;flex-wrap:wrap">${byReps ? `<span>Reps</span><input class="f" type="number" inputmode="numeric" style="width:70px;min-height:32px;padding:4px 8px" value="${s.reps || 10}" onchange="A.meSet(${i},'reps',this.value)">` : `<span>Seconds</span><input class="f" type="number" inputmode="numeric" style="width:76px;min-height:32px;padding:4px 8px" value="${s.sec}" onchange="A.meSet(${i},'sec',this.value)">`}
+      <button class="btn xs ${s.sides === 2 ? 'good' : ''}" onclick="A.meSides(${i})">${s.sides === 2 ? 'Each side' : 'Once'}</button></div></div>`; }).join('')}
+  <button class="btn soft block" onclick="A.meAdd()">${I.plus} Add drills</button>
+  ${e.id ? `<button class="btn danger block" onclick="A.meDelete()">${I.trash} Delete flow</button>` : ''}`;
+}
+A.meSet = (i, k, v) => { const s = UI.mobEdit.steps[i]; s[k] = Math.max(k === 'reps' ? 1 : 5, Math.round(+v || 0)); render(); };
+A.meSides = i => { const s = UI.mobEdit.steps[i]; s.sides = s.sides === 2 ? 1 : 2; render(); };
+A.meMove = (i, d) => { const xs = UI.mobEdit.steps, j = i + d; if (j < 0 || j >= xs.length) return; [xs[i], xs[j]] = [xs[j], xs[i]]; render(); };
+A.meDel = i => { UI.mobEdit.steps.splice(i, 1); render(); };
+A.meAdd = () => openPicker({ title: 'Add drills', onPick: ids => { ids.forEach(id => { const d = mobDrill(id); UI.mobEdit.steps.push(d ? mobStep(d) : { exId: id, sec: 45, sides: 1, ...(mobByReps(id) ? { reps: 10 } : {}) }); }); render(); } });
+A.meDelete = async () => { const id = UI.mobEdit && UI.mobEdit.id; if (!id) return; await A.mobDelete(id); if (S.mobilityRoutines[id] && S.mobilityRoutines[id].archived) { UI.mobEdit = null; back(); } };
+A.meSave = () => {
+  const e = UI.mobEdit; if (!e.name.trim()) { toast('Name your flow'); return; } if (!e.steps.length) { toast('Add at least one drill'); return; }
+  const id = saveMobFlow(e, e.id); save('mobilityRoutines', id); UI.mobEdit = null; toast('Flow saved'); back();
+};
+
+/* ---- routine editor: MobilityAttach ---- */
+function mobAttachHTML(t) {
+  const flows = mobSavedFlows().concat(mobPresets());
+  const sel = ctx => {
+    const own = t.mobility && Object.prototype.hasOwnProperty.call(t.mobility, ctx) ? t.mobility[ctx] : undefined;
+    const set = (S.settings.mobility || {})[ctx], def = set === 'ask' ? 'ask first' : MOB_MODES[set] ? MOB_MODES[set].label : 'off';
+    const v = own === undefined ? '' : own === null ? 'off' : own;
+    const fl = flows.filter(r => r.context === ctx || r.context === 'standalone' || r.id === v);
+    return `<select class="f" style="width:auto;min-height:34px;max-width:62%" onchange="A.tMob('${ctx}',this.value)"><option value="" ${v === '' ? 'selected' : ''}>Default (${def})</option><option value="auto" ${v === 'auto' ? 'selected' : ''}>Build one each time</option>${fl.map(r => `<option value="${r.id}" ${v === r.id ? 'selected' : ''}>${esc(r.name)} · ${mobMin(r.estSec)}</option>`).join('')}<option value="off" ${v === 'off' ? 'selected' : ''}>Off</option></select>`;
+  };
+  return `<div class="card stack" style="gap:10px"><div class="eyebrow">Mobility</div>
+    <div class="row between"><span>Warm-up<div class="small muted">When you start this routine</div></span>${sel('pre')}</div>
+    <div class="row between"><span>Cool-down<div class="small muted">Offered when you finish</div></span>${sel('post')}</div></div>`;
+}
+A.tMob = (ctx, v) => {
+  const t = UI.tmplEdit; if (!t) return; t.mobility = { ...(t.mobility || {}) };
+  if (v === '') delete t.mobility[ctx]; else t.mobility[ctx] = v === 'off' ? null : v;
+  if (!Object.keys(t.mobility).length) delete t.mobility;
+};
+
+/* ---- Settings → Mobility ---- */
+function mobSettingsCard() {
+  const s = S.settings.mobility || {};
+  const seg = (ctx, opts) => `<div class="seg" style="width:auto;flex-wrap:wrap">${opts.map(([v, l]) => `<button class="${s[ctx] === v ? 'on' : ''}" onclick="A.mobSet('${ctx}','${v}')">${l}</button>`).join('')}</div>`;
+  const opts = [['ask', 'Ask'], ['express', 'Express'], ['standard', 'Standard'], ['deep', 'Deep'], ['off', 'Off']];
+  return `<div class="card stack" style="gap:12px"><div class="eyebrow">Mobility</div>
+    <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
+    <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
+    <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
+    ${num('XP per mobility session', 'xp.mobility', 'Plus the per-minute XP; mobility never counts toward the weekly target')}</div>`;
+  function num(label, path, hint) { return `<div class="row between"><span>${label}<div class="small muted">${hint}</div></span><input class="f" type="number" inputmode="numeric" style="width:90px;min-height:36px;text-align:right" value="${S.settings.xp.mobility ?? 15}" onchange="A.setPath('${path}',+this.value)"></div>`; }
+}
+A.mobSet = (k, v) => { S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main'); render(); };

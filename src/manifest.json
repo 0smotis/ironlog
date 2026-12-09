@@ -1,0 +1,101 @@
+{
+  "_doc": "Build order for www/index.html. Each block is copied byte-for-byte; 'tag' blocks are wrapped as <tag>\\n\u2026</tag>\\n. Run: node tools/build.mjs",
+  "document": {
+    "open": "shell/doc-open.html",
+    "close": "shell/doc-close.html"
+  },
+  "body": [
+    {
+      "raw": "shell/head.html"
+    },
+    {
+      "tag": "style",
+      "files": [
+        "shell/app.css"
+      ]
+    },
+    {
+      "raw": "shell/body.html"
+    },
+    {
+      "tag": "script",
+      "files": [
+        "assets/figurines.js"
+      ]
+    },
+    {
+      "tag": "script",
+      "files": [
+        "assets/exercise-art.js"
+      ]
+    },
+    {
+      "tag": "script",
+      "files": [
+        "core/util.js",
+        "data/icons.js",
+        "data/library.js",
+        "data/mobility-lib.js",
+        "data/exercise-figs.js",
+        "data/videos.js",
+        "data/library-index.js",
+        "data/chains.js",
+        "data/exercise-meta.js",
+        "data/example-templates.js",
+        "core/state.js",
+        "core/store.js",
+        "core/migrate.js",
+        "core/derived.js",
+        "core/units.js",
+        "domain/exercise.js",
+        "domain/stats.js",
+        "domain/achievements.js",
+        "domain/goals.js",
+        "domain/plan.js",
+        "domain/bodyweight.js",
+        "domain/schedule.js",
+        "domain/mobility.js",
+        "domain/dailygoals.js",
+        "domain/blocks.js",
+        "domain/timefit.js",
+        "platform/theme.js",
+        "assets/sounds.js",
+        "platform/audio.js",
+        "ui/kit.js",
+        "ui/figurines.js",
+        "ui/tapclear.js",
+        "ui/workout-bar.js",
+        "platform/native.js",
+        "ui/dailies.js",
+        "platform/errors.js",
+        "ui/dialogs.js",
+        "ui/home.js",
+        "ui/home/dailygoals.js",
+        "ui/home/carousel.js",
+        "ui/home/calendar.js",
+        "ui/weekplan.js",
+        "ui/routine-import.js",
+        "ui/workout.js",
+        "ui/timers.js",
+        "ui/sequence.js",
+        "ui/mobility.js",
+        "ui/intervals.js",
+        "ui/plates.js",
+        "ui/picker.js",
+        "ui/template.js",
+        "ui/rx-editor.js",
+        "ui/exercises.js",
+        "ui/history.js",
+        "ui/progress.js",
+        "ui/settings.js",
+        "platform/updates.js",
+        "ui/settings-actions.js",
+        "ui/importexport.js",
+        "ui/charts.js",
+        "ui/confetti.js",
+        "ui/keepawake.js",
+        "boot.js"
+      ]
+    }
+  ]
+}

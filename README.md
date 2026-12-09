@@ -9,7 +9,7 @@ Personal workout tracker (a STRONG-style app with more customization and incenti
 | The page — `www/index.html` (features, screens, exercises, sounds) | The app checks `www/version.json` through GitHub's API (private repo, using the read-only token saved in IronLog → Settings → App updates), downloads the new page in the background and switches to it the next time the app is in the background. A version that fails to start is rolled back. | None |
 | The Android app — `android/`, `package.json`, `capacitor.config.json` | GitHub Actions builds a signed APK and publishes it as a release; Obtainium offers the update. | ~3 |
 
-After editing `www/index.html`, run `node tools/stamp-version.mjs "what changed"` so phones see the new version, then commit and push.
+Page changes are made in `src/`, never in `www/index.html` directly: run `node tools/build.mjs` (writes `www/index.html`), `node tools/test.mjs`, then `node tools/stamp-version.mjs "what changed"` so phones see the new version, then commit and push.
 
 ## One-time setup
 
@@ -22,8 +22,12 @@ After editing `www/index.html`, run `node tools/stamp-version.mjs "what changed"
 
 ## Layout
 
-- `www/` — the IronLog page (single file) and its `version.json`
+- `src/` — the page's source, split into modules (`manifest.json` gives the build order)
+- `www/` — the built IronLog page (single file) and its `version.json`
+- `tests/` — Node tests (`node tools/test.mjs`), fixtures in `tests/fixtures/`
 - `android/` — Capacitor Android shell; native code in `android/app/src/main/java/com/ironlog/app`
   (lock-screen workout notification, rest alarm, reminders, live updater)
+- `tools/build.mjs` — builds `www/index.html` and `dist/artifact.html` from `src/`
+- `tools/test.mjs` — runs the tests
 - `tools/stamp-version.mjs` — bumps the page version
 - `.github/workflows/android.yml` — APK build + release

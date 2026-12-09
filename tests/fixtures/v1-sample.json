@@ -1,0 +1,9934 @@
+{
+ "app": "IronLog",
+ "version": 1,
+ "exported": "2026-11-01T12:00:00.000Z",
+ "data": {
+  "settings": {
+   "units": "lbs",
+   "restDefault": 120,
+   "autoRest": true,
+   "sound": true,
+   "vibrate": true,
+   "weekStart": 1,
+   "weeklyTarget": 3,
+   "showRPE": true,
+   "accent": "ember",
+   "theme": "dark",
+   "bodyWeight": 175,
+   "barWeight": 45,
+   "plates": [
+    45,
+    25,
+    10,
+    5,
+    2.5
+   ],
+   "xp": {
+    "set": 6,
+    "workout": 50,
+    "pr": 50,
+    "volumePer1k": 10,
+    "streakWeek": 100,
+    "goal": 200,
+    "rep": 1,
+    "minute": 2,
+    "streakStep": 25,
+    "perFig": 250
+   },
+   "name": "Noah",
+   "prevAutofill": true,
+   "keepAwake": true,
+   "tapClears": true,
+   "workoutNotif": true,
+   "dailyNotif": true,
+   "restSound": "gong",
+   "soundVolume": 0.7,
+   "countdownTicks": true,
+   "setSound": true,
+   "celebrateSounds": true,
+   "vibePattern": "heartbeat",
+   "alarmStream": false,
+   "lockDetails": true,
+   "holdLeadIn": 5,
+   "pinBanner": true,
+   "myVideos": {
+    "b_pull-up": "https://example.com/pullup"
+   }
+  },
+  "exercises": {
+   "c_fx-sled": {
+    "id": "c_fx-sled",
+    "name": "Sled Drag (Backward)",
+    "bodyPart": "Quads",
+    "category": "Other",
+    "type": "wr",
+    "notes": "",
+    "custom": true,
+    "createdAt": 1780783200000
+   }
+  },
+  "templates": {
+   "t_push": {
+    "id": "t_push",
+    "name": "Push A",
+    "folder": "PPL",
+    "createdAt": 1780783200000,
+    "updatedAt": 1780783200000,
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15
+       },
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12
+       }
+      ]
+     }
+    ]
+   },
+   "t_pull": {
+    "id": "t_pull",
+    "name": "Calisthenics Pull",
+    "folder": "PPL",
+    "createdAt": 1780783200000,
+    "updatedAt": 1781647200000,
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20
+       }
+      ]
+     }
+    ]
+   },
+   "t_legs": {
+    "id": "t_legs",
+    "name": "Legs",
+    "folder": "",
+    "createdAt": 1780783200000,
+    "updatedAt": 1780783200000,
+    "lastUsed": 0,
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8
+       },
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10
+       },
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720
+       }
+      ]
+     }
+    ]
+   },
+   "t_daily": {
+    "id": "t_daily",
+    "name": "Morning mobility",
+    "folder": "",
+    "daily": true,
+    "remindAt": "07:30",
+    "createdAt": 1780783200000,
+    "updatedAt": 1780783200000,
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "workouts": {
+   "fx00001": {
+    "id": "fx00001",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1783375200000,
+    "end": 1783376930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783375450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783375640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783375830000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376020000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376150000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1783376610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783376710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783376810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx00002": {
+    "id": "fx00002",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1783551600000,
+    "end": 1783553130000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783551850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1783552040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783552230000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783552390000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783552550000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1783552680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1783552810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783552910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783553010000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx00003": {
+    "id": "fx00003",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1783720800000,
+    "end": 1783722440000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783721080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783721300000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783721520000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783721740000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783721900000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783722060000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1783722190000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1783722320000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 144,
+    "xpBonus": 0
+   },
+   "fx00004": {
+    "id": "fx00004",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1783767600000,
+    "end": 1783767935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783767710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783767760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783767815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00005": {
+    "id": "fx00005",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1783854000000,
+    "end": 1783854335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783854110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1783854160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783854215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00006": {
+    "id": "fx00006",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1783980000000,
+    "end": 1783981730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783980250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783980440000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783980630000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783980820000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783980950000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783981080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783981210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783981310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783981410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783981510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1783981610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx00007": {
+    "id": "fx00007",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1784156400000,
+    "end": 1784157930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784156650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784156840000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784157030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1784157190000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784157350000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784157480000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784157610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784157710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784157810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx00008": {
+    "id": "fx00008",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1784325600000,
+    "end": 1784327280000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784325880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784326100000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784326320000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784326540000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784326700000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784326860000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784326990000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784327120000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784327160000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx00009": {
+    "id": "fx00009",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784026800000,
+    "end": 1784027135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784026910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1784026960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1784027015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000a": {
+    "id": "fx0000a",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784113200000,
+    "end": 1784113535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784113310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784113360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784113415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000b": {
+    "id": "fx0000b",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784199600000,
+    "end": 1784199935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784199710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784199760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784199815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000c": {
+    "id": "fx0000c",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784286000000,
+    "end": 1784286335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784286110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784286160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784286215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000d": {
+    "id": "fx0000d",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1784584800000,
+    "end": 1784586530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784585050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784585240000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784585430000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784585620000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1784585750000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784585880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784586010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1784586110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784586210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784586310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784586410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0000e": {
+    "id": "fx0000e",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1784761200000,
+    "end": 1784762730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784761450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784761640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784761830000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784761990000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784762150000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784762280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784762410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784762510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784762610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0000f": {
+    "id": "fx0000f",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1784930400000,
+    "end": 1784932080000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784930680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784930900000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784931120000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784931340000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1784931500000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 185,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784931660000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784931790000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 90,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784931920000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784931960000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx0000g": {
+    "id": "fx0000g",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784631600000,
+    "end": 1784631935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784631710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1784631760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784631815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000h": {
+    "id": "fx0000h",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784718000000,
+    "end": 1784718335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784718110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1784718160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784718215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000i": {
+    "id": "fx0000i",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784804400000,
+    "end": 1784804735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784804510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784804560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784804615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000j": {
+    "id": "fx0000j",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1784890800000,
+    "end": 1784891135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1784890910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784890960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784891015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000k": {
+    "id": "fx0000k",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1785189600000,
+    "end": 1785191330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785189850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785190040000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1785190230000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785190420000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785190550000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1785190680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1785190810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 20,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785190910000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 20,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785191010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785191110000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785191210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 363,
+    "xpBonus": 0
+   },
+   "fx0000l": {
+    "id": "fx0000l",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1785366000000,
+    "end": 1785367530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785366250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1785366440000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785366630000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785366790000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785366950000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785367080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785367210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785367310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785367410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 197,
+    "xpBonus": 0
+   },
+   "fx0000m": {
+    "id": "fx0000m",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785236400000,
+    "end": 1785236735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785236510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785236560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785236615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000n": {
+    "id": "fx0000n",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785322800000,
+    "end": 1785323135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785322910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785322960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785323015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000o": {
+    "id": "fx0000o",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785582000000,
+    "end": 1785582335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785582110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785582160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785582215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000p": {
+    "id": "fx0000p",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1785794400000,
+    "end": 1785795610000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785794650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785794840000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1785795030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785795160000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785795290000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 20,
+        "reps": 15,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785795390000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785795490000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 125,
+    "xpBonus": 0
+   },
+   "fx0000q": {
+    "id": "fx0000q",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1785970800000,
+    "end": 1785972330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1785971050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785971240000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785971430000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785971590000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785971750000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785971880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785972010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1785972110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785972210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0000r": {
+    "id": "fx0000r",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1786140000000,
+    "end": 1786141680000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786140280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786140500000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1786140720000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786140940000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 195,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786141100000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 195,
+        "reps": 8,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1786141260000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 95,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786141390000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 95,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786141520000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1786141560000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 401,
+    "xpBonus": 100
+   },
+   "fx0000s": {
+    "id": "fx0000s",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785754800000,
+    "end": 1785755135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1785754910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785754960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1785755015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000t": {
+    "id": "fx0000t",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785841200000,
+    "end": 1785841535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1785841310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785841360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785841415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000u": {
+    "id": "fx0000u",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1785927600000,
+    "end": 1785927935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785927710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785927760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1785927815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000v": {
+    "id": "fx0000v",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1786100400000,
+    "end": 1786100735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1786100510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786100560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786100615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000w": {
+    "id": "fx0000w",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1786186800000,
+    "end": 1786187135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786186910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786186960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786187015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0000x": {
+    "id": "fx0000x",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1786399200000,
+    "end": 1786400930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786399450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786399640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786399830000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 160,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786400020000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786400150000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786400280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 10,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1786400410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 20,
+        "reps": 15,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786400510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 20,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786400610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786400710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786400810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0000y": {
+    "id": "fx0000y",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1786575600000,
+    "end": 1786577130000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786575850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786576040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786576230000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786576390000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786576550000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1786576680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1786576810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786576910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786577010000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0000z": {
+    "id": "fx0000z",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1786744800000,
+    "end": 1786746480000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786745080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786745300000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786745520000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 235,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786745740000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 195,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786745900000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 195,
+        "reps": 8,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1786746060000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 95,
+        "reps": 10,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1786746190000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 95,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786746320000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786746360000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx00010": {
+    "id": "fx00010",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1786532400000,
+    "end": 1786532735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786532510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786532560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1786532615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00011": {
+    "id": "fx00011",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1786705200000,
+    "end": 1786705535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786705310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786705360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1786705415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00012": {
+    "id": "fx00012",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1786878000000,
+    "end": 1786878335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786878110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1786878160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1786878215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00013": {
+    "id": "fx00013",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1787004000000,
+    "end": 1787005730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787004250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1787004440000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787004630000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787004820000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787004950000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787005080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1787005210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787005310000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787005410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787005510000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787005610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 363,
+    "xpBonus": 0
+   },
+   "fx00014": {
+    "id": "fx00014",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1787180400000,
+    "end": 1787181930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1787180650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1787180840000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181190000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181350000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181480000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787181810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 197,
+    "xpBonus": 0
+   },
+   "fx00015": {
+    "id": "fx00015",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1787349600000,
+    "end": 1787351240000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787349880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787350100000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1787350320000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787350540000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 205,
+        "reps": 8,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1787350700000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 205,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787350860000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 100,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787350990000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 100,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787351120000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 394,
+    "xpBonus": 100
+   },
+   "fx00016": {
+    "id": "fx00016",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1787223600000,
+    "end": 1787223935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787223710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787223760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787223815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00017": {
+    "id": "fx00017",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1787310000000,
+    "end": 1787310335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787310110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787310160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1787310215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00018": {
+    "id": "fx00018",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1787482800000,
+    "end": 1787483135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787482910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787482960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787483015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00019": {
+    "id": "fx00019",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1787608800000,
+    "end": 1787610530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787609050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1787609240000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787609430000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787609620000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1787609750000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787609880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787610010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787610110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787610210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787610310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787610410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0001a": {
+    "id": "fx0001a",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1787785200000,
+    "end": 1787786730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787785450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787785640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1787785830000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787785990000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787786150000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1787786280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787786410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787786510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787786610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0001b": {
+    "id": "fx0001b",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1787742000000,
+    "end": 1787742335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787742110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1787742160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787742215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001c": {
+    "id": "fx0001c",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1787828400000,
+    "end": 1787828735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787828510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1787828560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1787828615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001d": {
+    "id": "fx0001d",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788087600000,
+    "end": 1788087935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788087710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788087760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788087815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001e": {
+    "id": "fx0001e",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1788213600000,
+    "end": 1788215330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788213850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788214040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1788214230000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 165,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788214420000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788214550000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788214680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 10,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1788214810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1788214910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 25,
+        "reps": 15,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788215010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788215110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788215210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0001f": {
+    "id": "fx0001f",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1788390000000,
+    "end": 1788391530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788390250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788390440000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788390630000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788390790000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788390950000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788391080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788391210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788391310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788391410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0001g": {
+    "id": "fx0001g",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1788559200000,
+    "end": 1788560880000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788559480000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788559700000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788559920000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 245,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788560140000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 205,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788560300000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 205,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788560460000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 100,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788560590000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 100,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788560720000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1788560760000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx0001h": {
+    "id": "fx0001h",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788174000000,
+    "end": 1788174335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788174110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1788174160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788174215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001i": {
+    "id": "fx0001i",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788433200000,
+    "end": 1788433535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1788433310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788433360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788433415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001j": {
+    "id": "fx0001j",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788519600000,
+    "end": 1788519935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788519710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788519760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788519815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001k": {
+    "id": "fx0001k",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788606000000,
+    "end": 1788606335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788606110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1788606160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788606215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001l": {
+    "id": "fx0001l",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1788818400000,
+    "end": 1788819610000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788818650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788818840000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788819030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788819160000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788819290000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788819390000,
+        "pr": [
+         "1rm"
+        ]
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788819490000,
+        "pr": [
+         "1rm"
+        ]
+       }
+      ]
+     }
+    ],
+    "xp": 325,
+    "xpBonus": 0
+   },
+   "fx0001m": {
+    "id": "fx0001m",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1788994800000,
+    "end": 1788996330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788995050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788995240000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788995430000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1788995590000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1788995750000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788995880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788996010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1788996110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788996210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 197,
+    "xpBonus": 0
+   },
+   "fx0001n": {
+    "id": "fx0001n",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1789164000000,
+    "end": 1789165640000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789164280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789164500000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1789164720000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789164940000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 215,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789165100000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 215,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789165260000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 105,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789165390000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 105,
+        "reps": 10,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789165520000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 394,
+    "xpBonus": 100
+   },
+   "fx0001o": {
+    "id": "fx0001o",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788778800000,
+    "end": 1788779135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788778910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788778960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1788779015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001p": {
+    "id": "fx0001p",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1788865200000,
+    "end": 1788865535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1788865310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788865360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1788865415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001q": {
+    "id": "fx0001q",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1789210800000,
+    "end": 1789211135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789210910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789210960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789211015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001r": {
+    "id": "fx0001r",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1789423200000,
+    "end": 1789424930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789423450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789423640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789423830000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424020000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424150000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789424280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 15,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1789424610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789424810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0001s": {
+    "id": "fx0001s",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1789599600000,
+    "end": 1789601130000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789599850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789600040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789600230000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789600390000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789600550000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789600680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789600810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789600910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789601010000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0001t": {
+    "id": "fx0001t",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1789768800000,
+    "end": 1789770480000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789769080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789769300000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789769520000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 255,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789769740000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 215,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789769900000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 215,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789770060000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 105,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789770190000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 105,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789770320000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789770360000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx0001u": {
+    "id": "fx0001u",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1789470000000,
+    "end": 1789470335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1789470110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789470160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789470215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001v": {
+    "id": "fx0001v",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1789729200000,
+    "end": 1789729535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1789729310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789729360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789729415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001w": {
+    "id": "fx0001w",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1789902000000,
+    "end": 1789902335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789902110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1789902160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789902215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0001x": {
+    "id": "fx0001x",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1790028000000,
+    "end": 1790029730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790028250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790028440000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790028630000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 170,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790028820000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1790028950000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790029080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790029210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 15,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1790029310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 30,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790029410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 12,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1790029510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 55,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790029610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0001y": {
+    "id": "fx0001y",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1790204400000,
+    "end": 1790205930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790204650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790204840000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205190000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205350000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205480000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790205710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790205810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0001z": {
+    "id": "fx0001z",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1789988400000,
+    "end": 1789988735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1789988510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1789988560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1789988615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00020": {
+    "id": "fx00020",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790074800000,
+    "end": 1790075135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790074910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790074960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790075015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00021": {
+    "id": "fx00021",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790334000000,
+    "end": 1790334335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790334110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790334160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790334215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00022": {
+    "id": "fx00022",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790420400000,
+    "end": 1790420735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790420510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790420560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790420615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00023": {
+    "id": "fx00023",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790506800000,
+    "end": 1790507135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790506910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790506960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790507015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00024": {
+    "id": "fx00024",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1790632800000,
+    "end": 1790634530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790633050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1790633240000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790633430000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1790633620000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790633750000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790633880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1790634010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790634110000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 15,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1790634210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790634310000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790634410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 363,
+    "xpBonus": 0
+   },
+   "fx00025": {
+    "id": "fx00025",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1790809200000,
+    "end": 1790810730000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790809450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790809640000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1790809830000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790809990000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790810150000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790810280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790810410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1790810510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1790810610000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 197,
+    "xpBonus": 0
+   },
+   "fx00026": {
+    "id": "fx00026",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1790978400000,
+    "end": 1790980040000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790978680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790978900000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790979120000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790979340000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1790979500000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790979660000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790979790000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790979920000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 394,
+    "xpBonus": 100
+   },
+   "fx00027": {
+    "id": "fx00027",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790679600000,
+    "end": 1790679935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790679710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1790679760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1790679815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00028": {
+    "id": "fx00028",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790766000000,
+    "end": 1790766335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790766110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790766160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1790766215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx00029": {
+    "id": "fx00029",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790852400000,
+    "end": 1790852735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790852510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790852560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790852615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002a": {
+    "id": "fx0002a",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1790938800000,
+    "end": 1790939135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790938910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1790938960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1790939015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002b": {
+    "id": "fx0002b",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1791111600000,
+    "end": 1791111935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791111710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1791111760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791111815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002c": {
+    "id": "fx0002c",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1791237600000,
+    "end": 1791239330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791237850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1791238230000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238420000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238550000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791238910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791239010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791239110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791239210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0002d": {
+    "id": "fx0002d",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1791414000000,
+    "end": 1791415530000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791414250000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1791414440000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1791414630000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1791414790000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791414950000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791415080000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791415210000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1791415310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791415410000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0002e": {
+    "id": "fx0002e",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1791583200000,
+    "end": 1791584880000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791583480000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791583700000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1791583920000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1791584140000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791584300000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791584460000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1791584590000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791584720000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1791584760000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx0002f": {
+    "id": "fx0002f",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1791198000000,
+    "end": 1791198335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1791198110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791198160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791198215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002g": {
+    "id": "fx0002g",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1791370800000,
+    "end": 1791371135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1791370910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791370960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791371015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002h": {
+    "id": "fx0002h",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1791842400000,
+    "end": 1791843610000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791842650000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1791842840000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 175,
+        "reps": 6,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1791843030000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791843160000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1791843290000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 35,
+        "reps": 15,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1791843390000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 60,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791843490000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 125,
+    "xpBonus": 0
+   },
+   "fx0002i": {
+    "id": "fx0002i",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1792018800000,
+    "end": 1792020330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792019050000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792019240000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 9,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792019430000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792019590000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 45,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792019750000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792019880000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792020010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1792020110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792020210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 147,
+    "xpBonus": 0
+   },
+   "fx0002j": {
+    "id": "fx0002j",
+    "name": "Legs",
+    "templateId": "t_legs",
+    "daily": false,
+    "start": 1792188000000,
+    "end": 1792189680000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "belt on top set",
+      "restSec": 180,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 135,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792188280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792188500000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792188720000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 265,
+        "reps": 5,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792188940000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_romanian-deadlift-barbell",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792189100000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 225,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792189260000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "c_fx-sled",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792189390000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 110,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792189520000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_running",
+      "notes": "",
+      "restSec": 0,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 1.5,
+        "reps": 720,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792189560000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 251,
+    "xpBonus": 100
+   },
+   "fx0002k": {
+    "id": "fx0002k",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1791889200000,
+    "end": 1791889535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1791889310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791889360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791889415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002l": {
+    "id": "fx0002l",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1791975600000,
+    "end": 1791975935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1791975710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791975760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1791975815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002m": {
+    "id": "fx0002m",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792062000000,
+    "end": 1792062335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792062110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1792062160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792062215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002n": {
+    "id": "fx0002n",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792148400000,
+    "end": 1792148735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792148510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792148560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792148615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002o": {
+    "id": "fx0002o",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792321200000,
+    "end": 1792321535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1792321310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792321360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792321415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002p": {
+    "id": "fx0002p",
+    "name": "Push A",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1792447200000,
+    "end": 1792448930000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792447450000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 180,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792447640000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 180,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792447830000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 180,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792448020000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 65,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792448150000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 65,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792448280000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 65,
+        "reps": 10,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1792448410000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792448510000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 15,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1792448610000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 65,
+        "reps": 12,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792448710000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 65,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792448810000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 363,
+    "xpBonus": 0
+   },
+   "fx0002q": {
+    "id": "fx0002q",
+    "name": "Calisthenics Pull",
+    "templateId": "t_pull",
+    "daily": false,
+    "start": 1792623600000,
+    "end": 1792625130000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_pull-up",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792623850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 7,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792624040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 8,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792624230000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_weighted-dip",
+      "notes": "",
+      "restSec": 120,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792624390000,
+        "pr": [
+         "1rm"
+        ]
+       },
+       {
+        "type": "N",
+        "weight": 50,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792624550000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_inverted-row",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792624680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 12,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792624810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_l-sit",
+      "notes": "",
+      "restSec": 60,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792624910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": null,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792625010000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 197,
+    "xpBonus": 0
+   },
+   "fx0002r": {
+    "id": "fx0002r",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792407600000,
+    "end": 1792407935000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792407710000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792407760000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792407815000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002s": {
+    "id": "fx0002s",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792494000000,
+    "end": 1792494335000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792494110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8,
+        "done": true,
+        "doneAt": 1792494160000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792494215000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002t": {
+    "id": "fx0002t",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792580400000,
+    "end": 1792580735000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792580510000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792580560000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1792580615000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002u": {
+    "id": "fx0002u",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792666800000,
+    "end": 1792667135000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792666910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1792666960000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792667015000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002v": {
+    "id": "fx0002v",
+    "name": "Morning mobility",
+    "templateId": "t_daily",
+    "daily": true,
+    "start": 1792753200000,
+    "end": 1792753535000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_couch-stretch",
+      "notes": "Per side.",
+      "restSec": 10,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1792753310000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1792753360000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_tibialis-raise",
+      "notes": "",
+      "restSec": 15,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 20,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1792753415000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 77,
+    "xpBonus": 0
+   },
+   "fx0002w": {
+    "id": "fx0002w",
+    "name": "Workout",
+    "templateId": null,
+    "daily": false,
+    "start": 1783634400000,
+    "end": 1783634580000,
+    "notes": "",
+    "exercises": [],
+    "xp": 56,
+    "xpBonus": 0
+   },
+   "fx0002x": {
+    "id": "fx0002x",
+    "name": "Late push",
+    "templateId": "t_push",
+    "daily": false,
+    "start": 1784172600000,
+    "end": 1784174330000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_bench-press-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "W",
+        "weight": 95,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784172850000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784173040000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784173230000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 6,
+        "rpe": 8.5,
+        "done": true,
+        "doneAt": 1784173420000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_overhead-press-dumbbell",
+      "notes": "",
+      "restSec": 90,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784173550000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784173680000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 10,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784173810000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_lateral-raise-dumbbell",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784173910000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 15,
+        "reps": 15,
+        "rpe": 9,
+        "done": true,
+        "doneAt": 1784174010000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_triceps-rope-pushdown",
+      "notes": "",
+      "restSec": 60,
+      "ss": 1,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1784174110000,
+        "pr": []
+       },
+       {
+        "type": "N",
+        "weight": 40,
+        "reps": 12,
+        "rpe": 7.5,
+        "done": true,
+        "doneAt": 1784174210000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 163,
+    "xpBonus": 0
+   },
+   "fx0002y": {
+    "id": "fx0002y",
+    "name": "Full Body",
+    "templateId": "ex_full-body",
+    "daily": false,
+    "start": 1783807200000,
+    "end": 1783807655000,
+    "notes": "",
+    "exercises": [
+     {
+      "exId": "b_squat-barbell",
+      "notes": "",
+      "restSec": 150,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 155,
+        "reps": 8,
+        "rpe": null,
+        "done": true,
+        "doneAt": 1783807450000,
+        "pr": []
+       }
+      ]
+     },
+     {
+      "exId": "b_plank",
+      "notes": "",
+      "restSec": 45,
+      "ss": 0,
+      "sets": [
+       {
+        "type": "N",
+        "weight": 0,
+        "reps": 60,
+        "rpe": 7,
+        "done": true,
+        "doneAt": 1783807535000,
+        "pr": []
+       }
+      ]
+     }
+    ],
+    "xp": 76,
+    "xpBonus": 0
+   }
+  },
+  "measurements": {
+   "entries": [
+    {
+     "id": "m0",
+     "type": "weight",
+     "value": 182,
+     "date": 1783252800000
+    },
+    {
+     "id": "m1",
+     "type": "weight",
+     "value": 181.7,
+     "date": 1783857600000
+    },
+    {
+     "id": "m2",
+     "type": "weight",
+     "value": 181.4,
+     "date": 1784462400000
+    },
+    {
+     "id": "m3",
+     "type": "weight",
+     "value": 180.2,
+     "date": 1785067200000
+    },
+    {
+     "id": "m4",
+     "type": "weight",
+     "value": 179.9,
+     "date": 1785672000000
+    },
+    {
+     "id": "m5",
+     "type": "weight",
+     "value": 179.6,
+     "date": 1786276800000
+    },
+    {
+     "id": "m6",
+     "type": "weight",
+     "value": 178.4,
+     "date": 1786881600000
+    },
+    {
+     "id": "m7",
+     "type": "weight",
+     "value": 178.1,
+     "date": 1787486400000
+    },
+    {
+     "id": "m8",
+     "type": "weight",
+     "value": 177.8,
+     "date": 1788091200000
+    },
+    {
+     "id": "m9",
+     "type": "weight",
+     "value": 176.6,
+     "date": 1788696000000
+    },
+    {
+     "id": "m10",
+     "type": "weight",
+     "value": 176.3,
+     "date": 1789300800000
+    },
+    {
+     "id": "m11",
+     "type": "weight",
+     "value": 176,
+     "date": 1789905600000
+    },
+    {
+     "id": "m12",
+     "type": "weight",
+     "value": 174.8,
+     "date": 1790510400000
+    },
+    {
+     "id": "m13",
+     "type": "weight",
+     "value": 174.5,
+     "date": 1791115200000
+    },
+    {
+     "id": "m14",
+     "type": "weight",
+     "value": 174.2,
+     "date": 1791720000000
+    },
+    {
+     "id": "m15",
+     "type": "weight",
+     "value": 173,
+     "date": 1792324800000
+    },
+    {
+     "id": "m16",
+     "type": "weight",
+     "value": 172.7,
+     "date": 1792929600000
+    },
+    {
+     "id": "m_bf",
+     "type": "bodyfat",
+     "value": 17.5,
+     "date": 1783375200000
+    },
+    {
+     "id": "m_waist",
+     "type": "waist",
+     "value": 33,
+     "date": 1783375200000
+    }
+   ]
+  },
+  "goals": {
+   "g1": {
+    "id": "g1",
+    "type": "e1rm",
+    "exId": "b_bench-press-barbell",
+    "target": 225,
+    "deadline": null,
+    "note": "",
+    "done": false,
+    "createdAt": 1783375200000
+   },
+   "g2": {
+    "id": "g2",
+    "type": "bodyweight",
+    "target": 172,
+    "start": 182,
+    "deadline": null,
+    "note": "",
+    "done": false,
+    "createdAt": 1783375200000
+   },
+   "g3": {
+    "id": "g3",
+    "type": "workouts",
+    "target": 20,
+    "deadline": null,
+    "note": "",
+    "done": true,
+    "doneAt": 1787695200000,
+    "createdAt": 1783375200000
+   }
+  },
+  "profile": {
+   "achievements": {
+    "first": 1783375200000,
+    "w10": 1785103200000
+   },
+   "folders": [
+    "PPL"
+   ],
+   "figs": {
+    "owned": {
+     "iv_acetaminophen": {
+      "t": 1783375200000,
+      "n": 1
+     }
+    },
+    "opened": 1
+   },
+   "hiddenEx": [
+    "ex_push-a"
+   ]
+  },
+  "active": {
+   "id": "fx_active",
+   "name": "Push A",
+   "templateId": "t_push",
+   "daily": false,
+   "start": 1793052000000,
+   "end": null,
+   "notes": "",
+   "updatedAt": 1793052600000,
+   "exercises": [
+    {
+     "exId": "b_bench-press-barbell",
+     "notes": "",
+     "restSec": 150,
+     "ss": 0,
+     "sets": [
+      {
+       "type": "W",
+       "weight": 95,
+       "reps": 8,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052120000
+      },
+      {
+       "type": "N",
+       "weight": 155,
+       "reps": 6,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052240000
+      },
+      {
+       "type": "N",
+       "weight": 155,
+       "reps": 6,
+       "rpe": null,
+       "done": false,
+       "pr": []
+      },
+      {
+       "type": "N",
+       "weight": 155,
+       "reps": 6,
+       "rpe": null,
+       "done": false,
+       "pr": []
+      }
+     ]
+    },
+    {
+     "exId": "b_overhead-press-dumbbell",
+     "notes": "",
+     "restSec": 90,
+     "ss": 0,
+     "sets": [
+      {
+       "type": "N",
+       "weight": 40,
+       "reps": 10,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052120000
+      },
+      {
+       "type": "N",
+       "weight": 40,
+       "reps": 10,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052240000
+      },
+      {
+       "type": "N",
+       "weight": 40,
+       "reps": 10,
+       "rpe": null,
+       "done": false,
+       "pr": []
+      }
+     ]
+    },
+    {
+     "exId": "b_lateral-raise-dumbbell",
+     "notes": "",
+     "restSec": 60,
+     "ss": 1,
+     "sets": [
+      {
+       "type": "N",
+       "weight": 15,
+       "reps": 15,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052120000
+      },
+      {
+       "type": "N",
+       "weight": 15,
+       "reps": 15,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052240000
+      }
+     ]
+    },
+    {
+     "exId": "b_triceps-rope-pushdown",
+     "notes": "",
+     "restSec": 60,
+     "ss": 1,
+     "sets": [
+      {
+       "type": "N",
+       "weight": 40,
+       "reps": 12,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052120000
+      },
+      {
+       "type": "N",
+       "weight": 40,
+       "reps": 12,
+       "rpe": null,
+       "done": true,
+       "pr": [],
+       "doneAt": 1793052240000
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

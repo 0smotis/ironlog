@@ -1,6 +1,6 @@
 {
-  "version": 202612081945,
-  "size": 8664609,
-  "sha256": "9276aad4b2895c097c4fc78ea53ea8394fe5243502bfe2d651d7c7f0a7b05869",
-  "notes": "Timed-set timer (planks, hangs, holds) that logs the set when time's up; option to keep the lock-screen banner from being swiped away"
+  "version": 202612090626,
+  "size": 8941185,
+  "sha256": "c9f3ab3d6ed49e849838446afa421d09493c6c62daf6feef742055bc2cde1f36",
+  "notes": "Prescriptions & session time: role and target/progression per exercise, RPE or RIR input, time estimate with a per-routine cap and automatic fit, cap meter in the workout, interval blocks (circuit, intervals, Tabata, EMOM, AMRAP) with a guided runner"
 }

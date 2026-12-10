@@ -351,6 +351,7 @@ The key is a PKCS12 file with alias `ironlog`. The values are in the private set
 
 ## 7. Status and open items
 
+- **Web artifact behind GitHub (2026-12-10):** commit `ab60b2a` (joint isometrics, balance, posture/neck/low-back routines) is pushed and the phone page updates itself, but the artifact was not republished: the live artifact was larger than any GitHub build, so it may hold unshipped work from another session. Republish `dist/artifact.html` once that work is merged.
 - **Waiting to ship:**
   - The timed-set timer and the swipe-proof banner are written to the repo; they need **Commit → Push**.
   - The banner change needs the new APK build. Its behavior on a real phone hasn't been tested yet.

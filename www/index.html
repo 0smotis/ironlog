@@ -1188,6 +1188,293 @@ function exMeta(id) {
   const ch = chainOf(id); if (ch) m.chain = ch.slice();
   return m;
 }
+/* ---------- joint isometrics (wrist, elbow, knee) and balance work ---------- */
+// Loaded after data/library-index.js (LIB) and data/exercise-meta.js (EX_META), so this file only appends:
+// no existing exercise, id or field changes, and old workouts keep loading. Ids follow the usual rule (b_<slug of name>).
+// Holds are tracked as duration ('dur'), so the ⏱ timed-set timer runs them; the cue shows on the exercise's About tab.
+// Each joint has easy no-equipment versions (hand / table / chair / wall presses) and gym versions (dumbbell, cable, machine, band).
+// [name, bodyPart, category, type, movers, region, unilateral, cue]
+const JOINT_ISO_RAW = [
+  // ---- wrist: no equipment ----
+  ['Isometric Wrist Flexion (Hand Press)', 'Forearms', 'Bodyweight', 'dur', ['wrist'], 'upper', true, 'Forearm on a table, palm up. Press the palm up into your other hand, which stops any movement. Build to a firm push (about 70%) and hold. Each side.'],
+  ['Isometric Wrist Extension (Hand Press)', 'Forearms', 'Bodyweight', 'dur', ['wrist'], 'upper', true, 'Forearm on a table, palm down. Lift the back of the hand into your other hand, which stops it. Firm push, no movement. Each side.'],
+  ['Isometric Radial Deviation (Hand Press)', 'Forearms', 'Bodyweight', 'dur', ['wrist'], 'upper', true, 'Forearm resting thumb side up. Push the thumb side of the hand up into your other hand and hold. Each side.'],
+  ['Isometric Ulnar Deviation (Hand Press)', 'Forearms', 'Bodyweight', 'dur', ['wrist'], 'upper', true, 'Forearm resting thumb side up, other hand under the pinky side. Push the pinky side down into it and hold. Each side.'],
+  ['Isometric Forearm Rotation (Hand Press)', 'Forearms', 'Bodyweight', 'dur', ['wrist', 'elbow'], 'upper', true, 'Elbow bent 90° at your side. Shake hands with your other hand and try to turn the palm down while the other hand stops it; next set, turn it up. Each side.'],
+  ['Knuckle Plank Hold', 'Forearms', 'Bodyweight', 'dur', ['wrist', 'shoulder'], 'upper', false, 'Plank on your fists on a mat, wrists stacked straight under the knuckles. Squeeze the fists and keep the wrists from bending. Knees down to make it easier.'],
+  ['Quadruped Wrist Lean Hold', 'Forearms', 'Bodyweight', 'dur', ['wrist'], 'upper', false, 'On hands and knees, fingers spread, shoulders over the wrists. Shift forward until the wrists feel loaded and hold, pressing through the fingertips.'],
+  ['Towel Wring Hold', 'Forearms', 'Other', 'dur', ['wrist', 'elbow'], 'upper', false, 'Hold a rolled towel in both hands and twist as if wringing it out. Hold the squeeze; switch directions next set.'],
+  // ---- wrist: equipment ----
+  ['Isometric Wrist Curl Hold (Dumbbell)', 'Forearms', 'Dumbbell', 'dur', ['wrist'], 'upper', true, 'Forearm on a bench, palm up, hand just past the edge. Hold the dumbbell with the wrist level (or curled slightly up) and don\'t let it sink. Each side.'],
+  ['Isometric Reverse Wrist Curl Hold (Dumbbell)', 'Forearms', 'Dumbbell', 'dur', ['wrist'], 'upper', true, 'Forearm on a bench, palm down, hand past the edge. Hold a light dumbbell with the wrist level. Each side.'],
+  ['Isometric Wrist Extension Hold (Band)', 'Forearms', 'Band', 'dur', ['wrist'], 'upper', true, 'Stand on a light band, forearm on your thigh, palm down. Lift the hand until the wrist is level and hold against the band. Each side.'],
+  ['Lever Hold (Dumbbell)', 'Forearms', 'Dumbbell', 'dur', ['wrist', 'elbow'], 'upper', true, 'Hold one end of a dumbbell (or a hammer) thumb up, weight in front. Keep it level, or tilted slightly up. Grip further from the weight to make it harder. Each side.'],
+  ['Plate Pinch Hold', 'Forearms', 'Other', 'dur', ['wrist'], 'upper', false, 'Pinch two smooth plates together between fingers and thumb, arms by your sides, wrists straight. Hold without letting them slip.'],
+  // ---- elbow: no equipment ----
+  ['Isometric Elbow Flexion (Table Press)', 'Biceps', 'Bodyweight', 'dur', ['elbow'], 'upper', true, 'Sit at a table, elbow bent 90°, palm up under the tabletop. Push up as if curling the table. Firm effort, no movement. Each side.'],
+  ['Isometric Elbow Extension (Table Press)', 'Triceps', 'Bodyweight', 'dur', ['elbow'], 'upper', true, 'Elbow bent 90° at your side, fist on the tabletop, pinky side down. Press straight down like a pushdown; keep the shoulder relaxed. Each side.'],
+  ['Towel Curl Hold', 'Biceps', 'Other', 'dur', ['elbow'], 'upper', true, 'Stand on the middle of a towel, both ends in one hand. Curl up to a 90° elbow and pull hard against your foot. Each side.'],
+  ['Push Up Isometric Hold', 'Triceps', 'Bodyweight', 'dur', ['elbow', 'shoulder', 'wrist'], 'upper', false, 'Lower halfway, elbows at 90° and tucked about 45°. Hold with a tight plank. Knees down or hands on a bench to make it easier.'],
+  ['Bench Dip Hold', 'Triceps', 'Bodyweight', 'dur', ['elbow', 'shoulder'], 'upper', false, 'Hands on a chair or bench behind you. Lower until the elbows are near 90° and hold, shoulders down, chest up. Stop higher if the front of the shoulder complains.'],
+  ['Flexed Arm Hang', 'Biceps', 'Bodyweight', 'dur', ['elbow', 'shoulder'], 'upper', false, 'Jump or step up to chin over the bar and hold with the elbows bent. Easier: hold at 90°, or keep the feet on a box.'],
+  // ---- elbow: equipment ----
+  ['Isometric Curl Hold (Dumbbell)', 'Biceps', 'Dumbbell', 'dur', ['elbow'], 'upper', false, 'Curl to a 90° elbow and hold, palms up, elbows at your sides. Stay tall; no leaning back.'],
+  ['Isometric Hammer Curl Hold (Dumbbell)', 'Biceps', 'Dumbbell', 'dur', ['elbow', 'wrist'], 'upper', false, 'Thumbs up, curl to a 90° elbow and hold. Loads the brachioradialis and the outside of the elbow.'],
+  ['Isometric Curl Hold (Cable)', 'Biceps', 'Cable', 'dur', ['elbow'], 'upper', false, 'Low pulley. Curl to a 90° elbow and hold, elbows pinned to your sides.'],
+  ['Isometric Curl Hold (Band)', 'Biceps', 'Band', 'dur', ['elbow'], 'upper', false, 'Stand on a band, curl to a 90° elbow and hold. Shorten the band to make it harder.'],
+  ['Isometric Pushdown Hold (Cable)', 'Triceps', 'Cable', 'dur', ['elbow'], 'upper', false, 'High pulley. Push down until the elbows are at 90° (or just short of locked) and hold, elbows at your sides.'],
+  ['Isometric Triceps Extension Hold (Band)', 'Triceps', 'Band', 'dur', ['elbow'], 'upper', false, 'Anchor a band high (a door anchor works). Press down to elbows at 90° and hold, elbows at your sides.'],
+  // ---- knee: no equipment ----
+  ['Quad Set Hold', 'Quads', 'Bodyweight', 'dur', ['knee'], 'lower', true, 'Sit or lie with the leg straight, a rolled towel under the knee. Tighten the thigh to press the knee down into the towel and hold. The easiest starting point. Each side.'],
+  ['Isometric Knee Extension (Ankle Cross)', 'Quads', 'Bodyweight', 'dur', ['knee'], 'lower', true, 'Sit on a chair, ankles crossed. Push the back leg forward into the front leg while the front leg pushes back; nothing moves. Switch legs.'],
+  ['Isometric Hamstring Curl (Heel Dig)', 'Hamstrings', 'Bodyweight', 'dur', ['knee'], 'lower', true, 'Sit on a chair, knee at 90°. Dig the heel down and back into the floor as if curling it under the chair, and hold. Each side.'],
+  ['Single Leg Wall Sit', 'Quads', 'Bodyweight', 'dur', ['knee', 'hip'], 'lower', true, 'From a wall sit with knees at 90°, lift one foot a few inches and hold. Sit higher on the wall to make it easier. Each side.'],
+  ['Split Squat Hold', 'Quads', 'Bodyweight', 'dur', ['knee', 'hip', 'ankle'], 'lower', true, 'Lower into a split squat until the front knee is about 90°, back knee hovering. Torso tall, weight through the front foot. Each side.'],
+  ['Hamstring Bridge Hold', 'Hamstrings', 'Bodyweight', 'dur', ['knee', 'hip'], 'lower', false, 'On your back, heels on a chair or bench, knees slightly bent. Lift the hips and hold, pulling the heels down and toward you. One leg to make it harder.'],
+  ['Reverse Nordic Hold', 'Quads', 'Bodyweight', 'dur', ['knee', 'hip'], 'lower', false, 'Kneel tall on a pad, hips straight. Lean back as one piece until the thighs work hard, and hold. Only go as far as feels solid; build depth over weeks.'],
+  // ---- knee: equipment ----
+  ['Isometric Leg Extension Hold (Machine)', 'Quads', 'Machine', 'dur', ['knee'], 'lower', false, 'Lift to a knee angle of about 60–90° (not locked out) and hold. A common knee-tendon protocol is 5 × 45 s at a hard but comfortable effort, 2 min rest.'],
+  ['Isometric Leg Curl Hold (Machine)', 'Hamstrings', 'Machine', 'dur', ['knee'], 'lower', false, 'Curl to a knee angle of about 90° and hold, hips pressed into the pad.'],
+  ['Spanish Squat Hold (Band)', 'Quads', 'Band', 'dur', ['knee'], 'lower', false, 'Loop a heavy band or strap behind both knees, anchored to a post. Sit back until the knees are near 90° with the shins upright, and hold.'],
+  ['Terminal Knee Extension Hold (Band)', 'Quads', 'Band', 'dur', ['knee'], 'lower', true, 'Band around the back of the knee, anchored in front. Straighten the knee against the band, squeeze the thigh and hold. Each side.'],
+  ['Leg Press Isometric Hold', 'Quads', 'Machine', 'dur', ['knee', 'hip'], 'lower', false, 'Lower the sled until the knees are at 90° and hold it there. One leg to make it harder.'],
+  ['Goblet Squat Hold', 'Quads', 'Dumbbell', 'dur', ['knee', 'hip', 'ankle'], 'lower', false, 'Hold a dumbbell or kettlebell at the chest. Sit to knees at about 90° and hold, chest up, heels down.'],
+  // ---- balance: no equipment ----
+  ['Single Leg Balance', 'Full Body', 'Bodyweight', 'dur', ['ankle', 'knee', 'hip'], 'lower', true, 'Stand on one foot, knee soft, hips level. Spread the toes and grip the floor lightly. Stand near a wall at first. Each side.'],
+  ['Single Leg Balance (Eyes Closed)', 'Full Body', 'Bodyweight', 'dur', ['ankle', 'knee', 'hip'], 'lower', true, 'Same as single leg balance, eyes closed. Stand next to a wall or counter. Each side.'],
+  ['Tandem Balance (Heel to Toe)', 'Full Body', 'Bodyweight', 'dur', ['ankle', 'hip'], 'lower', false, 'One foot directly in front of the other, heel touching toes. Hold, then switch which foot is in front next set.'],
+  ['Heel to Toe Walk', 'Full Body', 'Bodyweight', 'reps', ['ankle', 'hip'], 'lower', false, 'Walk in a straight line, heel touching toes each step, eyes ahead. Count the steps.'],
+  ['Single Leg Balance Reach', 'Full Body', 'Bodyweight', 'bw', ['ankle', 'knee', 'hip'], 'lower', true, 'Balance on one leg and reach the other foot forward, out to the side and behind, tapping lightly. Count the taps. Each side.'],
+  ['Single Leg Calf Raise Hold', 'Calves', 'Bodyweight', 'dur', ['ankle'], 'lower', true, 'On one foot, rise onto the ball of the foot and hold at the top, ankle straight. Don\'t roll out. Each side.'],
+  ['Bird Dog Hold', 'Core', 'Bodyweight', 'dur', ['lowerBack', 'hip', 'shoulder'], 'core', true, 'On hands and knees, reach the opposite arm and leg long and hold, hips level. Each side.'],
+  // ---- balance: equipment ----
+  ['Single Leg Balance (Foam Pad)', 'Full Body', 'Other', 'dur', ['ankle', 'knee', 'hip'], 'lower', true, 'Stand on one foot on a balance pad, knee soft. Keep the pad still. Each side.'],
+  ['Single Leg Balance (BOSU)', 'Full Body', 'Other', 'dur', ['ankle', 'knee', 'hip'], 'lower', true, 'Stand on one foot on the dome of a BOSU, knee soft, hips level. Each side.'],
+  ['BOSU Squat Hold', 'Full Body', 'Other', 'dur', ['knee', 'hip', 'ankle'], 'lower', false, 'Stand on the dome of a BOSU (or the flat side for harder), sit to a half squat and hold steady.'],
+  ['Balance Board Hold', 'Full Body', 'Other', 'dur', ['ankle', 'knee', 'hip'], 'lower', false, 'Stand on a wobble or rocker board, knees soft. Keep the edges off the floor.'],
+  ['Suitcase Single Leg Balance (Dumbbell)', 'Full Body', 'Dumbbell', 'dur', ['ankle', 'knee', 'hip'], 'lower', true, 'Dumbbell in one hand, stand on the opposite leg. Stay tall without leaning toward the weight. Each side.'],
+  ['Single Leg Pallof Hold (Cable)', 'Core', 'Cable', 'dur', ['hip', 'lowerBack', 'ankle'], 'core', true, 'Stand side-on to the cable on one leg, handle pressed out at chest height. Resist the pull without turning. Each side.'],
+];
+JOINT_ISO_RAW.forEach(([name, bodyPart, category, type, movers, region, uni, cue]) => {
+  const id = 'b_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  if (LIB[id]) return; // never shadow an existing built-in
+  LIB_RAW.push([name, bodyPart, category, type]);
+  LIB[id] = { id, name, bodyPart, category, type, builtin: true, notes: cue };
+  EX_META[id] = { pattern: 'iso', region, compound: false, movers: movers.slice() };
+  if (uni) EX_META[id].unilateral = true;
+});
+/* ---------- posture: forward head, rounded shoulders, front-heavy stance ---------- */
+// Loaded after data/exercise-meta.js, so it only appends (same pattern as data/joint-iso.js): new posture, neck and low-back exercises,
+// then the 'Posture' example routines (posture, low back, neck) that exampleTemplates() lists. Example routines are built live, never stored.
+// [name, bodyPart, category, type, movers, region, unilateral, cue]
+const POSTURE_EX_RAW = [
+  ['Wall Posture Hold', 'Back', 'Bodyweight', 'dur', ['neck', 'upperBack', 'shoulder'], 'upper', false, 'Heels a few inches from a wall; back of the head, shoulder blades and glutes touch it. Tuck the chin, ribs down, lower back close to the wall, arms by your sides palms forward. Breathe and hold.'],
+  ['Band External Rotation', 'Shoulders', 'Band', 'bw', ['shoulder'], 'upper', true, 'Band anchored at elbow height, elbow at your side bent 90° (a rolled towel under the arm helps). Rotate the forearm out away from the body, pause, return slowly. Each side.'],
+  ['Cable External Rotation', 'Shoulders', 'Cable', 'wr', ['shoulder'], 'upper', true, 'Cable at elbow height, elbow pinned at your side bent 90°. Rotate the forearm out, pause, return slowly. Light weight. Each side.'],
+  // neck: easy holds first, then plate work. Light pressure; nothing should hurt or cause dizziness.
+  ['Neck Isometric Flexion (Hand Press)', 'Shoulders', 'Bodyweight', 'dur', ['neck'], 'upper', false, 'Sit tall, chin slightly tucked. Palm on the forehead; push the head forward into the hand, which stops it. Light to moderate effort, no movement.'],
+  ['Neck Isometric Extension (Hand Press)', 'Shoulders', 'Bodyweight', 'dur', ['neck'], 'upper', false, 'Hands clasped behind the head. Push the head back into the hands without tipping the chin up. Light to moderate effort.'],
+  ['Neck Isometric Side Bend (Hand Press)', 'Shoulders', 'Bodyweight', 'dur', ['neck'], 'upper', true, 'Palm above the ear. Push the head sideways into the hand; head stays straight. Each side.'],
+  ['Chin Tuck Head Lift', 'Shoulders', 'Bodyweight', 'dur', ['neck'], 'upper', false, 'On your back, knees bent. Tuck the chin (double chin), then lift the head about an inch and hold. Builds the deep neck flexors that hold the head back over the shoulders.'],
+  ['Banded Chin Tuck', 'Shoulders', 'Band', 'bw', ['neck'], 'upper', false, 'Light band around the back of the head, anchored in front at eye level. Glide the chin straight back against the band, pause 2 s, return.'],
+  ['Levator Scapulae Stretch', 'Shoulders', 'Bodyweight', 'dur', ['neck'], 'upper', true, 'Turn the head 45° toward the armpit and look down. Gently pull the head down with the same-side hand; the other hand holds the chair seat. Each side.'],
+  ['Plate Neck Flexion', 'Shoulders', 'Other', 'wr', ['neck'], 'upper', false, 'Lie on your back on a bench, head off the end, a light plate on a folded towel on the forehead. Tuck the chin toward the chest and lower slowly. Start very light.'],
+  ['Plate Neck Extension', 'Shoulders', 'Other', 'wr', ['neck'], 'upper', false, 'Lie face down on a bench, head off the end, a light plate on a towel behind the head. Raise the head to neutral, not past it, and lower slowly. Start very light.'],
+  // low back: spread the work to the core, side core and glutes
+  ['McGill Curl Up', 'Core', 'Bodyweight', 'reps', ['lowerBack'], 'core', false, 'On your back, one knee bent, hands under the lower back. Brace, then lift the head and shoulders an inch as one piece and hold 8–10 s per rep. The neck does not bend.'],
+  ['Back Extension Hold', 'Back', 'Bodyweight', 'dur', ['lowerBack', 'hip'], 'core', false, 'On a back-extension bench (or face down on the floor for a superman), hold the body in a straight line, glutes squeezed. No over-arching.'],
+  ['Suitcase Carry', 'Core', 'Dumbbell', 'dur', ['lowerBack', 'hip', 'wrist'], 'core', true, 'One dumbbell or kettlebell in one hand. Walk tall without leaning toward the weight. Pick a load you can carry 30–40 s. Each side; do an extra set on the weaker side.'],
+];
+POSTURE_EX_RAW.forEach(([name, bodyPart, category, type, movers, region, uni, cue]) => {
+  const id = 'b_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  if (LIB[id]) return;
+  LIB_RAW.push([name, bodyPart, category, type]);
+  LIB[id] = { id, name, bodyPart, category, type, builtin: true, notes: cue };
+  EX_META[id] = { pattern: 'iso', region, compound: false, movers: movers.slice() };
+  if (uni) EX_META[id].unilateral = true;
+});
+
+// Routines in the 'Posture' folder (posture, low back, neck). The idea: open up what's tight in front (chest, hip flexors), strengthen
+// what holds you upright from behind (upper back, rear delts, rotator cuff, glutes), and teach the head and ribs where to sit.
+// Durations are in seconds (reps field); weights are lbs starting points to adjust.
+function postureTemplates() {
+  const ex = (name, sets, w, r, rest = 60, notes = '') => ({ exId: 'b_' + name, sets: Array.from({ length: sets }, () => ({ type: 'N', weight: w, reps: r })), restSec: rest, ss: 0, notes });
+  const mk = (name, exs) => ({ id: 'pst_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''), name, folder: 'Posture', example: true, exercises: exs, createdAt: 0, updatedAt: 0 });
+  return [
+    mk('Posture Reset (Daily)', [
+      ex('chin-tucks', 2, 0, 10, 20, 'Glide the head straight back, hold 3 s each rep. Undoes the forward head.'),
+      ex('wall-posture-hold', 2, 0, 45, 20, 'Learn what upright feels like: head, shoulder blades and glutes on the wall, ribs down.'),
+      ex('wall-slides', 2, 0, 10, 30, 'Forearms and the back of the hands stay near the wall as you slide up.'),
+      ex('prone-y-raise', 2, 0, 10, 30, 'Thumbs up, lift from the shoulder blades, pause 2 s at the top.'),
+      ex('prone-t-raise', 2, 0, 10, 30, 'Squeeze the shoulder blades together; neck long, chin tucked.'),
+      ex('doorway-chest-stretch', 2, 0, 45, 15, 'One set per side. Opens the tight front of the shoulders.'),
+      ex('kneeling-hip-flexor-stretch', 2, 0, 45, 15, 'One set per side. Squeeze the back glute and tuck the pelvis under; no arching.'),
+      ex('glute-bridge', 2, 0, 15, 30, 'Ribs down, pause 2 s at the top. Glutes pull the pelvis back to neutral.'),
+      ex('dead-bug', 2, 0, 10, 30, 'Lower back pressed into the floor the whole time; breathe out as the limbs lower.'),
+    ]),
+    mk('Posture Desk Break', [
+      ex('chin-tucks', 1, 0, 10, 10, 'Every time you get up from studying.'),
+      ex('band-pull-apart', 1, 0, 20, 10, 'No band? Do prone T raises.'),
+      ex('doorway-chest-stretch', 2, 0, 30, 5, 'One set per side.'),
+      ex('wall-posture-hold', 1, 0, 30, 0),
+    ]),
+    mk('Posture Gym A — Upper Back', [
+      ex('face-pull', 3, 30, 15, 60, 'Pull to the forehead, thumbs back; finish with the hands beside the ears.'),
+      ex('chest-supported-row-machine', 3, 90, 10, 90, 'Chest stays on the pad; drive the elbows back and pause with the shoulder blades squeezed.'),
+      ex('cable-rear-delt-fly', 3, 15, 15, 60, 'Arms nearly straight, sweep out wide; slow on the way back.'),
+      ex('cable-external-rotation', 2, 10, 15, 45, 'Per side. Light weight; strengthens the cuff that holds the shoulders back.'),
+      ex('back-extension', 3, 0, 12, 60, 'Neutral spine, rise to a straight line; no over-arching at the top.'),
+      ex('rkc-plank', 3, 0, 20, 45, 'Squeeze everything; ribs pulled toward the hips.'),
+      ex('doorway-chest-stretch', 2, 0, 45, 15, 'One set per side.'),
+      ex('chin-tucks', 2, 0, 10, 20),
+    ]),
+    mk('Posture Gym B — Hips & Core', [
+      ex('thoracic-extension-foam-roller', 1, 0, 60, 15, 'Warm-up: extend over the roller at a few spots up the mid-back; hands behind the head.'),
+      ex('romanian-deadlift-dumbbell', 3, 40, 10, 90, 'Hips back, long spine; feel the hamstrings, not the lower back.'),
+      ex('hip-thrust-barbell', 3, 135, 10, 90, 'Chin tucked, ribs down; lock out with the glutes, not by arching.'),
+      ex('seated-cable-row', 3, 100, 12, 75, 'Sit tall; finish each rep with the shoulder blades back and down.'),
+      ex('pallof-press', 3, 20, 10, 45, 'Per side. Resist the rotation; stay stacked over the hips.'),
+      ex('dead-bug', 3, 0, 10, 45),
+      ex('couch-stretch', 2, 0, 45, 15, 'One set per side. Front-heavy usually means tight hip flexors.'),
+      ex('puppy-pose', 1, 0, 60, 0, 'Lets the lats and chest relax overhead.'),
+    ]),
+    mk('Low Back Support', [
+      ex('90-90-hip-switch', 1, 0, 60, 15, 'Warm-up: rotate the knees side to side, sitting tall.'),
+      ex('mcgill-curl-up', 3, 0, 6, 45, 'Hold each rep 8–10 s. Swap the bent knee halfway through each set.'),
+      ex('side-plank', 4, 0, 25, 30, 'Alternate sides. Add a fifth set on the side that feels weaker.'),
+      ex('bird-dog-hold', 4, 0, 15, 20, 'Alternate sides. Hips level; reach long rather than high.'),
+      ex('suitcase-carry', 4, 0, 30, 45, 'Alternate hands. Walk tall; no leaning toward the weight.'),
+      ex('back-extension-hold', 3, 0, 20, 45, 'Straight line from head to heels; glutes squeezed.'),
+      ex('glute-bridge', 3, 0, 12, 45, 'Pause 2 s at the top. Ribs down.'),
+      ex('couch-stretch', 2, 0, 45, 15, 'One set per side. Tight hip flexors pull on the lower back.'),
+      ex('child-s-pose', 1, 0, 60, 0, 'Breathe into the lower back.'),
+    ]),
+    mk('Neck & Head Position', [
+      ex('neck-cars', 1, 0, 30, 15, 'Warm-up: slow half circles, well inside what feels comfortable.'),
+      ex('chin-tucks', 2, 0, 10, 20, 'Hold 3 s each rep.'),
+      ex('chin-tuck-head-lift', 3, 0, 20, 30, 'Build to 30–40 s. Stop if the chin starts to poke up.'),
+      ex('neck-isometric-flexion-hand-press', 2, 0, 15, 20),
+      ex('neck-isometric-extension-hand-press', 2, 0, 15, 20),
+      ex('neck-isometric-side-bend-hand-press', 4, 0, 15, 20, 'Alternate sides.'),
+      ex('prone-y-raise', 2, 0, 10, 30, 'Lower traps hold the shoulders down, away from the ears.'),
+      ex('upper-trap-stretch', 2, 0, 30, 10, 'One set per side.'),
+      ex('levator-scapulae-stretch', 2, 0, 30, 10, 'One set per side.'),
+    ]),
+    mk('Neck Gym (Plates & Cable)', [
+      ex('chin-tucks', 1, 0, 10, 15, 'Warm-up.'),
+      ex('plate-neck-flexion', 2, 5, 15, 60, 'Slow, full control. Add weight only when 2 × 20 is easy.'),
+      ex('plate-neck-extension', 2, 10, 15, 60, 'Raise to neutral only, never past it.'),
+      ex('banded-chin-tuck', 2, 0, 12, 30),
+      ex('face-pull', 3, 30, 15, 60, 'Finish with the hands beside the ears, chin tucked.'),
+      ex('cable-external-rotation', 2, 10, 15, 45, 'Per side.'),
+      ex('upper-trap-stretch', 2, 0, 30, 10, 'One set per side.'),
+    ]),
+    mk('Posture at Home (Band + Bodyweight)', [
+      ex('banded-face-pull', 3, 0, 15, 45, 'Anchor the band at face height (a door anchor works).'),
+      ex('banded-row', 3, 0, 15, 45, 'Pause 2 s with the shoulder blades squeezed.'),
+      ex('band-external-rotation', 2, 0, 15, 30, 'Per side.'),
+      ex('band-pull-apart', 3, 0, 20, 30),
+      ex('reverse-snow-angel', 2, 0, 10, 30, 'Face down, hands hovering off the floor the whole way.'),
+      ex('arch-hold-superman', 3, 0, 20, 30, 'Small lift; long neck, eyes on the floor.'),
+      ex('single-leg-glute-bridge', 3, 0, 10, 30, 'Per side.'),
+      ex('dead-bug', 3, 0, 10, 30),
+      ex('couch-stretch', 2, 0, 45, 15, 'One set per side.'),
+      ex('open-book-rotation', 2, 0, 30, 15, 'One set per side. Rotation through the upper back.'),
+    ]),
+  ];
+}
+/* ---------- balance: static, dynamic, landing and loaded single-leg work ---------- */
+// Loaded after data/exercise-meta.js, so it only appends (same pattern as data/joint-iso.js and data/posture.js):
+// new balance exercises, then the 'Balance' example routines that exampleTemplates() lists (built live, never stored).
+// Balance moves from data/joint-iso.js (single leg balance, tandem, BOSU, balance board…) are reused here.
+// [name, bodyPart, category, type, movers, unilateral, cue]   region is always 'lower'
+const BAL_LEG = ['ankle', 'knee', 'hip'];
+const BALANCE_EX_RAW = [
+  // ---- no equipment: static ----
+  ['Single Leg Balance (Head Turns)', 'Full Body', 'Bodyweight', 'dur', BAL_LEG, true, 'Balance on one leg and turn the head slowly side to side, then up and down. Stand by a wall. Each side.'],
+  ['Single Leg Knee Drive Hold', 'Full Body', 'Bodyweight', 'dur', BAL_LEG, true, 'Drive one knee up to hip height, toes pulled up, and hold. Standing leg tall, hips level. Each side.'],
+  ['Tree Pose', 'Full Body', 'Bodyweight', 'dur', BAL_LEG, true, 'Sole of one foot against the inside of the other calf or thigh (never on the knee), hands at the chest or overhead. Each side.'],
+  ['Warrior III Hold', 'Full Body', 'Bodyweight', 'dur', ['hip', 'knee', 'ankle', 'lowerBack'], true, 'Hinge on one leg until the body and back leg make a T, arms forward or at the sides. Hips square to the floor. Each side.'],
+  ['Half Kneeling Inline Hold', 'Full Body', 'Bodyweight', 'dur', ['hip', 'knee'], true, 'Half-kneel with the front foot directly in line with the back knee, as if on a tightrope. Stay tall, glute squeezed. Each side.'],
+  ['Heel Walk', 'Full Body', 'Bodyweight', 'dur', ['ankle'], false, 'Walk on your heels with the toes pulled up high. Short steps, stay tall.'],
+  ['Toe Walk', 'Full Body', 'Bodyweight', 'dur', ['ankle'], false, 'Walk up on the balls of the feet, heels high. Short steps, no sinking.'],
+  ['Backward Heel to Toe Walk', 'Full Body', 'Bodyweight', 'reps', ['ankle', 'hip'], false, 'Walk backward in a straight line, toe touching heel each step. Clear space behind you. Count the steps.'],
+  // ---- no equipment: dynamic ----
+  ['Single Leg Clock Reach', 'Full Body', 'Bodyweight', 'bw', BAL_LEG, true, 'Balance on one leg, bend the knee a little and reach one hand to 12, 3, 6 and 9 o\'clock on the floor around you. Each reach is a rep. Each side.'],
+  ['Standing Hip CARs', 'Full Body', 'Bodyweight', 'dur', BAL_LEG, true, 'Balance on one leg and draw the biggest slow circle you can with the other knee, both directions. Hold a wall at first. Each side.'],
+  ['Reverse Lunge to Knee Drive', 'Full Body', 'Bodyweight', 'bw', BAL_LEG, true, 'Step back into a lunge, then drive up to a knee-high balance and hold 1 s before the next rep. Each side.'],
+  ['Single Leg Hop and Stick', 'Full Body', 'Bodyweight', 'bw', BAL_LEG, true, 'Small hop forward on one leg; land softly on the same leg and freeze for 2 s, knee over the toes. Each side.'],
+  ['Lateral Hop and Stick', 'Full Body', 'Bodyweight', 'bw', BAL_LEG, true, 'Hop sideways off one leg and land on the other; freeze for 2 s before hopping back. Each landing is a rep.'],
+  // ---- equipment ----
+  ['Single Leg Ball Toss', 'Full Body', 'Other', 'reps', BAL_LEG, true, 'Balance on one leg and throw a ball against a wall (or with a partner); catch without putting the foot down. Each side.'],
+  ['Banded Single Leg Balance', 'Full Body', 'Band', 'dur', BAL_LEG, true, 'Band around the standing knee, pulling it inward from the side. Balance and keep the knee over the toes. Each side.'],
+  ['Single Leg Squat (BOSU)', 'Full Body', 'Other', 'bw', BAL_LEG, true, 'Stand on one leg on the BOSU dome and squat a quarter to half way, knee tracking over the toes. Each side.'],
+  ['Single Leg RDL (Kettlebell)', 'Hamstrings', 'Kettlebell', 'wr', ['hip', 'knee', 'ankle', 'lowerBack'], true, 'Kettlebell in the hand opposite the standing leg. Hinge until the body is near horizontal, hips square, then stand. Each side.'],
+  ['Single Leg Cable Row', 'Back', 'Cable', 'wr', ['shoulder', 'elbow', 'upperBack', 'ankle', 'hip'], true, 'Stand on the leg opposite the pulling arm, slight knee bend. Row without the hips twisting. Each side.'],
+  ['Single Leg Overhead Press (Dumbbell)', 'Shoulders', 'Dumbbell', 'wr', ['shoulder', 'elbow', 'ankle', 'hip'], true, 'Stand on one leg and press a dumbbell overhead with either arm. Ribs down, no leaning. Each side.'],
+  ['Stability Ball Kneeling Hold', 'Full Body', 'Other', 'dur', ['hip', 'knee', 'lowerBack'], false, 'Kneel on a stability ball, hands on it at first, then sit up tall. Have something to grab nearby.'],
+  ['Balance Beam Walk', 'Full Body', 'Other', 'reps', ['ankle', 'hip'], false, 'Walk heel to toe along a low beam, a curb or a 2×4. Forward, then backward. Count the steps.'],
+];
+BALANCE_EX_RAW.forEach(([name, bodyPart, category, type, movers, uni, cue]) => {
+  const id = 'b_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  if (LIB[id]) return;
+  LIB_RAW.push([name, bodyPart, category, type]);
+  LIB[id] = { id, name, bodyPart, category, type, builtin: true, notes: cue };
+  const compound = type === 'wr';
+  EX_META[id] = { pattern: compound ? (bodyPart === 'Back' ? 'hpull' : bodyPart === 'Shoulders' ? 'vpush' : 'hinge') : 'iso', region: compound && bodyPart !== 'Hamstrings' ? 'full' : 'lower', compound, movers: movers.slice() };
+  if (uni) EX_META[id].unilateral = true;
+});
+
+// Four routines in the 'Balance' folder, from basic to athletic. Per-side work is written as an even number of sets:
+// alternate legs set to set. Durations are in seconds (reps field); weights are lbs starting points to adjust.
+function balanceTemplates() {
+  const ex = (name, sets, w, r, rest = 30, notes = '') => ({ exId: 'b_' + name, sets: Array.from({ length: sets }, () => ({ type: 'N', weight: w, reps: r })), restSec: rest, ss: 0, notes });
+  const mk = (name, exs) => ({ id: 'bal_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''), name, folder: 'Balance', example: true, exercises: exs, createdAt: 0, updatedAt: 0 });
+  return [
+    mk('Balance 1 — Basics (Home)', [
+      ex('single-leg-balance', 4, 0, 30, 10, 'Alternate legs. Near a wall; touch it only if you must.'),
+      ex('tandem-balance-heel-to-toe', 2, 0, 30, 10, 'Switch the front foot on the second set.'),
+      ex('heel-to-toe-walk', 2, 0, 20, 15, '20 steps, eyes ahead.'),
+      ex('heel-walk', 2, 0, 30, 15),
+      ex('toe-walk', 2, 0, 30, 15),
+      ex('single-leg-knee-drive-hold', 4, 0, 20, 10, 'Alternate legs.'),
+      ex('single-leg-calf-raise-hold', 4, 0, 20, 10, 'Alternate legs. Ankle straight, no rolling out.'),
+      ex('half-kneeling-inline-hold', 2, 0, 30, 10, 'One set per side.'),
+    ]),
+    mk('Balance 2 — Moving (Home)', [
+      ex('single-leg-balance-head-turns', 4, 0, 30, 10, 'Alternate legs.'),
+      ex('single-leg-balance-eyes-closed', 4, 0, 20, 10, 'Alternate legs. Stand by a counter.'),
+      ex('tree-pose', 2, 0, 30, 10, 'One set per side.'),
+      ex('single-leg-clock-reach', 4, 0, 8, 20, 'Alternate legs. Each reach is a rep.'),
+      ex('standing-hip-cars', 4, 0, 30, 15, 'Alternate legs. Both directions each set.'),
+      ex('single-leg-romanian-deadlift-bodyweight', 4, 0, 8, 30, 'Alternate legs. Hips square; slow on the way down.'),
+      ex('reverse-lunge-to-knee-drive', 4, 0, 8, 30, 'Alternate legs. Freeze 1 s at the top.'),
+      ex('step-down', 4, 0, 8, 30, 'Alternate legs. Off a step or stair; knee over the toes, tap the heel and return.'),
+      ex('warrior-iii-hold', 4, 0, 20, 15, 'Alternate legs.'),
+    ]),
+    mk('Balance 3 — Athletic (Landing & Single Leg)', [
+      ex('standing-hip-cars', 2, 0, 30, 10, 'Warm-up. One set per side.'),
+      ex('single-leg-hop-and-stick', 4, 0, 6, 45, 'Alternate legs. Quality landings only; stop the set when they get noisy.'),
+      ex('lateral-hop-and-stick', 3, 0, 8, 45, 'Each landing is a rep.'),
+      ex('skater-hop', 3, 0, 10, 45, 'Stick each landing for a beat before the next hop.'),
+      ex('hip-airplane', 4, 0, 5, 30, 'Alternate legs. Slow opens and closes.'),
+      ex('skater-squat', 4, 0, 6, 60, 'Alternate legs.'),
+      ex('box-pistol-squat', 4, 0, 5, 60, 'Alternate legs. Lower box as it gets easy.'),
+      ex('backward-heel-to-toe-walk', 2, 0, 20, 15),
+    ]),
+    mk('Balance Gym', [
+      ex('single-leg-balance-bosu', 4, 0, 30, 15, 'Alternate legs. Warm-up.'),
+      ex('single-leg-squat-bosu', 4, 0, 8, 45, 'Alternate legs.'),
+      ex('single-leg-rdl-kettlebell', 4, 35, 8, 60, 'Alternate legs.'),
+      ex('single-leg-cable-row', 4, 40, 10, 45, 'Alternate sides.'),
+      ex('single-leg-overhead-press-dumbbell', 4, 20, 8, 45, 'Alternate sides.'),
+      ex('banded-single-leg-balance', 4, 0, 30, 15, 'Alternate legs.'),
+      ex('single-leg-pallof-hold-cable', 4, 0, 20, 15, 'Alternate sides.'),
+      ex('stability-ball-kneeling-hold', 3, 0, 30, 30),
+      ex('turkish-get-up', 2, 20, 3, 60, 'Per side; light. Slow and controlled.'),
+    ]),
+  ];
+}
 /* ---------- example templates ---------- */
 function exampleTemplates() {
   const ex = (name, sets, w, r, rest = 90) => ({ exId: 'b_' + name, sets: Array.from({ length: sets }, () => ({ type: 'N', weight: w, reps: r })), restSec: rest, notes: '' });
@@ -1203,6 +1490,8 @@ function exampleTemplates() {
     mk('Calisthenics Legs & Core', [ex('pistol-squat', 3, 0, 5, 120), ex('bulgarian-split-squat', 3, 30, 10, 90), ex('jump-squat', 3, 0, 12, 90), ex('nordic-curl', 3, 0, 5, 120), ex('hollow-body-hold', 3, 0, 30, 60), ex('dragon-flag-negative', 3, 0, 5, 90)]),
     mk('Full Body', [ex('squat-barbell', 3, 155, 8, 150), ex('bench-press-barbell', 3, 135, 8, 120), ex('bent-over-row-barbell', 3, 115, 8, 120), ex('overhead-press-barbell', 2, 75, 8), ex('plank', 3, 0, 60, 45)]),
     ...hybridATGTemplates(),
+    ...postureTemplates(),
+    ...balanceTemplates(),
   ];
 }
 

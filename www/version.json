@@ -1,6 +1,6 @@
 {
-  "version": 202612102002,
-  "size": 8970954,
-  "sha256": "dea90641d0fad1a4cfcc88180a78fefb5e1a4c5f8b393443e7b092d16101068c",
-  "notes": "Mobility: run a saved flow from a mobility goal or the warm-up/cool-down sheet; Back button in the guided runner; own drill-end sound, vibration and 3-2-1 ticks (also on the lock screen). Exercises: variation families (Squat, Deadlift, Bench...) grouped by equipment with focus notes, switch variation from the workout menu, 9 new barbell variations."
+  "version": 202612102003,
+  "size": 9004261,
+  "sha256": "cdfe7509dd53d58105d11a6b3b5f3b9a14946abfbef6fdb41a1bb813af7e37d0",
+  "notes": "New exercises: wrist/elbow/knee isometrics, balance, posture, neck and low-back work; Posture and Balance routine folders"
 }

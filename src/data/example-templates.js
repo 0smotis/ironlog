@@ -13,6 +13,8 @@ function exampleTemplates() {
     mk('Calisthenics Legs & Core', [ex('pistol-squat', 3, 0, 5, 120), ex('bulgarian-split-squat', 3, 30, 10, 90), ex('jump-squat', 3, 0, 12, 90), ex('nordic-curl', 3, 0, 5, 120), ex('hollow-body-hold', 3, 0, 30, 60), ex('dragon-flag-negative', 3, 0, 5, 90)]),
     mk('Full Body', [ex('squat-barbell', 3, 155, 8, 150), ex('bench-press-barbell', 3, 135, 8, 120), ex('bent-over-row-barbell', 3, 115, 8, 120), ex('overhead-press-barbell', 2, 75, 8), ex('plank', 3, 0, 60, 45)]),
     ...hybridATGTemplates(),
+    ...postureTemplates(),
+    ...balanceTemplates(),
   ];
 }
 

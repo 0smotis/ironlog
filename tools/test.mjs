@@ -19,7 +19,7 @@ const ENGINE = /^(core|data|domain)\//;
 
 function engineSource() {
   const m = manifest(), parts = [];
-  m.body.filter(b => b.tag === 'script').forEach(b => b.files.forEach(f => { if (f === 'assets/exercise-art.js' || ENGINE.test(f)) parts.push(readSrc(f)); }));
+  m.body.filter(b => b.tag === 'script').forEach(b => b.files.forEach(f => { if (f === 'assets/exercise-art.js' || f === 'assets/exercise-photos.js' || ENGINE.test(f)) parts.push(readSrc(f)); }));
   return parts.join('');
 }
 // The app script of a built page, cut down to the same sections (by the section comments it carries).

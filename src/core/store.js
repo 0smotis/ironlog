@@ -4,7 +4,9 @@
 const store = { db: null, ready: false, queue: {}, lsTimer: null, dbTimers: {}, persist: false, pending: new Map(), persistTimer: null };
 const LS_KEY = 'ironlog_v1', LS_EXT_KEY = 'ironlog_ext_v1', LS_PRE_V2_KEY = 'ironlog_pre_v2';
 const V1_COLLS = ['settings', 'exercises', 'templates', 'workouts', 'measurements', 'goals', 'profile', 'active'];
-const EXT_COLLS = ['dailyGoals', 'dailyLog', 'mobilityRoutines', 'programs', 'liftStates', 'audit', 'progression'];
+const EXT_COLLS = ['dailyGoals', 'dailyLog', 'mobilityRoutines', 'programs', 'liftStates', 'audit', 'progression', 'exPics'];
+// Your own exercise pictures are too big for localStorage: on the device they live in IndexedDB (below), in the artifact also in the cloud database.
+const LOCAL_SKIP = ['exPics'];
 const COLLS = V1_COLLS.concat(EXT_COLLS);
 const SINGLETONS = ['settings', 'measurements', 'profile', 'active', 'audit', 'progression'];
 const MAP_COLLS = COLLS.filter(c => !SINGLETONS.includes(c));
@@ -15,7 +17,28 @@ function pickColls(keys) { const o = {}; keys.forEach(k => { o[k] = S[k]; }); re
 // v2 collections go to their own key.
 function writeLocalNow() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(pickColls(V1_COLLS))); } catch (e) { }
-  try { localStorage.setItem(LS_EXT_KEY, JSON.stringify(pickColls(EXT_COLLS))); } catch (e) { }
+  try { localStorage.setItem(LS_EXT_KEY, JSON.stringify(pickColls(EXT_COLLS.filter(c => !LOCAL_SKIP.includes(c))))); } catch (e) { }
+}
+// ---- IndexedDB for exPics: one record per picture, keyed by its id ----
+const PIC_IDB = { name: 'ironlog_pics', store: 'pics', db: null };
+function picIdb() {
+  if (!PIC_IDB.db) PIC_IDB.db = new Promise((res, rej) => {
+    try { const r = indexedDB.open(PIC_IDB.name, 1); r.onupgradeneeded = () => r.result.createObjectStore(PIC_IDB.store); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
+  });
+  return PIC_IDB.db;
+}
+function picLocalWrite(id, data) {
+  if (typeof indexedDB === 'undefined') return;
+  picIdb().then(db => { const st = db.transaction(PIC_IDB.store, 'readwrite').objectStore(PIC_IDB.store); if (data === null) st.delete(id); else st.put(JSON.parse(JSON.stringify(data)), id); })
+    .catch(e => { console.warn('picture store', e); if (typeof toast === 'function') toast('Could not save the picture on this device'); });
+}
+function picLocalLoad() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve({});
+  return picIdb().then(db => new Promise(res => {
+    const out = {}, r = db.transaction(PIC_IDB.store).objectStore(PIC_IDB.store).openCursor();
+    r.onsuccess = () => { const c = r.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+    r.onerror = () => res(out);
+  })).catch(() => ({}));
 }
 function snapshotLocal() {
   if (!store.persist) return;
@@ -52,6 +75,7 @@ function docData(coll, id) {
   return (S[coll] || {})[id] ?? null;
 }
 function dbWrite(coll, id, data) {
+  if (LOCAL_SKIP.includes(coll)) picLocalWrite(id, data);
   if (!store.db) return;
   const key = coll + '/' + id;
   const run = () => (data === null ? store.db.doc(key).delete() : store.db.doc(key).set(JSON.parse(JSON.stringify(data)))).catch(e => console.warn('db write', key, e));
@@ -95,10 +119,14 @@ async function loadFromDb() {
     const unsynced = Object.keys(localWorkouts).filter(id => !(out.workouts || {})[id]);
     if (unsynced.length) { out.workouts = { ...(out.workouts || {}) }; unsynced.forEach(id => { out.workouts[id] = localWorkouts[id]; }); }
     // day logs: merged goal by goal, newest tick wins (MASTER_PLAN X5); days where this device was newer go back up
+    // your own pictures added on this device that never reached the cloud go up too
+    const localPics = S.exPics || {}, picPush = out.exPics ? Object.keys(localPics).filter(id => !out.exPics[id]) : [];
+    if (picPush.length) { out.exPics = { ...out.exPics }; picPush.forEach(id => { out.exPics[id] = localPics[id]; }); }
     let logPush = [];
     if (out.dailyLog) { const m = mergeDailyLogs(S.dailyLog || {}, out.dailyLog); out.dailyLog = m.merged; logPush = m.push; }
     mergeState(out);
     logPush.forEach(k => save('dailyLog', k));
+    picPush.forEach(id => save('exPics', id));
     if (S.active && S.active === localActive) save('active', 'main');
     unsynced.forEach(id => save('workouts', id));
     runMigrate('cloud');
@@ -126,6 +154,7 @@ async function initStore() {
   applyTheme(); render(); wnActions(); wnSync(true); dailySync(true); dailyLaunch(); updReady();
   // Browser: the first render worked, so start saving. Android app: updReady() opens it after webReady (5 s fallback).
   if (!wnNative()) openPersist(); else store.persistTimer = setTimeout(openPersist, 5000);
+  try { const lp = await picLocalLoad(); if (Object.keys(lp).length) { S.exPics = { ...lp, ...(S.exPics || {}) }; if (['exercise', 'flow', 'iv'].includes(UI.view)) render(); } } catch (e) { }
   try {
     if (window.claude && typeof window.claude.use === 'function') {
       const db = await window.claude.use('db');

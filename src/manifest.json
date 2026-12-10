@@ -1,5 +1,5 @@
 {
-  "_doc": "Build order for www/index.html. Each block is copied byte-for-byte; 'tag' blocks are wrapped as <tag>\\n\u2026</tag>\\n. Run: node tools/build.mjs",
+  "_doc": "Build order for www/index.html. Each block is copied byte-for-byte; 'tag' blocks are wrapped as <tag>\\n…</tag>\\n. Run: node tools/build.mjs",
   "document": {
     "open": "shell/doc-open.html",
     "close": "shell/doc-close.html"
@@ -26,7 +26,8 @@
     {
       "tag": "script",
       "files": [
-        "assets/exercise-art.js"
+        "assets/exercise-art.js",
+        "assets/exercise-photos.js"
       ]
     },
     {
@@ -35,8 +36,10 @@
         "core/util.js",
         "data/icons.js",
         "data/library.js",
-        "data/mobility-lib.js", "data/variations.js",
+        "data/mobility-lib.js",
+        "data/variations.js",
         "data/exercise-figs.js",
+        "data/exercise-pics.js",
         "data/videos.js",
         "data/library-index.js",
         "data/chains.js",
@@ -89,6 +92,7 @@
         "ui/template.js",
         "ui/rx-editor.js",
         "ui/exercises.js",
+        "ui/ex-pictures.js",
         "ui/history.js",
         "ui/progress.js",
         "ui/settings.js",

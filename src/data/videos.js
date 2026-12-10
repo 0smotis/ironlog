@@ -67,6 +67,6 @@ function wgFigure(id) {
 }
 function exFigure(id) {
   const w = wgFigure(id); if (w) return w;
-  const c = FIGS[id]; if (!c) return '';
+  const c = FIGS[id]; if (!c) return exPicPair(id);
   return `<div class="card" style="padding:12px 10px"><svg viewBox="0 0 240 150" width="100%" style="max-width:300px;display:block;margin:0 auto" fill="none" stroke-linecap="round" stroke-linejoin="round">${c}</svg></div>`;
 }

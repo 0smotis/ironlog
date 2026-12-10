@@ -243,7 +243,7 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 - **Variation families** (`src/data/variations.js`): 20 one-word families (Squat, Deadlift, Bench press, Row, Pull-up, Curl…). Lists and the picker show "Squat · 33 variations"; tap it to open the variations grouped by equipment, each with a short note on what it's for (e.g. Wide Stance Squat: glute & adductor focus). Replacing an exercise in a workout or routine offers its own family first. Custom exercises can join a family ("Variation of", stored as optional `family`). Added 9 barbell variations (low-bar, wide-stance, heels-elevated, pin, Zercher, safety-bar squat; deficit deadlift; paused bench; Larsen press).
 - **Exercise page:**
   - Tabs: History, Records (est. 1RM, max weight, best set volume, rep records, %1RM table), Charts and About.
-  - Illustrations: animated drawings for about 300 exercises (Everkinetic, CC BY-SA 4.0) and simple SVG figures for about 50.
+  - Pictures: every exercise has at least two (test-enforced): the Everkinetic animation plus its 3 poses as stills (~300), Free Exercise DB photos (public domain, 90), or two pose drawings (start/finish or entry/hold). A gallery with a full-size viewer. "Add my picture" on every exercise: your own photos, stored in IndexedDB on the device (`exPics`, never in localStorage) and in the cloud db on the web, included in backups. See EXERCISE_PICTURES notes in the Claude project.
 - **Form videos:**
   - Direct videos from Jeff Nippard (about 85 exercises) and Jeremy Ethier (about 35), with a YouTube channel search as the fallback for everything else.
   - "Pin my own video" for any exercise.

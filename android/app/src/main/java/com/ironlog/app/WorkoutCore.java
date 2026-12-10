@@ -34,7 +34,15 @@ import java.util.Locale;
  * process has been killed.
  */
 final class WorkoutCore {
-    static final String CH_WORKOUT = "ironlog_workout";
+    /**
+     * v2: the first channel ("ironlog_workout") was IMPORTANCE_LOW, which files the banner under "Silent"
+     * at the bottom of the shade. Android only lets the user raise a channel's importance, so the banner
+     * moved to a new channel and the old one is deleted.
+     */
+    static final String CH_WORKOUT = "ironlog_workout_v2";
+    private static final String CH_WORKOUT_OLD = "ironlog_workout";
+    /** Live Updates (Android 16+): pins the banner at the top of the shade and lock screen, with a status-bar chip. */
+    private static final String EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing";
     static final String CH_REST = "ironlog_rest_over";
     static final String CH_REMIND = "ironlog_reminders";
 
@@ -91,8 +99,11 @@ final class WorkoutCore {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
-        NotificationChannel w = new NotificationChannel(CH_WORKOUT, "Workout in progress", NotificationManager.IMPORTANCE_LOW);
-        w.setDescription("Live workout timer, current set and rest countdown. Shown on the lock screen.");
+        nm.deleteNotificationChannel(CH_WORKOUT_OLD);
+
+        // DEFAULT (not LOW) keeps the banner out of "Silent"; no sound or vibration, so it never makes noise.
+        NotificationChannel w = new NotificationChannel(CH_WORKOUT, "Workout in progress", NotificationManager.IMPORTANCE_DEFAULT);
+        w.setDescription("Live workout timer, current set and rest countdown. Pinned at the top and shown on the lock screen.");
         w.setShowBadge(false);
         w.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         w.setSound(null, null);
@@ -204,7 +215,7 @@ final class WorkoutCore {
                 .setOnlyAlertOnce(!restOver)
                 .setContentIntent(openApp(c, null, 1))
                 .setCategory(restOver ? Notification.CATEGORY_ALARM : "stopwatch")
-                .setPriority(restOver ? Notification.PRIORITY_HIGH : Notification.PRIORITY_LOW)
+                .setPriority(restOver ? Notification.PRIORITY_HIGH : Notification.PRIORITY_DEFAULT)
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setVisibility(details ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_PRIVATE);
@@ -233,7 +244,14 @@ final class WorkoutCore {
         }
         // Newer Android lets people swipe away even "ongoing" banners. When the banner is pinned, a swipe
         // (or "Clear all") puts it straight back; it only goes away when the workout is finished or cancelled.
-        if (pinned) b.setDeleteIntent(broadcast(c, A_REPOST, 15, null));
+        if (pinned) {
+            b.setDeleteIntent(broadcast(c, A_REPOST, 15, null));
+            // Ask for Live Update treatment: top of the shade and lock screen, timer chip in the status bar.
+            // Set as an extra so it compiles on any SDK; older Android simply ignores it.
+            android.os.Bundle ex = new android.os.Bundle();
+            ex.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true);
+            b.addExtras(ex);
+        }
         Notification n = b.build();
         if (pinned) n.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT;
         notify(c, ID_WORKOUT, n);

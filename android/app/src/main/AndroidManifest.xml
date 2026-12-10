@@ -50,6 +50,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Workout notification on the lock screen, rest-over banner, reminders -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ Live Update: workout banner pinned at the top of the shade with a status-bar timer chip -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Rest timer rings on time with the screen off -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />

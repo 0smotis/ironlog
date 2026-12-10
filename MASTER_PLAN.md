@@ -236,7 +236,7 @@ ExMeta = {
   mob?:    { targets: MobTarget[], style: 'dynamic'|'activation'|'capsule'|'static'|'decompress',
              sec: number, perSide?: boolean, pre: boolean }      // mobility drills only
 }
-CustomExercise += { meta?: Partial<ExMeta> }
+CustomExercise += { meta?: Partial<ExMeta>, family?: string }   // family: a VAR_FAMILIES id (added 2026-12-10)
 CHAINS = { [chainId]: { name, steps: exId[], repMin, repMax, timed?: boolean } }
 MobTarget = 'ankles'|'calves'|'hips'|'hipFlexors'|'adductors'|'hamstrings'|'glutes'|'lumbar'|
             'tspine'|'lats'|'pecs'|'shoulders'|'wrists'|'neck'
@@ -265,7 +265,8 @@ DailyGoal = {                            // dailyGoals/{id}
   target?: number, unit?: string, step?: number,           // count: e.g. 160 g protein, +20 per tap
   days: number[] | null,                 // 0–6; null = every day
   remindAt?: 'HH:MM',
-  mobility?: { mode: MobMode, minMin: number, targets?: MobTarget[] },
+  mobility?: { mode: MobMode, minMin: number, targets?: MobTarget[],
+               flowId?: string },        // a saved flow (own or ready-made) Start runs instead of building `mode`
   order: number, archived?: boolean, createdAt, updatedAt
 }
 DailyLog = {                             // dailyLog/{YYYY-MM-DD}
@@ -392,7 +393,8 @@ settings += {
   effortMode: 'rpe' | 'rir',
   autoreg:    { on: boolean, apply: 'auto' | 'confirm', checkin: 'always' | 'smart' | 'off' },
   increments: { upper: number, lower: number, dumbbell: number, machine: number },   // lbs
-  mobility:   { pre: MobMode | 'ask' | 'off', post: MobMode | 'ask' | 'off', guided: boolean },
+  mobility:   { pre: MobMode | 'ask' | 'off', post: MobMode | 'ask' | 'off', guided: boolean,
+                sound?: 'same' | RestSoundId | 'off', vibe?: 'same' | VibePattern | 'off', ticks?: 'same' | 'on' | 'off' },  // added 2026-12-10, default 'same'
   xp += { mobility: number }
 }
 ChartId = 'bw' | 'tonnage' | 'frequency' | 'completion' | `e1rm:${exId}` | `vol:${exId}`
@@ -714,6 +716,24 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
   - Mobility goal: `g.mobility = { mode, minMin, targets? }`; done when `mobilityMinutesOn(day)` ≥ `minMin` (session duration for mobility sessions, held seconds / reps × 4 s for warm-up drills); `minMin` 0 = any mobility. Home row has Start (builds that mode).
   - Calendar: Home already coloured `k-mobility`; added the legend entry and the History month grid colour. History cards show a Mobility pill instead of volume. Sets-by-muscle skips prep/cool-down drills.
   - Repeat workout copies `kind`. A finished mobility session offers "Save as flow" instead of "Save as routine".
+  - **Added 2026-12-10 (Noah's request):** a mobility goal can run a saved flow instead of a built mode: optional `g.mobility.flowId` (`mode` follows the flow, `minMin` defaults to its length; a deleted flow falls back to building `mode`, with a toast). The goal editor's "Flow when you tap Start" lists the three modes, then My saved flows and Ready-made. The "Warm up first?" / cool-down sheet lists your own saved flows (context matching or standalone) under the three modes. Helpers `goalMobFlow`, `goalMobLabel` in `domain/dailygoals.js`. Test in `tests/mobility.test.mjs` (103 total).
+
+### Added 2026-12-10 — Exercise variation families (Noah's request, outside the phase plan)
+
+- `data/variations.js` (in the manifest before `data/library-index.js`): `VAR_FAMILIES` = 20 families keyed by one word (Squat, Lunge & split squat, Deadlift, Hip thrust & bridge, Bench press, Overhead press, Row, Pull-up, Lat pulldown, Push-up, Dip, Curl, Triceps extension, Leg curl, Calf raise, Shoulder raise, Chest fly, Plank, Leg raise), each member `[slug, focus note]`; an exercise is in at most one family. Selectors: `varFamilyOf(exId)`, `varFamily(id)`, `varFocus(exId)`, `varMembers(fam, pool)`, `varGroups(members)` (by equipment, `CATEGORIES` order). Code-only data, no stored schema except the optional `CustomExercise.family`.
+- 9 built-in exercises added (new ids, additive): Low Bar Squat, Wide Stance Squat, Heels Elevated Squat, Pin Squat (all "(Barbell)"), Zercher Squat, Safety Bar Squat, Deficit Deadlift (Barbell), Paused Bench Press (Barbell), Larsen Press (Barbell). The previous page shows them as unknown exercises after a rollback (same as the Phase 3 drills); no data is lost.
+- UI (`ui/picker.js` `exRows`, `famRowHTML`, `exSubText`): the picker and the Exercises tab show a family with 2+ matching variations as one row ("Squat · 33 variations") that opens into equipment groups, each variation with its focus note. Searching a word that isn't the family's own name opens the family on its own ("front" → Front Squat inside Squat). Replacing an exercise (workout menu "Switch variation or replace", routine editor swap) opens the picker with that exercise's family first (`openPicker({ near })`). The exercise page has a variations chip row. Custom exercise editor: "Variation of".
+- Tests: `tests/variations.test.mjs` (3; 106 total).
+
+### Added 2026-12-10 — Back in the mobility runner (Noah's request)
+
+- `ui/sequence.js`: every step the runner leaves is pushed to `UI.flow.hist` (`{ idx, j, snap }`, max 60; `snap` = the set's `reps/doneAt/pr` before it was logged, absent for Skip). `A.flowBack` pops entries until it reaches a drill with something left, restores a logged set to undone (reps back to the plan, `doneAt` removed), and restarts that side with the lead-in. Shown as "Back" under the controls, in the wait view and on the "Flow complete" screen. Not persisted: a reload or leaving via "Start lifting" clears it. Playwright smoke: Done → Back, Skip → Back, Back from the complete screen.
+
+### Added 2026-12-10 — Mobility sound, vibration and ticks (Noah's request)
+
+- `settings.mobility.sound / vibe / ticks` (defaults `'same'` = follow the rest-timer settings; filled in for existing users by the settings deep-merge). Settings → Mobility: Drill-end sound (Same as rest, the 8 rest sounds, Off), Drill-end vibration (Same as rest, the 5 patterns, Off), 3-2-1 ticks (Same as rest / On / Off), and "Test mobility lock-screen alert".
+- `ui/sequence.js` `mobAlert()` turns them into the native fields `sound, soundId, countdown, vibrate, vibePattern`; `flowNative` puts them on the banner payload while a drill runs, so the phone's alarm at the end of each drill or side uses them with the screen locked. Page-only (G3): the APK already reads these per update. A sound or pattern picked here plays even if the general Sound / Vibrate switch is off; "Ring through silent mode" still comes from Sounds & alerts.
+- On screen: `mobDrillEndCue()` keeps the old short buzz for "Same as rest" and plays the picked sound/pattern otherwise; a segment's `ticks` (true/false/null) overrides the general tick setting for flows only (the hold timer is unchanged). `tests/migrate.test.mjs` expects the new defaults; Playwright with a mocked bridge checks the payload for each setting.
 
 ### Phase 4 — Goal audit and hybrid generator (two threads)
 

@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
   effortMode: 'rpe',
   autoreg: { on: true, apply: 'auto', checkin: 'smart' },
   increments: { upper: 5, lower: 5, dumbbell: 5, machine: 5 },
-  mobility: { pre: 'ask', post: 'off', guided: true },
+  mobility: { pre: 'ask', post: 'off', guided: true, sound: 'same', vibe: 'same', ticks: 'same' },
 };
 // Settings groups that hold objects: saved values are merged into a fresh copy of the defaults, one level deep.
 const SETTINGS_GROUPS = ['xp', 'home', 'autoreg', 'increments', 'mobility'];

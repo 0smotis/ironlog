@@ -410,3 +410,8 @@ button.dchk:disabled{cursor:default}
 .blockhead .muted{color:inherit;opacity:.75}
 .flowv[data-ph="rest"] .fclock .fg{stroke:var(--info)}
 .menu button.on{background:var(--accent-soft)}
+/* exercise variation families (ui/picker.js) */
+.famchev{color:var(--text2);display:flex;transition:transform .15s}.famchev.open{transform:rotate(90deg)}
+.famkids{margin:0 0 6px 6px;padding-left:10px;border-left:2px solid var(--surface2)}
+.famcat{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text2);padding:10px 0 2px}
+.flowv .fback{align-self:center;margin:0 auto;display:flex;align-items:center;gap:6px}

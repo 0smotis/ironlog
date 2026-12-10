@@ -424,6 +424,11 @@ button.dchk:disabled{cursor:default}
 .blockhead .muted{color:inherit;opacity:.75}
 .flowv[data-ph="rest"] .fclock .fg{stroke:var(--info)}
 .menu button.on{background:var(--accent-soft)}
+/* exercise variation families (ui/picker.js) */
+.famchev{color:var(--text2);display:flex;transition:transform .15s}.famchev.open{transform:rotate(90deg)}
+.famkids{margin:0 0 6px 6px;padding-left:10px;border-left:2px solid var(--surface2)}
+.famcat{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text2);padding:10px 0 2px}
+.flowv .fback{align-self:center;margin:0 auto;display:flex;align-items:center;gap:6px}
 </style>
 <div id="app">
   <main id="screen" class="screen" aria-live="polite"></main>
@@ -666,6 +671,176 @@ const MOB_PRESET_RAW = [
   ['mp_deep_back', 'Lower back & hips', 'deep', 'standalone', ['lumbar', 'hips', 'glutes', 'hipFlexors', 'hamstrings'],
     [['Crocodile Breathing', 90], ['Knees-to-Chest Rock', 60], ['Cobra Stretch', 45], ['@b_child-s-pose', 90], ['Figure-4 Stretch', 60], ['Lizard Stretch', 60], ['Pigeon Stretch', 75], ['Supine Spinal Twist', 60], ['@b_hamstring-stretch', 60], ['Bretzel Stretch', 45], ['90/90 Breathing (Feet on Wall)', 120]]],
 ];
+/* ---------- exercise variations: one word → its variations, grouped by equipment ---------- */
+// A family ("Squat") lists library exercises (by id slug, without 'b_') with a short note on what that
+// variation is for. Lists and the picker show the family as one row that opens into its variations.
+// Custom exercises join a family through their optional `family` field (the family id).
+// The few variations the library lacked are added here, before LIB is built (data/library-index.js).
+const VAR_NEW = [
+  ['Low Bar Squat (Barbell)', 'Quads', 'Barbell', 'wr'], ['Wide Stance Squat (Barbell)', 'Glutes', 'Barbell', 'wr'],
+  ['Heels Elevated Squat (Barbell)', 'Quads', 'Barbell', 'wr'], ['Zercher Squat', 'Quads', 'Barbell', 'wr'],
+  ['Safety Bar Squat', 'Quads', 'Barbell', 'wr'], ['Pin Squat (Barbell)', 'Quads', 'Barbell', 'wr'],
+  ['Deficit Deadlift (Barbell)', 'Back', 'Barbell', 'wr'], ['Paused Bench Press (Barbell)', 'Chest', 'Barbell', 'wr'],
+  ['Larsen Press (Barbell)', 'Chest', 'Barbell', 'wr'],
+];
+VAR_NEW.forEach(r => { if (!LIB_RAW.some(x => x[0].toLowerCase() === r[0].toLowerCase())) LIB_RAW.push(r); });
+
+const VAR_FAMILIES = [
+  { id: 'squat', name: 'Squat', members: [
+    ['squat-barbell', 'Back squat · all-round legs'], ['low-bar-squat-barbell', 'Bar lower on the back · glutes & hamstrings'],
+    ['wide-stance-squat-barbell', 'Wide stance · glute & adductor focus'], ['heels-elevated-squat-barbell', 'Heels raised · quad focus'],
+    ['front-squat-barbell', 'Front rack · quads & upper back'], ['zercher-squat', 'Bar in the elbows · quads & core'],
+    ['safety-bar-squat', 'Safety bar · easier on shoulders'], ['box-squat', 'Sit back to a box · hips'],
+    ['pause-squat', 'Pause in the hole · strength from the bottom'], ['pin-squat-barbell', 'From pins · dead-stop start'],
+    ['landmine-squat', 'Landmine · upright, back friendly'],
+    ['goblet-squat', 'Weight at the chest · upright, quads'], ['heel-elevated-goblet-squat', 'Heels raised · quad focus'],
+    ['dumbbell-sumo-squat', 'Wide stance · glutes & adductors'],
+    ['smith-machine-squat', 'Fixed bar path · quads'], ['hack-squat-machine', 'Quad focus · back supported'],
+    ['belt-squat', 'Load at the hips · no spine load'], ['leg-press', 'Seated push · quads & glutes'],
+    ['banded-squat', 'Band resistance'],
+    ['bodyweight-squat', ''], ['air-squat', ''], ['jump-squat', 'Explosive'], ['hindu-squat', 'Heels up, high reps'],
+    ['cossack-squat', 'Side to side · adductors & hips'], ['sissy-squat', 'Knees forward · quad focus'],
+    ['skater-squat', 'Single leg · knee down behind'], ['shrimp-squat', 'Single leg · rear foot held'],
+    ['pistol-squat', 'Single leg · leg out front'], ['box-pistol-squat', 'Pistol to a box'], ['assisted-pistol-squat', 'Pistol with support'],
+    ['weighted-pistol-squat', 'Pistol with load'], ['assisted-squat', 'Holding on · first step'], ['close-squat', 'Feet together'],
+    ['uneven-squat', 'One foot raised · toward single leg'], ['half-one-leg-squat', 'Single leg, half depth']] },
+  { id: 'lunge', name: 'Lunge & split squat', members: [
+    ['bulgarian-split-squat', 'Rear foot elevated · glutes & quads'], ['split-squat', 'Both feet down · quads'],
+    ['front-foot-elevated-split-squat', 'Front foot raised · deeper, glutes'], ['lunge-dumbbell', 'Step forward · quads'],
+    ['walking-lunge', 'Continuous steps'], ['reverse-lunge-dumbbell', 'Step back · knee friendly, glutes'],
+    ['deficit-reverse-lunge', 'From a step · glute focus'], ['dumbbell-curtsy-lunge', 'Cross behind · glute medius'],
+    ['dumbbell-lateral-lunge', 'Sideways · adductors'], ['step-up', 'Onto a box · glutes & quads'],
+    ['smith-machine-split-squat', 'Fixed bar path'], ['smith-machine-bulgarian-split-squat', 'Rear foot elevated, fixed path'],
+    ['smith-machine-reverse-lunge', 'Step back, fixed path'],
+    ['bodyweight-bulgarian-split-squat', ''], ['atg-split-squat', 'Knee over toe · full depth'], ['bodyweight-lunge', ''],
+    ['reverse-lunge', 'Step back'], ['curtsy-lunge', 'Cross behind'], ['lateral-lunge', 'Sideways'],
+    ['step-up-bodyweight', ''], ['jumping-lunge', 'Explosive'], ['split-jump', 'Explosive']] },
+  { id: 'deadlift', name: 'Deadlift', members: [
+    ['deadlift-barbell', 'Conventional · whole posterior chain'], ['sumo-deadlift-barbell', 'Wide stance · glutes & adductors, upright'],
+    ['trap-bar-deadlift', 'Handles at your sides · more quads, back friendly'], ['deficit-deadlift-barbell', 'Standing on a plate · strength off the floor'],
+    ['rack-pull', 'From pins · lockout & upper back'], ['romanian-deadlift-barbell', 'Hinge from the top · hamstrings & glutes'],
+    ['stiff-leg-deadlift', 'Straighter legs · hamstrings'], ['good-morning-barbell', 'Bar on the back · hamstrings & low back'],
+    ['landmine-romanian-deadlift', 'Landmine hinge'],
+    ['romanian-deadlift-dumbbell', 'Hamstrings & glutes'], ['single-leg-romanian-deadlift', 'One leg · glutes & balance'],
+    ['dumbbell-sumo-deadlift', 'Wide stance · glutes & adductors'],
+    ['kettlebell-romanian-deadlift', 'Hamstrings & glutes'], ['kettlebell-swing', 'Explosive hinge'],
+    ['smith-machine-romanian-deadlift', 'Fixed bar path'], ['cable-pull-through', 'Cable behind · glute focus'],
+    ['single-leg-romanian-deadlift-bodyweight', 'One leg · balance']] },
+  { id: 'hipthrust', name: 'Hip thrust & bridge', members: [
+    ['hip-thrust-barbell', 'Back on a bench · glute max'], ['barbell-glute-bridge', 'From the floor · shorter range'],
+    ['dumbbell-hip-thrust', ''], ['dumbbell-glute-bridge', ''], ['hip-thrust-machine', ''], ['smith-machine-hip-thrust', 'Fixed bar path'],
+    ['banded-hip-thrust', ''], ['banded-glute-bridge', ''], ['glute-bridge', ''], ['single-leg-glute-bridge', 'One leg'],
+    ['hip-bridge', ''], ['frog-pump', 'Soles together · glute pump'], ['glute-bridge-march', 'Alternating legs · stability']] },
+  { id: 'bench', name: 'Bench press', members: [
+    ['bench-press-barbell', 'Flat · chest, triceps, shoulders'], ['paused-bench-press-barbell', 'Pause on the chest · no bounce'],
+    ['larsen-press-barbell', 'Legs up · no leg drive'], ['close-grip-bench-press', 'Narrow grip · triceps focus'],
+    ['incline-bench-press-barbell', 'Incline · upper chest'], ['decline-bench-press-barbell', 'Decline · lower chest'],
+    ['smith-machine-bench-press', 'Fixed bar path'],
+    ['bench-press-dumbbell', 'More range, each side works alone'], ['incline-bench-press-dumbbell', 'Upper chest'],
+    ['decline-dumbbell-press', 'Lower chest'], ['chest-press-machine', 'Supported · easy to push close to failure']] },
+  { id: 'ohp', name: 'Overhead press', members: [
+    ['overhead-press-barbell', 'Standing, strict'], ['push-press', 'Leg drive · heavier loads'], ['landmine-press', 'Angled · shoulder friendly'],
+    ['overhead-press-dumbbell', 'Standing'], ['seated-shoulder-press-dumbbell', 'Seated · less lower back'],
+    ['arnold-press', 'Rotating · front & side delts'], ['shoulder-press-machine', 'Supported'],
+    ['pike-push-up', 'Hips high'], ['elevated-pike-push-up', 'Feet raised · harder'], ['wall-handstand-push-up', 'Against a wall'],
+    ['handstand-push-up', ''], ['deficit-handstand-push-up', 'Extra range'], ['freestanding-handstand-push-up', 'No wall']] },
+  { id: 'row', name: 'Row', members: [
+    ['bent-over-row-barbell', 'Upper back & lats'], ['pendlay-row', 'From the floor each rep · explosive'], ['t-bar-row', 'Chest-height handles · mid back'],
+    ['meadows-row', 'One arm landmine · lats'],
+    ['bent-over-row-dumbbell', 'Both arms'], ['single-arm-row-dumbbell', 'One arm, braced · lats'],
+    ['seated-cable-row', 'Mid back'], ['single-arm-cable-row', 'One arm · lats'], ['machine-row', ''],
+    ['chest-supported-row-machine', 'Chest on a pad · no low-back load'], ['banded-row', ''],
+    ['inverted-row', 'Under a bar'], ['australian-pull-up', ''], ['feet-elevated-inverted-row', 'Feet raised · harder'],
+    ['ring-row', 'On rings'], ['towel-row', 'Grip'], ['doorway-row', 'At home']] },
+  { id: 'pullup', name: 'Pull-up', members: [
+    ['pull-up', 'Overhand · lats'], ['chin-up', 'Underhand · more biceps'], ['neutral-grip-pull-up', 'Palms facing · elbow friendly'],
+    ['wide-grip-pull-up', 'Wide · lats'], ['close-grip-pull-up', ''], ['chest-to-bar-pull-up', 'Higher pull'],
+    ['weighted-pull-up', 'Added load'], ['weighted-chin-up', 'Added load'], ['archer-pull-up', 'Toward one arm'],
+    ['typewriter-pull-up', 'Side to side at the top'], ['l-sit-pull-up', 'Legs out · core'], ['explosive-pull-up', 'Power'],
+    ['high-pull-up', 'To the waist'], ['commando-pull-up', 'Side grip'], ['towel-pull-up', 'Grip strength'], ['ring-pull-up', 'On rings'],
+    ['assisted-pull-up', 'Machine help'], ['assisted-chin-up', 'Machine help'], ['band-assisted-pull-up', 'Band help'],
+    ['negative-pull-up', 'Slow lowering'], ['jumping-pull-up', 'Jump to the top'], ['one-arm-pull-up', 'One arm']] },
+  { id: 'pulldown', name: 'Lat pulldown', members: [
+    ['lat-pulldown-cable', ''], ['wide-grip-lat-pulldown', 'Wide · lats'], ['close-grip-lat-pulldown', 'Close · lats & lower lats'],
+    ['lat-pulldown-machine', ''], ['straight-arm-pulldown', 'Arms straight · lats only'], ['banded-lat-pulldown', '']] },
+  { id: 'pushup', name: 'Push-up', members: [
+    ['push-up', ''], ['wide-push-up', 'Wide hands · chest'], ['diamond-push-up', 'Hands together · triceps'],
+    ['decline-push-up', 'Feet raised · upper chest'], ['incline-push-up', 'Hands raised · easier'], ['knee-push-up', 'Easier'],
+    ['wall-push-up', 'Easiest'], ['archer-push-up', 'Toward one arm'], ['pseudo-planche-push-up', 'Leaning forward · shoulders'],
+    ['clap-push-up', 'Explosive'], ['explosive-push-up', 'Explosive'], ['hindu-push-up', 'Flowing · shoulders & mobility'],
+    ['typewriter-push-up', 'Side to side'], ['one-arm-push-up', 'One arm'], ['sphinx-push-up', 'From the forearms · triceps'],
+    ['ring-push-up', 'On rings · stability'], ['parallette-push-up', 'Deeper range'], ['weighted-push-up', 'Added load']] },
+  { id: 'dip', name: 'Dip', members: [
+    ['dip', ''], ['dip-chest', 'Lean forward · chest'], ['dip-triceps', 'Upright · triceps'], ['weighted-dip', 'Added load'],
+    ['ring-dip', 'On rings · stability'], ['bulgarian-ring-dip', 'Rings wide · deep chest'], ['korean-dip', 'Bar behind you'],
+    ['straight-bar-dip', 'On one bar'], ['bench-dip', 'Hands on a bench · triceps'], ['chair-dip', 'At home'], ['assisted-dip', 'Machine help']] },
+  { id: 'curl', name: 'Curl', members: [
+    ['bicep-curl-barbell', ''], ['ez-bar-curl', 'Angled grip · wrist friendly'], ['drag-curl', 'Bar drags up the body · long head'],
+    ['reverse-curl-barbell', 'Overhand · forearms'], ['preacher-curl-barbell', 'Arm on a pad · short head'],
+    ['bicep-curl-dumbbell', ''], ['hammer-curl-dumbbell', 'Palms in · brachialis & forearms'], ['incline-curl-dumbbell', 'Arms behind · long-head stretch'],
+    ['concentration-curl', 'Seated, one arm'], ['spider-curl', 'Chest on an incline · short head'],
+    ['bicep-curl-cable', 'Constant tension'], ['rope-hammer-curl', 'Palms in'], ['preacher-curl-machine', ''], ['bodyweight-bicep-curl-rings', 'On rings']] },
+  { id: 'triceps', name: 'Triceps extension', members: [
+    ['triceps-pushdown-cable', ''], ['triceps-rope-pushdown', 'Rope · split at the bottom'],
+    ['overhead-triceps-extension-cable', 'Overhead · long-head stretch'], ['overhead-triceps-extension-dumbbell', 'Overhead · long-head stretch'],
+    ['single-arm-dumbbell-tricep-extension', 'One arm overhead'], ['skullcrusher-barbell', 'Lying'], ['skullcrusher-dumbbell', 'Lying'],
+    ['single-dumbbell-skullcrusher', 'Lying, one dumbbell'], ['jm-press', 'Press-extension hybrid · heavy'],
+    ['triceps-kickback', 'Bent over · short head'], ['bodyweight-skullcrusher', 'On a bar']] },
+  { id: 'legcurl', name: 'Leg curl', members: [
+    ['leg-curl-lying', 'Lying'], ['leg-curl-seated', 'Seated · longer hamstring stretch'], ['leg-curl', ''],
+    ['nordic-curl', 'Lowering against bodyweight · hardest'], ['assisted-nordic-curl', 'Band or hands help'], ['glute-ham-raise', 'GHD'],
+    ['sliding-leg-curl', 'Feet on sliders'], ['stability-ball-hamstring-curl', 'On a ball'], ['towel-hamstring-curl', 'At home']] },
+  { id: 'calf', name: 'Calf raise', members: [
+    ['standing-calf-raise', 'Straight knee · gastrocnemius'], ['seated-calf-raise', 'Bent knee · soleus'], ['donkey-calf-raise', 'Hinged over'],
+    ['calf-press-leg-press', 'On the leg press'], ['bodyweight-calf-raise', ''], ['single-leg-calf-raise', 'One leg'],
+    ['kot-calf-raise', 'Knee forward · soleus'], ['fhl-calf-raise', 'Big-toe focus']] },
+  { id: 'raise', name: 'Shoulder raise', members: [
+    ['lateral-raise-dumbbell', 'Side delts'], ['lateral-raise-cable', 'Side delts · constant tension'], ['lateral-raise-machine', 'Side delts'],
+    ['front-raise-dumbbell', 'Front delts'], ['cable-front-raise', 'Front delts'], ['plate-front-raise', 'Front delts'],
+    ['rear-delt-fly-dumbbell', 'Rear delts'], ['bent-over-rear-delt-raise', 'Rear delts'], ['rear-delt-fly-machine', 'Rear delts'],
+    ['cable-rear-delt-fly', 'Rear delts'], ['face-pull', 'Rear delts & rotator cuff'], ['banded-face-pull', 'Rear delts & rotator cuff'],
+    ['upright-row-barbell', 'Side delts & traps']] },
+  { id: 'fly', name: 'Chest fly', members: [
+    ['chest-fly-dumbbell', 'Stretch at the bottom'], ['chest-fly-cable', 'Constant tension'], ['cable-crossover', 'High to low · lower chest'],
+    ['incline-cable-fly', 'Low to high · upper chest'], ['pec-deck-machine', 'Supported'], ['ring-fly', 'On rings · hard']] },
+  { id: 'plank', name: 'Plank', members: [
+    ['plank', ''], ['rkc-plank', 'Everything squeezed · harder'], ['side-plank', 'Obliques'], ['side-plank-hip-dip', 'Obliques, moving'],
+    ['copenhagen-plank', 'Top leg on a bench · adductors'], ['reverse-plank', 'Face up · posterior chain'], ['bear-plank', 'Knees hovering'],
+    ['plank-shoulder-tap', 'Anti-rotation'], ['plank-jack', 'Conditioning'], ['plank-to-push-up', 'Up and down']] },
+  { id: 'legraise', name: 'Leg raise', members: [
+    ['hanging-leg-raise', 'Hanging · straight legs'], ['hanging-knee-raise', 'Hanging · bent knees, easier'], ['hanging-knee-raise-twist', 'Obliques'],
+    ['toes-to-bar', 'Full range'], ['knees-to-elbows', ''], ['captain-s-chair-knee-raise', 'Back supported'],
+    ['lying-leg-raise', 'On the floor'], ['leg-raise', ''], ['flat-knee-raise', 'Easiest'], ['reverse-crunch', 'Hips curl up']] },
+];
+
+let _varIdx = null;
+function varIndex() {
+  if (_varIdx) return _varIdx;
+  const byId = {}, fams = {};
+  VAR_FAMILIES.forEach(f => { fams[f.id] = f; f.members.forEach(([slug, focus]) => { const id = 'b_' + slug; if (!byId[id]) byId[id] = { fam: f.id, focus }; }); });
+  _varIdx = { byId, fams }; return _varIdx;
+}
+function varFamily(famId) { return varIndex().fams[famId] || null; }
+// The family an exercise belongs to: a custom exercise's own `family`, else the table.
+function varFamilyOf(exId) {
+  const c = typeof S !== 'undefined' && S.exercises ? S.exercises[exId] : null;
+  if (c && c.family && varFamily(c.family)) return varFamily(c.family);
+  const e = varIndex().byId[exId]; return e ? varFamily(e.fam) : null;
+}
+function varFocus(exId) { const e = varIndex().byId[exId]; return e ? e.focus : ''; }
+// Every exercise in a family, in table order, then custom ones by name. `pool` (exercise objects) limits it.
+function varMembers(fam, pool = allExercises()) {
+  if (!fam) return [];
+  const ids = new Set(pool.map(e => e.id)), out = [];
+  fam.members.forEach(([slug]) => { const id = 'b_' + slug; if (ids.has(id) && LIB[id]) out.push(LIB[id]); });
+  pool.filter(e => !e.builtin && e.family === fam.id).sort((a, b) => a.name.localeCompare(b.name)).forEach(e => out.push(e));
+  return out;
+}
+// Members grouped by equipment, in the CATEGORIES order: [[category, exercises[]], …]
+function varGroups(members) {
+  const g = {}; members.forEach(e => { (g[e.category] = g[e.category] || []).push(e); });
+  return CATEGORIES.filter(c => g[c]).map(c => [c, g[c]]);
+}
 /* ---- exercise figures: hand-drawn inline SVG (no network, themes with the app) ---- */
 const _P = (pts, s, w) => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" stroke="${s || 'var(--text2)'}" stroke-width="${w || 5}"/>`;
 const _H = (c, s) => `<circle cx="${c[0]}" cy="${c[1]}" r="11" stroke="${s || 'var(--text2)'}" stroke-width="5"/>`;
@@ -1101,7 +1276,7 @@ const DEFAULT_SETTINGS = {
   effortMode: 'rpe',
   autoreg: { on: true, apply: 'auto', checkin: 'smart' },
   increments: { upper: 5, lower: 5, dumbbell: 5, machine: 5 },
-  mobility: { pre: 'ask', post: 'off', guided: true },
+  mobility: { pre: 'ask', post: 'off', guided: true, sound: 'same', vibe: 'same', ticks: 'same' },
 };
 // Settings groups that hold objects: saved values are merged into a fresh copy of the defaults, one level deep.
 const SETTINGS_GROUPS = ['xp', 'home', 'autoreg', 'increments', 'mobility'];
@@ -2229,10 +2404,14 @@ function saveDailyGoal(fields, id = null, now = Date.now()) {
   if (kind === 'count') { g.target = Math.max(1, +fields.target || 1); g.unit = String(fields.unit || '').trim(); g.step = Math.max(0.01, +fields.step || 1); }
   else { delete g.target; delete g.unit; delete g.step; }
   if (kind === 'mobility') {
-    const mode = MOB_MODES[fields.mode] ? fields.mode : (g.mobility && g.mobility.mode) || 'express';
-    const minMin = fields.minMin != null && fields.minMin !== '' ? Math.max(0, Math.round(+fields.minMin || 0)) : MOB_GOAL_MIN[mode];
+    // flowId: a saved flow (yours or ready-made) that Start runs in place of building the mode's flow.
+    // fields.flowId undefined keeps the goal's current flow; '' or null goes back to a built flow.
+    const prev = g.mobility || {}, fid = fields.flowId === undefined ? prev.flowId : fields.flowId, flow = fid ? mobFlowById(fid) : null;
+    const mode = flow ? (MOB_MODES[flow.mode] ? flow.mode : 'standard') : MOB_MODES[fields.mode] ? fields.mode : prev.mode || 'express';
+    const minMin = fields.minMin != null && fields.minMin !== '' ? Math.max(0, Math.round(+fields.minMin || 0)) : flow ? Math.max(1, Math.round(flow.estSec / 60)) : MOB_GOAL_MIN[mode];
     g.mobility = { mode, minMin };
-    const tg = (fields.targets || (g.mobility && g.mobility.targets) || []).filter(t => MOB_TARGETS.includes(t)); if (tg.length) g.mobility.targets = tg;
+    if (flow) g.mobility.flowId = flow.id;
+    const tg = (fields.targets || prev.targets || []).filter(t => MOB_TARGETS.includes(t)); if (tg.length) g.mobility.targets = tg;
   } else delete g.mobility;
   const days = Array.isArray(fields.days) ? [...new Set(fields.days.map(Number).filter(d => d >= 0 && d <= 6))].sort() : [];
   g.days = days.length && days.length < 7 ? days : null;
@@ -2241,6 +2420,10 @@ function saveDailyGoal(fields, id = null, now = Date.now()) {
   S.dailyGoals[g.id] = g;
   return g.id;
 }
+// A mobility goal's saved flow (null when it builds one from its mode, or the flow was deleted).
+function goalMobFlow(g) { const id = g && g.mobility && g.mobility.flowId; return id ? mobFlowById(id) : null; }
+// What Start runs: the saved flow's name, else the mode's label.
+function goalMobLabel(g) { const f = goalMobFlow(g), m = (g && g.mobility || {}).mode; return f ? f.name : MOB_MODES[m] ? MOB_MODES[m].label : 'Express'; }
 // Removing a goal archives it, so past days' logs still make sense.
 function archiveDailyGoal(id, now = Date.now()) { const g = S.dailyGoals[id]; if (!g) return null; g.archived = true; g.updatedAt = now; return id; }
 // Moves a goal up or down the list. Returns the ids whose order changed.
@@ -2259,7 +2442,7 @@ function goalReminders(k = dateKey(Date.now())) {
   return dailyGoalList().filter(g => g.remindAt).map(g => {
     const st = goalStatus(g, k), skip = st.done || !goalOnDay(g, k);
     const what = g.kind === 'count' ? `${st.value} / ${st.target}${g.unit ? ' ' + g.unit : ''} so far` : g.kind === 'bodyweight' ? 'Step on the scale and log it'
-      : g.kind === 'mobility' ? `${MOB_MODES[(g.mobility || {}).mode] ? MOB_MODES[g.mobility.mode].label : 'Express'} flow · ${st.target ? st.target + ' min' : 'a few minutes'}` : 'Tap to tick it off';
+      : g.kind === 'mobility' ? `${goalMobLabel(g)}${goalMobFlow(g) ? '' : ' flow'} · ${st.target ? st.target + ' min' : 'a few minutes'}` : 'Tap to tick it off';
     return { id: 'goal_' + g.id, time: g.remindAt, lastDone: skip ? k : '', title: g.title, text: what };
   });
 }
@@ -3177,9 +3360,8 @@ function goalRowHTML(g, st) {
       <div class="bar ${st.done ? 'good' : ''}"><i style="width:${Math.round(st.pct * 100)}%"></i></div></div>`;
   }
   if (g.kind === 'mobility') {
-    const mg = g.mobility || {}, mode = MOB_MODES[mg.mode] ? mg.mode : 'express';
     const prog = st.target ? `${fmtGoalNum(st.value)} / ${st.target} min` : st.value ? `${fmtGoalNum(st.value)} min logged` : 'Any mobility counts';
-    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${MOB_MODES[mode].label}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
+    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${esc(goalMobLabel(g))}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
   }
   if (g.kind === 'bodyweight') {
     return `<div class="row goalrow" style="gap:10px"><span class="dchk ${st.done ? 'on' : ''}">${st.done ? I.check : ''}</span><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${st.auto ? `Logged ${fmtW(st.value)}` : 'Not logged yet'}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.auto ? '' : `<button class="btn sm primary" onclick="A.quickWeight()">${I.scale} Log</button>`}</div>`;
@@ -3233,7 +3415,7 @@ A.editGoals = () => {
 };
 function goalSummary(g) {
   const days = g.days ? g.days.map(d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ') : 'Every day';
-  const what = g.kind === 'count' ? `${fmtGoalNum(g.target)}${g.unit ? ' ' + g.unit : ''} (+${fmtGoalNum(g.step || 1)} per tap)` : g.kind === 'bodyweight' ? 'Log body weight' : g.kind === 'mobility' ? `${(g.mobility && g.mobility.minMin) || 'Any'} min of mobility (${MOB_MODES[(g.mobility || {}).mode] ? MOB_MODES[g.mobility.mode].label : 'Express'})` : 'Tick off';
+  const what = g.kind === 'count' ? `${fmtGoalNum(g.target)}${g.unit ? ' ' + g.unit : ''} (+${fmtGoalNum(g.step || 1)} per tap)` : g.kind === 'bodyweight' ? 'Log body weight' : g.kind === 'mobility' ? `${(g.mobility && g.mobility.minMin) || 'Any'} min of mobility (${goalMobLabel(g)})` : 'Tick off';
   return [what, days, g.remindAt ? 'reminder ' + fmtClock(g.remindAt) : ''].filter(Boolean).join(' · ');
 }
 A.goalMove = (id, dir) => { moveDailyGoal(id, dir).forEach(x => save('dailyGoals', x)); closeLayer(); A.editGoals(); refreshGoals(); };
@@ -3244,7 +3426,7 @@ A.goalForm = (id = null) => {
   modal(`<h2>${id ? 'Edit goal' : 'New daily goal'}</h2>
   <div class="field"><label class="lab">Goal</label><input class="f" id="gf_title" value="${esc(g.title)}" placeholder="e.g. Hit protein target" autofocus></div>
   <div class="field"><label class="lab">Type</label><select class="f" id="gf_kind" onchange="A.goalFormKind()">${Object.entries(GOAL_KINDS).map(([k, l]) => `<option value="${k}" ${g.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-  <div class="row" id="gf_mob" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Flow when you tap Start</label><select class="f" id="gf_mode" onchange="A.goalFormMode()">${MOB_MODE_ORDER.map(k => `<option value="${k}" ${mg.mode === k ? 'selected' : ''}>${MOB_MODES[k].label} · ${MOB_MODES[k].span}</option>`).join('')}</select></div><div class="field" style="width:110px"><label class="lab">Minutes a day</label><input class="f" type="number" inputmode="numeric" id="gf_min" value="${mg.minMin ?? ''}" placeholder="0 = any"></div></div>
+  <div class="row" id="gf_mob" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Flow when you tap Start</label><select class="f" id="gf_mode" onchange="A.goalFormMode()">${goalFlowOptions(g)}</select></div><div class="field" style="width:110px"><label class="lab">Minutes a day</label><input class="f" type="number" inputmode="numeric" id="gf_min" value="${mg.minMin ?? ''}" placeholder="0 = any"></div></div>
   <div class="grid3" id="gf_count"><div class="field"><label class="lab">Target</label><input class="f" type="number" inputmode="decimal" step="any" id="gf_target" value="${g.target ?? ''}" placeholder="160"></div><div class="field"><label class="lab">Unit</label><input class="f" id="gf_unit" value="${esc(g.unit || '')}" placeholder="g"></div><div class="field"><label class="lab">Per tap</label><input class="f" type="number" inputmode="decimal" step="any" id="gf_step" value="${g.step ?? 1}"></div></div>
   <div class="field"><label class="lab">Days <span class="muted">· none picked = every day</span></label><div class="chips" id="gf_days">${order.map(d => `<button class="chip ${on.has(d) ? 'on' : ''}" data-d="${d}" onclick="this.classList.toggle('on')">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}</button>`).join('')}</div></div>
   <div class="row between"><span>Reminder<div class="small muted">Android app · skipped once it's done</div></span><input type="time" class="f" style="width:140px;min-height:36px" id="gf_time" value="${g.remindAt || ''}"></div>
@@ -3252,13 +3434,24 @@ A.goalForm = (id = null) => {
   A.goalFormKind();
 };
 A.goalFormKind = () => { const k = $('#gf_kind').value; $('#gf_count').hidden = k !== 'count'; $('#gf_mob').hidden = k !== 'mobility'; const t = $('#gf_title'); if (k === 'bodyweight' && !t.value) t.value = 'Log body weight'; if (k === 'mobility' && !t.value) t.value = 'Mobility'; };
-A.goalFormMode = () => { $('#gf_min').value = MOB_GOAL_MIN[$('#gf_mode').value] ?? ''; };
+// "Flow when you tap Start": the three built modes, then your saved flows and the ready-made ones.
+// Option values: a mode key, or 'flow:<id>'.
+function goalFlowOptions(g) {
+  const mg = g.mobility || { mode: 'express' }, cur = goalMobFlow(g), sel = cur ? 'flow:' + cur.id : MOB_MODES[mg.mode] ? mg.mode : 'express';
+  const opt = (v, l) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const mine = mobSavedFlows(), ready = mobPresets();
+  return `<optgroup label="Built for the day">${MOB_MODE_ORDER.map(k => opt(k, `${MOB_MODES[k].label} · ${MOB_MODES[k].span}`)).join('')}</optgroup>`
+    + (mine.length ? `<optgroup label="My saved flows">${mine.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>` : '')
+    + `<optgroup label="Ready-made">${ready.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>`;
+}
+function goalFormFlow() { const v = $('#gf_mode').value; return v.startsWith('flow:') ? { flowId: v.slice(5), mode: '' } : { flowId: '', mode: v }; }
+A.goalFormMode = () => { const { flowId, mode } = goalFormFlow(), f = flowId ? mobFlowById(flowId) : null; $('#gf_min').value = f ? Math.max(1, Math.round(f.estSec / 60)) : MOB_GOAL_MIN[mode] ?? ''; };
 A.goalSave = id => {
   const kind = $('#gf_kind').value, title = $('#gf_title').value.trim();
   if (!title && kind !== 'bodyweight' && kind !== 'mobility') { toast('Name the goal'); return; }
   if (kind === 'count' && !(+$('#gf_target').value > 0)) { toast('Enter a target'); return; }
   const days = $$('#gf_days .chip.on').map(b => +b.dataset.d);
-  const gid = saveDailyGoal({ title, kind, target: +$('#gf_target').value, unit: $('#gf_unit').value, step: +$('#gf_step').value || 1, days, remindAt: $('#gf_time').value, mode: $('#gf_mode').value, minMin: $('#gf_min').value }, id);
+  const gid = saveDailyGoal({ title, kind, target: +$('#gf_target').value, unit: $('#gf_unit').value, step: +$('#gf_step').value || 1, days, remindAt: $('#gf_time').value, ...goalFormFlow(), minMin: $('#gf_min').value }, id);
   save('dailyGoals', gid); closeLayer(); toast(id ? 'Goal updated' : 'Goal added'); refreshGoals();
 };
 A.goalRemove = async id => {
@@ -3801,7 +3994,7 @@ A.exMenu = i => {
   sheet(`<h2>${esc(ex.name)}</h2><div class="menu">
     <button onclick="A.closeLayer();A.openEx('${x.exId}')">${I.chart} Exercise details & history</button>
     <button onclick="A.closeLayer();A.videoSheet('${x.exId}')"><span style="width:20px;text-align:center;color:var(--accent)">▶</span> Form videos</button>
-    <button onclick="A.closeLayer();A.replaceEx(${i})">${I.swap} Replace exercise</button>
+    <button onclick="A.closeLayer();A.replaceEx(${i})">${I.swap} ${varFamilyOf(x.exId) ? 'Switch variation or replace' : 'Replace exercise'}</button>
     <button onclick="A.closeLayer();A.superset(${i})">${I.link} ${x.ss ? 'Remove from superset' : 'Superset with next exercise'}</button>
     <button onclick="A.closeLayer();A.moveEx(${i},-1)" ${i === 0 ? 'disabled' : ''}>${I.up} Move up</button>
     <button onclick="A.closeLayer();A.moveEx(${i},1)" ${i === w.exercises.length - 1 ? 'disabled' : ''}>${I.down} Move down</button>
@@ -3816,7 +4009,7 @@ A.exRest = i => {
   sheet(`<h2>Rest after each set</h2><div class="chips">${opts.map(o => `<button class="chip ${x.restSec === o ? 'on' : ''}" onclick="A.setExRest(${i},${o})">${o ? fmtDur(o) : 'Off'}</button>`).join('')}</div><div class="row"><input class="f" type="number" id="restCustom" placeholder="Custom seconds" inputmode="numeric"><button class="btn" onclick="A.setExRest(${i},+document.getElementById('restCustom').value||0)">Set</button></div>`);
 };
 A.setExRest = (i, v) => { curW().exercises[i].restSec = v; closeLayer(); saveW(300); render(); };
-A.replaceEx = i => openPicker({ single: true, title: 'Replace with', onPick: ids => { const x = curW().exercises[i]; x.exId = ids[0]; x.sets.forEach(s => { s.done = false; s.pr = []; }); saveW(300); render(); } });
+A.replaceEx = i => openPicker({ single: true, title: 'Replace with', near: curW().exercises[i].exId, onPick: ids => { const x = curW().exercises[i]; x.exId = ids[0]; x.sets.forEach(s => { s.done = false; s.pr = []; }); saveW(300); render(); } });
 A.addExercises = () => openPicker({ onPick: ids => { const w = curW(); ids.forEach(id => { const t = lastSetsFor(id); w.exercises.push({ exId: id, notes: '', restSec: S.settings.restDefault, ss: 0, sets: t }); }); saveW(300); render(); setTimeout(() => { const b = $('#exb' + (w.exercises.length - 1)); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } });
 function lastSetsFor(exId) { const h = exHistory(exId); const n = h.length ? Math.max(1, h[0].sets.length) : 3; const prev = h.length ? h[0].sets : []; return Array.from({ length: n }, (_, j) => ({ type: prev[j] && prev[j].type === 'W' ? 'W' : 'N', weight: null, reps: null, rpe: null, done: false, pr: [] })); }
 A.leaveWorkout = () => { if (UI.editingWorkoutId) { A.cancelEdit(); return; } UI.stack = []; go('home', {}, false); };
@@ -4029,13 +4222,13 @@ function cdStep(st, now = Date.now()) {
   if (st.paused) return { phase: 'paused', secs: Math.ceil(st.paused.left / 1000), left: st.paused.left, pct: 1 - st.paused.left / (st.total * 1000) };
   if (st.leadEnd && now < st.leadEnd) {
     const s = Math.ceil((st.leadEnd - now) / 1000);
-    if (st.lastLead !== s) { st.lastLead = s; if (appOnScreen()) playSnd('tick', 0.7); }
+    if (st.lastLead !== s) { st.lastLead = s; if (appOnScreen() && st.ticks !== false) playSnd('tick', 0.7, st.ticks === true); }
     return { phase: 'lead', secs: s, left: st.total * 1000, pct: 0 };
   }
   let started = false;
   if (st.leadEnd) { st.leadEnd = 0; started = true; if (appOnScreen()) { playSnd('set', 0.9); vibe('short'); } }
   const left = Math.max(0, st.end - now), s = Math.ceil(left / 1000);
-  if (s >= 1 && s <= 3 && left > 0 && st.lastTick !== s && left < s * 1000 - 50) { st.lastTick = s; sfx.tick(); }
+  if (s >= 1 && s <= 3 && left > 0 && st.lastTick !== s && left < s * 1000 - 50) { st.lastTick = s; if (st.ticks == null) sfx.tick(); else if (st.ticks && appOnScreen()) playSnd('tick', 0.7, true); }
   return { phase: left <= 0 ? 'over' : 'run', secs: s, left, pct: clamp(1 - left / (st.total * 1000), 0, 1), started };
 }
 
@@ -4075,7 +4268,7 @@ function flowStart(o = {}) {
   if (holdOn()) holdClear();
   if (RT.end) stopRest();
   primeAudio(); flowStop(true);
-  UI.flow = { wid: w.id, title: o.title || w.name, context: o.context || (all ? 'standalone' : 'pre'), mode: o.mode || '', roles: all ? null : roles, queue, idx: 0, j: 0, phase: 'run', leadKind: 'next', seg: {}, auto: false, done: 0, startAt: Date.now(), t: null };
+  UI.flow = { wid: w.id, title: o.title || w.name, context: o.context || (all ? 'standalone' : 'pre'), mode: o.mode || '', roles: all ? null : roles, queue, idx: 0, j: 0, phase: 'run', leadKind: 'next', seg: {}, auto: false, done: 0, hist: [], startAt: Date.now(), t: null };
   flowBegin('next', false);
   go('flow');
   return true;
@@ -4086,6 +4279,7 @@ function flowBegin(kind, paint = true) {
   const x = flowX(F.queue[F.idx]); if (!x) { flowAdvance({ skip: true }); return; }
   F.j = flowSetIdx(x); F.leadKind = kind; F.phase = 'run'; F.auto = false;
   cdBegin(F.seg, flowItemSec(x, F.j), kind === 'switch' ? FLOW_SWITCH : FLOW_LEAD);
+  const tk = (S.settings.mobility || {}).ticks; F.seg.ticks = tk === 'on' ? true : tk === 'off' ? false : null;
   clearInterval(F.t); F.t = setInterval(flowTick, 200);
   if (paint) flowRender();
   WN.last = ''; wnSync(true);
@@ -4105,11 +4299,12 @@ function flowComplete(full) {
   const late = full && now - F.seg.end > 2000;
   if (x && x.sets[F.j] && !x.sets[F.j].done) {
     const s = x.sets[F.j];
+    flowRemember({ reps: s.reps, doneAt: s.doneAt, pr: s.pr });
     if (exById(x.exId).type === 'dur') s.reps = full ? F.seg.total : Math.max(1, Math.round(F.seg.total - cdLeft(F.seg) / 1000));
     s.done = true; s.doneAt = late ? F.seg.end : now; s.pr = []; F.done++;
     saveW(300);
   }
-  if (!late && appOnScreen()) vibe('short');
+  if (!late && appOnScreen()) mobDrillEndCue();
   flowAdvance({ late });
 }
 // Next side of the same drill, else the next drill with something left. While the phone is locked (a late tick
@@ -4117,6 +4312,7 @@ function flowComplete(full) {
 // off it waits for "Next" every time.
 function flowAdvance(o = {}) {
   const F = UI.flow; if (!F) return;
+  if (!F._kept) flowRemember(null); F._kept = false;
   let kind = 'switch';
   if (flowSetIdx(flowX(F.queue[F.idx])) < 0 || o.skip) {
     kind = 'next'; F.idx++;
@@ -4130,6 +4326,36 @@ function flowAdvance(o = {}) {
     flowRender(); WN.last = ''; wnSync(true); return;
   }
   flowBegin(kind);
+}
+// Back: each step the runner leaves is remembered (with the set as it was before it was logged), so a Done or
+// Skip tapped by mistake can be taken back, one step at a time. Not stored: it lives as long as the runner.
+function flowRemember(snap) {
+  const F = UI.flow; if (!F) return; F.hist = F.hist || [];
+  F.hist.push({ idx: F.idx, j: F.j, snap }); if (F.hist.length > 60) F.hist.shift();
+  F._kept = true;
+}
+function flowCanBack() { const F = UI.flow; return !!(F && F.hist && F.hist.length); }
+A.flowBack = () => {
+  const F = UI.flow; if (!F || !flowW() || !flowCanBack()) return;
+  let x = null;
+  while (F.hist.length) {
+    const h = F.hist.pop(); x = flowX(F.queue[h.idx]); if (!x) continue;
+    const s = x.sets[h.j];
+    if (h.snap && s && s.done) {
+      s.done = false; s.reps = h.snap.reps; s.pr = h.snap.pr || [];
+      if (h.snap.doneAt) s.doneAt = h.snap.doneAt; else delete s.doneAt;
+      F.done = Math.max(0, F.done - 1); saveW(300);
+    }
+    if (flowSetIdx(x) >= 0) { F.idx = h.idx; break; }
+    x = null;
+  }
+  if (!x) { toast('Nothing to go back to'); flowRender(); return; }
+  clearInterval(F.t); delete F.endAt; F._kept = false;
+  primeAudio(); flowBegin('next');
+  toast(`Back to ${exById(x.exId).name}${flowSideLabel(x, F.j) ? ' · ' + flowSideLabel(x, F.j) : ''}`);
+};
+function flowBackBtn(label = 'Back') {
+  return flowCanBack() ? `<button class="btn ghost sm fback" onclick="A.flowBack()">${I.back} ${label}</button>` : '';
 }
 function flowFinishAll() {
   const F = UI.flow; clearInterval(F.t); F.phase = 'done'; F.endAt = Date.now();
@@ -4204,13 +4430,32 @@ document.addEventListener('visibilitychange', () => {
   else if (F.phase === 'run') flowTick();
 });
 
+/* ---- alerts: Settings → Mobility can give flows their own sound, vibration and 3-2-1 ticks ---- */
+// settings.mobility.sound: 'same' (the rest sound) | a REST_SOUNDS key | 'off'; .vibe: 'same' | a VIBES key | 'off';
+// .ticks: 'same' | 'on' | 'off'. A sound or pattern picked here plays even if the general Sound / Vibrate switch is off.
+function mobAlert() {
+  const s = S.settings, m = s.mobility || {}, snd = m.sound || 'same', vb = m.vibe || 'same', tk = m.ticks || 'same';
+  return {
+    sound: snd === 'same' ? !!s.sound : snd !== 'off', soundId: snd === 'same' || snd === 'off' ? s.restSound || 'chime' : snd,
+    countdown: tk === 'same' ? !!s.countdownTicks : tk === 'on',
+    vibrate: vb === 'same' ? !!s.vibrate && s.vibePattern !== 'off' : vb !== 'off', vibePattern: vb === 'same' || vb === 'off' ? s.vibePattern || 'triple' : vb,
+  };
+}
+function vibeNow(p) { try { if (navigator.vibrate) navigator.vibrate(VIBES[p] || VIBES.triple); } catch (e) { } }
+// End of a drill or side with IronLog on screen: a short buzz as before, unless a mobility sound/vibration is picked.
+function mobDrillEndCue() {
+  const m = S.settings.mobility || {}, a = mobAlert();
+  if ((m.vibe || 'same') === 'same') vibe('short'); else if (a.vibrate) vibeNow(a.vibePattern);
+  if ((m.sound || 'same') !== 'same' && a.sound) playSnd('rest_' + a.soundId, 1, true);
+}
+
 /* ---- lock-screen banner (APK): the phone's alarm rings when the current drill ends ---- */
 function flowNative(payload) {
   if (!flowOn()) return false;
   const F = UI.flow, it = F.queue[F.idx], x = flowX(it), name = exById(it.exId).name, side = flowSideLabel(x, F.j);
   payload.title = `${F.title} · drill ${F.idx + 1} of ${F.queue.length}`; payload.text = name + (side ? ' · ' + side : '');
   if (F.phase !== 'run' || F.seg.paused) { payload.restEndMs = 0; payload.restTotalMs = 0; payload.title = (F.phase === 'wait' ? 'Up next · ' : 'Paused · ') + name; }
-  else { payload.restEndMs = F.seg.end; payload.restTotalMs = F.seg.total * 1000; payload.restTitle = name + (side ? ' · ' + side : ''); payload.restOverTitle = `Time! ${name} done`; payload.restOverText = 'Open IronLog for the next drill'; }
+  else { Object.assign(payload, mobAlert()); payload.restEndMs = F.seg.end; payload.restTotalMs = F.seg.total * 1000; payload.restTitle = name + (side ? ' · ' + side : ''); payload.restOverTitle = `Time! ${name} done`; payload.restOverText = 'Open IronLog for the next drill'; }
   payload.canComplete = false; payload.completeRestSec = 0;
   return true;
 }
@@ -4246,9 +4491,9 @@ function vFlow() {
     <div class="fname">${esc(ex.name)}</div>
     <div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap">${side ? `<span class="pill acc">${side}</span>` : ''}${reps ? `<span class="pill">${reps} reps</span>` : ''}<span class="pill">${esc(tgt)}</span></div>
     ${cue ? `<p class="fcue">${esc(cue)}</p>` : ''}
-    ${waiting ? `<div class="fwait"><div class="small muted">${F.auto ? 'Paused while your phone was locked' : F.leadKind === 'switch' ? 'Next: the other side' : 'Ready when you are'}</div><button class="btn primary block" style="min-height:56px;font-size:17px" onclick="A.flowNext()">${I.play} ${F.leadKind === 'switch' ? 'Start the other side' : 'Start'}</button></div>`
+    ${waiting ? `<div class="fwait"><div class="small muted">${F.auto ? 'Paused while your phone was locked' : F.leadKind === 'switch' ? 'Next: the other side' : 'Ready when you are'}</div><button class="btn primary block" style="min-height:56px;font-size:17px" onclick="A.flowNext()">${I.play} ${F.leadKind === 'switch' ? 'Start the other side' : 'Start'}</button>${flowBackBtn()}</div>`
       : `<div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="fl_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="fl_ph">Get ready</div><div class="ft" id="fl_t">${FLOW_LEAD}</div></div></div>
-      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button><button class="btn" onclick="A.flowAdj(15)">+15</button><button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>`}
+      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button><button class="btn" onclick="A.flowAdj(15)">+15</button><button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>${flowBackBtn()}`}
     ${nx ? `<div class="fnext small"><span class="muted">Next up</span> <b>${esc(exById(nx.exId).name)}</b></div>` : `<div class="fnext small muted">Last drill</div>`}
   </div>`;
 }
@@ -4261,6 +4506,7 @@ function flowDoneHTML(F, w) {
     <div class="grid2"><div class="tile"><div class="v">${drills}</div><div class="l">Drills</div></div><div class="tile"><div class="v">${mins}<small>min</small></div><div class="l">Time</div></div></div>
     ${F.context === 'standalone' ? `<div class="small muted">+${S.settings.xp.mobility ?? 15} XP plus minutes when you save. Mobility doesn't count toward your weekly lifting target.</div>` : ''}
     <button class="btn primary block" style="min-height:52px" onclick="A.flowFinish()">${label}</button>
+    ${flowBackBtn('Go back to the last drill')}
     ${F.context === 'pre' ? '' : `<button class="btn ghost block" onclick="A.flowMin()">Back to the session</button>`}
   </div>`;
 }
@@ -4319,12 +4565,19 @@ function mobOfferSheet(context, { title, sub = '', budget = Infinity, defMode, s
     const f = flows[m] = buildFlow({ mode: m, context, exercises: exs, seed }), over = f.estSec > budget;
     return `<button class="mobopt ${m === defMode ? 'def' : ''}" ${over ? 'disabled' : ''} onclick="A.mobOffer('${m}')"><div class="row between"><b>${MOB_MODES[m].label}</b><span class="small muted tnum">${mobMin(f.estSec)}</span></div><div class="small muted">${f.steps.length} drills · ${esc(f.steps.slice(0, 3).map(s => exById(s.exId).name).join(', '))}${f.steps.length > 3 ? '…' : ''}${over ? ' · longer than your time cap allows' : ''}</div></button>`;
   });
+  // Your own saved flows made for this moment (or for any time), in place of a built one.
+  const mine = mobSavedFlows().filter(r => r.context === context || r.context === 'standalone').map(r => {
+    const over = r.estSec > budget;
+    return `<button class="mobopt" ${over ? 'disabled' : ''} onclick="A.mobOfferFlow('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${r.steps.length} drills · ${esc(r.steps.slice(0, 3).map(s => exById(s.exId).name).join(', '))}${r.steps.length > 3 ? '…' : ''}${over ? ' · longer than your time cap allows' : ''}</div></button>`;
+  });
   UI._mobOffer = { context, flows, onSkip };
   sheet(`<h2>${esc(title)}</h2>${sub ? `<p class="small muted" style="margin:0">${sub}</p>` : ''}<div class="stack" style="gap:8px">${rows.join('')}</div>
+    ${mine.length ? `<div class="eyebrow">My saved flows</div><div class="stack" style="gap:8px">${mine.join('')}</div>` : ''}
     <button class="btn ghost block" onclick="A.mobOfferSkip()">${esc(skipLabel || 'Skip')}</button>
     <div class="small muted">Change what happens by default in Settings → Mobility, or per routine in its editor.</div>`);
 }
 A.mobOffer = m => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.flows[m]) mobRunInWorkout(o.flows[m], o.context); };
+A.mobOfferFlow = id => { const o = UI._mobOffer, r = mobFlowById(id); UI._mobOffer = null; closeLayer(); if (o && r) mobRunInWorkout(mobFlowCopy(r), o.context); };
 A.mobOfferSkip = () => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.onSkip) o.onSkip(); };
 
 // After a routine starts (A.startTemplate): the pre-workout warm-up it asks for.
@@ -4434,6 +4687,8 @@ A.mobSavePreview = async () => {
 // Started from a mobility daily goal on Home.
 A.mobGoalStart = id => {
   const g = S.dailyGoals[id]; if (!g) return; const mg = g.mobility || {};
+  const f = goalMobFlow(g); if (f) { mobRunStandalone(mobFlowCopy(f)); return; }
+  if (mg.flowId) toast(`The flow this goal used was deleted: building a ${MOB_MODES[mg.mode] ? MOB_MODES[mg.mode].label : 'Express'} flow instead`, 4000);
   const sess = mobSession();
   mobRunStandalone(buildFlow({ mode: MOB_MODES[mg.mode] ? mg.mode : 'express', context: 'standalone', exercises: sess.exercises, targets: mg.targets, seed: dateKey(Date.now()) }));
 };
@@ -4510,10 +4765,27 @@ function mobSettingsCard() {
     <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
     <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
     <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
+    <div class="stack" style="gap:6px"><span>Drill-end sound<div class="small muted">When a drill or side ends, also with the phone locked · tap to hear it</div></span><div class="chips">${[['same', 'Same as rest'], ...REST_SOUNDS, ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.sound || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('sound','${k}')">${l}</button>`).join('')}</div></div>
+    <div class="stack" style="gap:6px"><span>Drill-end vibration</span><div class="chips">${[['same', 'Same as rest'], ...VIBE_LABELS.filter(v => v[0] !== 'off'), ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.vibe || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('vibe','${k}')">${l}</button>`).join('')}</div></div>
+    <div class="stack" style="gap:6px"><span>3-2-1 ticks<div class="small muted">In the get-ready countdown and the last three seconds of each drill</div></span><div class="chips">${[['same', 'Same as rest'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.ticks || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('ticks','${k}')">${l}</button>`).join('')}</div></div>
+    <button class="btn block" onclick="A.mobTestAlert()">${typeof wnNative === 'function' && wnNative() ? 'Test mobility lock-screen alert (5 s)' : 'Test mobility alert'}</button>
     ${num('XP per mobility session', 'xp.mobility', 'Plus the per-minute XP; mobility never counts toward the weekly target')}</div>`;
   function num(label, path, hint) { return `<div class="row between"><span>${label}<div class="small muted">${hint}</div></span><input class="f" type="number" inputmode="numeric" style="width:90px;min-height:36px;text-align:right" value="${S.settings.xp.mobility ?? 15}" onchange="A.setPath('${path}',+this.value)"></div>`; }
 }
 A.mobSet = (k, v) => { S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main'); render(); };
+// Sound / vibration / ticks for flows: save, let you hear or feel it, and refresh a running banner.
+A.mobAlertSet = (k, v) => {
+  primeAudio(); A.mobSet(k, v); const a = mobAlert();
+  if (k === 'sound' && a.sound) playSnd('rest_' + a.soundId, 1, true);
+  if (k === 'vibe' && a.vibrate) vibeNow(a.vibePattern);
+  WN.last = ''; wnSync(true);
+};
+A.mobTestAlert = () => {
+  primeAudio(); const a = mobAlert();
+  if (typeof wnNative === 'function' && wnNative()) { wnCall('test', { ...wnSoundOpts(), ...a, seconds: 5 }).then(() => toast('Lock your phone — the mobility alert fires in 5 s')).catch(e => toast('Test failed: ' + (e && e.message || e))); return; }
+  toast('Mobility alert in 5 s'); let n = 5;
+  const t = setInterval(() => { n--; if (n <= 3 && n >= 1 && a.countdown) playSnd('tick', 0.7, true); if (n <= 0) { clearInterval(t); if (a.vibrate) vibeNow(a.vibePattern); if (a.sound) playSnd('rest_' + a.soundId, 1, true); } }, 1000);
+};
 /* ====================== INTERVAL BLOCKS: editor + runner (Phase 4A) ====================== */
 // BlockEditor (routine editor): wrap neighbouring exercises into a circuit, intervals, Tabata, EMOM or AMRAP block.
 // IntervalRunner (workout): plays a block's timeline (domain/blocks.js blockSegments) on the shared countdown core
@@ -4806,8 +5078,37 @@ A.plateCalc = () => {
 };
 
 /* ====================== EXERCISE PICKER ====================== */
-function openPicker({ single = false, title = 'Add exercises', onPick }) {
-  UI.picker = { q: '', bp: '', cat: '', sel: [], single, onPick };
+/* ---- variation families in exercise lists ---- */
+// A sorted exercise list → rows. A family with 2+ matching variations becomes one row that opens into them,
+// grouped by equipment; everything else stays a plain row. open[famId]: true/false once tapped; until then
+// a family opens by itself while searching for something that isn't the family's own word ("front" → Squat).
+// rank(e): lower sorts first (the picker puts recent exercises first); rows then sort by their name.
+function exRows(items, open, q, rank = () => 0) {
+  const rows = [], seen = {};
+  items.forEach(e => {
+    const f = varFamilyOf(e.id);
+    if (!f) { rows.push({ ex: e }); return; }
+    if (seen[f.id]) { seen[f.id].items.push(e); return; }
+    rows.push(seen[f.id] = { fam: f, items: [e] });
+  });
+  return rows.map(r => {
+    if (!r.fam) return r;
+    if (r.items.length < 2) return { ex: r.items[0] };
+    const auto = !!q && !r.fam.name.toLowerCase().includes(q);
+    return { fam: r.fam, members: varMembers(r.fam, r.items), open: open && open[r.fam.id] !== undefined ? open[r.fam.id] : auto };
+  }).map(r => ({ ...r, k: r.fam ? Math.min(...r.members.map(rank)) : rank(r.ex), n: r.fam ? r.fam.name : r.ex.name }))
+    .sort((a, b) => a.k - b.k || a.n.localeCompare(b.n));
+}
+function famRowHTML(r, toggle, memberHTML, extra = '') {
+  const groups = varGroups(r.members);
+  return `<button class="item famrow" onclick="${toggle}('${r.fam.id}',${r.open})"><div class="main"><div class="title">${esc(r.fam.name)} <span class="pill">${r.members.length} variations</span>${extra}</div><div class="sub">${groups.map(g => g[0]).join(' · ')}</div></div><span class="famchev ${r.open ? 'open' : ''}">${I.chev}</span></button>`
+    + (r.open ? `<div class="famkids">${groups.map(([c, xs]) => `<div class="famcat">${c}</div>${xs.map(memberHTML).join('')}`).join('')}</div>` : '');
+}
+// Second line of a row: inside a family, what the variation is for; otherwise muscle · equipment.
+function exSubText(e, inFam) { const f = inFam ? varFocus(e.id) : ''; return f || `${e.bodyPart} · ${e.category}`; }
+
+function openPicker({ single = false, title = 'Add exercises', onPick, near = null }) {
+  UI.picker = { q: '', bp: '', cat: '', sel: [], single, onPick, near, open: {} };
   const o = sheet(`<div class="row"><h2 style="flex:1">${esc(title)}</h2><button class="btn xs soft" onclick="A.closeLayer();A.newExercise()">${I.plus} New</button></div>
     <input class="f" placeholder="Search exercises" id="pk_q" autofocus oninput="A.pkQ(this.value)">
     <div class="chipbar" id="pk_bp"></div><div class="chipbar" id="pk_cat"></div>
@@ -4823,12 +5124,18 @@ function renderPicker() {
   const q = p.q.toLowerCase(); const recent = new Set(); workoutsSorted().slice(0, 10).forEach(w => w.exercises.forEach(x => recent.add(x.exId)));
   const items = allExercises().filter(e => (!q || e.name.toLowerCase().includes(q) || e.bodyPart.toLowerCase().includes(q)) && (!p.bp || e.bodyPart === p.bp) && (!p.cat || e.category === p.cat));
   items.sort((a, b) => (recent.has(b.id) - recent.has(a.id)) || a.name.localeCompare(b.name));
-  list.innerHTML = items.length ? items.map(e => `<button class="item" onclick="A.pkSel('${e.id}')" style="${p.sel.includes(e.id) ? 'background:var(--accent-soft);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:8px' : ''}"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}${recent.has(e.id) ? ' <span class="pill">recent</span>' : ''}</div><div class="sub">${e.bodyPart} · ${e.category}</div></div>${p.sel.includes(e.id) ? `<span style="color:var(--accent)">${I.check}</span>` : ''}</button>`).join('') : `<div class="empty">No matches. <button class="link" onclick="A.closeLayer();A.newExercise(${JSON.stringify(p.q).replace(/"/g, '&quot;')})">Create "${esc(p.q)}"</button></div>`;
+  const row = inFam => e => `<button class="item" onclick="A.pkSel('${e.id}')" style="${p.sel.includes(e.id) ? 'background:var(--accent-soft);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:8px' : ''}"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}${e.id === p.near ? ' <span class="pill">current</span>' : ''}${recent.has(e.id) ? ' <span class="pill">recent</span>' : ''}</div><div class="sub">${esc(exSubText(e, inFam))}</div></div>${p.sel.includes(e.id) ? `<span style="color:var(--accent)">${I.check}</span>` : ''}</button>`;
+  const picked = r => { const n = r.members.filter(e => p.sel.includes(e.id)).length; return n ? ` <span class="pill" style="background:var(--accent);color:var(--accent-ink)">${n} picked</span>` : ''; };
+  // Replacing an exercise that has variations: its family comes first, opened.
+  const nf = p.near && !q ? varFamilyOf(p.near) : null, nm = nf ? varMembers(nf) : [];
+  const nearHTML = nm.length > 1 ? `<div class="famcat" style="padding-top:2px">Switch to another ${esc(nf.name.toLowerCase())} variation</div><div class="famkids">${varGroups(nm).map(([c, xs]) => `<div class="famcat">${c}</div>${xs.map(row(true)).join('')}`).join('')}</div><div class="famcat">Or any exercise</div>` : '';
+  list.innerHTML = items.length ? nearHTML + exRows(items, p.open, q, e => recent.has(e.id) ? 0 : 1).map(r => r.fam ? famRowHTML(r, 'A.pkFam', row(true), picked(r)) : row(false)(r.ex)).join('') : `<div class="empty">No matches. <button class="link" onclick="A.closeLayer();A.newExercise(${JSON.stringify(p.q).replace(/"/g, '&quot;')})">Create "${esc(p.q)}"</button></div>`;
   const add = $('#pk_add'); add.textContent = p.single ? 'Replace' : `Add ${p.sel.length ? p.sel.length + ' exercise' + (p.sel.length > 1 ? 's' : '') : ''}`; add.disabled = !p.sel.length;
 }
 A.pkQ = v => { UI.picker.q = v; renderPicker(); };
 A.pkBp = v => { UI.picker.bp = v; renderPicker(); };
 A.pkCat = v => { UI.picker.cat = v; renderPicker(); };
+A.pkFam = (id, cur) => { UI.picker.open[id] = !cur; renderPicker(); };
 A.pkSel = id => { const p = UI.picker; if (p.single) p.sel = [id]; else if (p.sel.includes(id)) p.sel = p.sel.filter(x => x !== id); else p.sel.push(id); renderPicker(); };
 A.pkDone = () => { const p = UI.picker; if (!p.sel.length) return; closeLayer(); UI.picker = null; p.onPick(p.sel); };
 
@@ -4839,6 +5146,7 @@ A.newExercise = (name = '', editId = null) => {
     <div class="field"><label class="lab">Name</label><input class="f" id="ne_name" value="${esc(e.name)}" autofocus></div>
     <div class="grid2"><div class="field"><label class="lab">Muscle group</label><select class="f" id="ne_bp">${BODY_PARTS.map(b => `<option ${e.bodyPart === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
     <div class="field"><label class="lab">Equipment</label><select class="f" id="ne_cat">${CATEGORIES.map(c => `<option ${e.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+    <div class="field"><label class="lab">Variation of <span class="muted">· groups it with those exercises</span></label><select class="f" id="ne_fam"><option value="">None</option>${VAR_FAMILIES.map(f => `<option value="${f.id}" ${e.family === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
     <div class="field"><label class="lab">Tracking type</label><select class="f" id="ne_type">${Object.entries(EX_TYPES).map(([k, v]) => `<option value="${k}" ${e.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="field"><label class="lab">Notes / cues</label><textarea class="f" id="ne_notes">${esc(e.notes || '')}</textarea></div>
     <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="A.closeLayer()">Cancel</button><button class="btn primary" onclick="A.saveExercise(${editId ? `'${editId}'` : 'null'})">Save</button></div>`);
@@ -4847,6 +5155,7 @@ A.saveExercise = id => {
   const name = $('#ne_name').value.trim(); if (!name) { toast('Give the exercise a name'); return; }
   const ex = id ? S.exercises[id] : { id: 'c_' + uid(), createdAt: Date.now() };
   Object.assign(ex, { name, bodyPart: $('#ne_bp').value, category: $('#ne_cat').value, type: $('#ne_type').value, notes: $('#ne_notes').value, custom: true });
+  const fam = $('#ne_fam').value; if (varFamily(fam)) ex.family = fam; else delete ex.family;
   S.exercises[ex.id] = ex; save('exercises', ex.id); closeLayer(); checkAchievements(); toast(id ? 'Exercise updated' : 'Exercise created');
   if (UI.picker) { UI.picker.sel = UI.picker.single ? [ex.id] : [...UI.picker.sel, ex.id]; } render();
 };
@@ -4877,7 +5186,7 @@ A.tAdd = () => openPicker({ onPick: ids => { ids.forEach(id => UI.tmplEdit.exerc
 A.tMove = (i, d) => { const xs = UI.tmplEdit.exercises; const j = i + d; if (j < 0 || j >= xs.length) return; [xs[i], xs[j]] = [xs[j], xs[i]]; render(); };
 A.tDel = i => { UI.tmplEdit.exercises.splice(i, 1); tBlockSync(UI.tmplEdit); render(); };
 // Replace keeps the slot (its id, role, place in a block and any priority/lock); a chain target that no longer fits goes.
-A.tReplace = i => openPicker({ single: true, title: 'Replace with', onPick: ids => {
+A.tReplace = i => openPicker({ single: true, title: 'Replace with', near: (UI.tmplEdit.exercises[i] || {}).exId, onPick: ids => {
   const x = UI.tmplEdit.exercises[i]; if (!x || !ids[0]) return; x.exId = ids[0];
   if (x.rx && (x.rx.scheme === 'chain' || x.rx.chainId)) { const ch = chainOf(x.exId); if (!ch) { const { priority, lock } = x.rx; x.rx = rxClean({ scheme: 'none', priority, lock }); if (x.rx.scheme === 'none' && !x.rx.priority && !x.rx.lock) delete x.rx; } else x.rx.chainId = ch[0]; }
   render(); } });
@@ -5087,7 +5396,19 @@ function vExercises() {
   <div class="chipbar">${['', ...CATEGORIES].map(c => `<button class="chip ${f.cat === c ? 'on' : ''}" onclick="UI.exFilter.cat='${c}';render()">${c || 'All equipment'}</button>`).join('')}</div>
   <div class="card list" id="exlist" style="padding:0 14px">${exListHTML(items, counts)}</div>`;
 }
-function exListHTML(items, counts) { return items.length ? items.map(e => `<button class="item" onclick="A.openEx('${e.id}')"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}</div><div class="sub">${e.bodyPart} · ${e.category}${counts[e.id] ? ` · ${counts[e.id]} workouts` : ''}</div></div>${I.chev}</button>`).join('') : '<div class="empty">No exercises match.</div>'; }
+function exListHTML(items, counts) {
+  const f = UI.exFilter, row = inFam => e => `<button class="item" onclick="A.openEx('${e.id}')"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}</div><div class="sub">${esc(exSubText(e, inFam))}${counts[e.id] ? ` · ${counts[e.id]} workouts` : ''}</div></div>${I.chev}</button>`;
+  return items.length ? exRows(items, f.open || (f.open = {}), f.q.toLowerCase()).map(r => r.fam ? famRowHTML(r, 'A.exFam', row(true)) : row(false)(r.ex)).join('') : '<div class="empty">No exercises match.</div>';
+}
+A.exFam = (id, cur) => { (UI.exFilter.open || (UI.exFilter.open = {}))[id] = !cur; A.refreshExList(); };
+// Exercise page: the other variations of the same family, one tap away.
+function exVariationsHTML(id) {
+  const f = varFamilyOf(id), ms = f ? varMembers(f) : []; if (ms.length < 2) return '';
+  const focus = varFocus(id);
+  return `<div class="card stack" style="gap:6px"><div class="row between"><span class="eyebrow">${esc(f.name)} variations</span><span class="small muted">${ms.length}</span></div>${focus ? `<div class="small">${esc(focus)}</div>` : ''}
+    <div class="chipbar">${ms.map(e => `<button class="chip ${e.id === id ? 'on' : ''}" onclick="A.exVar('${e.id}')">${esc(e.name)}</button>`).join('')}</div></div>`;
+}
+A.exVar = id => { if (id === UI.params.id) return; UI.params.id = id; render(); };
 A.refreshExList = () => { const f = UI.exFilter, q = f.q.toLowerCase(); const items = allExercises().filter(e => (!q || e.name.toLowerCase().includes(q)) && (!f.bp || e.bodyPart === f.bp) && (!f.cat || e.category === f.cat)); const counts = {}; workoutsSorted().forEach(w => w.exercises.forEach(x => counts[x.exId] = (counts[x.exId] || 0) + 1)); $('#exlist').innerHTML = exListHTML(items, counts); };
 A.openEx = id => go('exercise', { id, tab: 'history' });
 function vExercise() {
@@ -5110,7 +5431,7 @@ function vExercise() {
     const c = (title, p, fmt) => `<div class="card"><div class="eyebrow" style="margin-bottom:4px">${title}</div>${p.length > 1 ? chartLine(p, fmt) : '<div class="small muted">Log at least two sessions to see a trend.</div>'}</div>`;
     body = isW ? c('Estimated 1RM', best1, v => fmtW(Math.round(v))) + (ex.type !== 'bw' ? c('Heaviest set', bestW, v => fmtW(v)) : '') + c('Session volume', vol, v => fmtVol(v) + ' ' + unit()) : c(ex.type === 'dur' ? 'Total time' : 'Total reps', reps, v => ex.type === 'dur' ? fmtDur(v) : v + ' reps');
   } else body = `<div class="card stack"><div><span class="eyebrow">Muscle group</span><div>${ex.bodyPart}</div></div><div><span class="eyebrow">Equipment</span><div>${ex.category}</div></div><div><span class="eyebrow">Tracking</span><div>${EX_TYPES[ex.type]}</div></div>${ex.notes ? `<div><span class="eyebrow">Notes</span><div>${esc(ex.notes)}</div></div>` : ''}<div class="small muted">${hist.length} sessions · ${hist.reduce((a, h) => a + h.sets.length, 0)} sets logged</div>${ex.builtin ? '' : `<div class="row"><button class="btn sm" onclick="A.newExercise('', '${ex.id}')">${I.edit} Edit</button><button class="btn sm danger" onclick="A.delExercise('${ex.id}')">${I.trash} Delete</button></div>`}</div>`;
-  return `${topbar(ex.name, { back: true, sub: `${ex.bodyPart} · ${ex.category}` })}${exFigure(ex.id)}${exVideoBtn(ex.id)}<div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="UI.params.tab='${k}';render()">${l}</button>`).join('')}</div>${body}`;
+  return `${topbar(ex.name, { back: true, sub: `${ex.bodyPart} · ${ex.category}` })}${exFigure(ex.id)}${exVideoBtn(ex.id)}${exVariationsHTML(ex.id)}<div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="UI.params.tab='${k}';render()">${l}</button>`).join('')}</div>${body}`;
 }
 
 /* ====================== HISTORY ====================== */

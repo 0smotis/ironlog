@@ -126,7 +126,7 @@ A.exMenu = i => {
   sheet(`<h2>${esc(ex.name)}</h2><div class="menu">
     <button onclick="A.closeLayer();A.openEx('${x.exId}')">${I.chart} Exercise details & history</button>
     <button onclick="A.closeLayer();A.videoSheet('${x.exId}')"><span style="width:20px;text-align:center;color:var(--accent)">▶</span> Form videos</button>
-    <button onclick="A.closeLayer();A.replaceEx(${i})">${I.swap} Replace exercise</button>
+    <button onclick="A.closeLayer();A.replaceEx(${i})">${I.swap} ${varFamilyOf(x.exId) ? 'Switch variation or replace' : 'Replace exercise'}</button>
     <button onclick="A.closeLayer();A.superset(${i})">${I.link} ${x.ss ? 'Remove from superset' : 'Superset with next exercise'}</button>
     <button onclick="A.closeLayer();A.moveEx(${i},-1)" ${i === 0 ? 'disabled' : ''}>${I.up} Move up</button>
     <button onclick="A.closeLayer();A.moveEx(${i},1)" ${i === w.exercises.length - 1 ? 'disabled' : ''}>${I.down} Move down</button>
@@ -141,7 +141,7 @@ A.exRest = i => {
   sheet(`<h2>Rest after each set</h2><div class="chips">${opts.map(o => `<button class="chip ${x.restSec === o ? 'on' : ''}" onclick="A.setExRest(${i},${o})">${o ? fmtDur(o) : 'Off'}</button>`).join('')}</div><div class="row"><input class="f" type="number" id="restCustom" placeholder="Custom seconds" inputmode="numeric"><button class="btn" onclick="A.setExRest(${i},+document.getElementById('restCustom').value||0)">Set</button></div>`);
 };
 A.setExRest = (i, v) => { curW().exercises[i].restSec = v; closeLayer(); saveW(300); render(); };
-A.replaceEx = i => openPicker({ single: true, title: 'Replace with', onPick: ids => { const x = curW().exercises[i]; x.exId = ids[0]; x.sets.forEach(s => { s.done = false; s.pr = []; }); saveW(300); render(); } });
+A.replaceEx = i => openPicker({ single: true, title: 'Replace with', near: curW().exercises[i].exId, onPick: ids => { const x = curW().exercises[i]; x.exId = ids[0]; x.sets.forEach(s => { s.done = false; s.pr = []; }); saveW(300); render(); } });
 A.addExercises = () => openPicker({ onPick: ids => { const w = curW(); ids.forEach(id => { const t = lastSetsFor(id); w.exercises.push({ exId: id, notes: '', restSec: S.settings.restDefault, ss: 0, sets: t }); }); saveW(300); render(); setTimeout(() => { const b = $('#exb' + (w.exercises.length - 1)); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } });
 function lastSetsFor(exId) { const h = exHistory(exId); const n = h.length ? Math.max(1, h[0].sets.length) : 3; const prev = h.length ? h[0].sets : []; return Array.from({ length: n }, (_, j) => ({ type: prev[j] && prev[j].type === 'W' ? 'W' : 'N', weight: null, reps: null, rpe: null, done: false, pr: [] })); }
 A.leaveWorkout = () => { if (UI.editingWorkoutId) { A.cancelEdit(); return; } UI.stack = []; go('home', {}, false); };

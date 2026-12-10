@@ -35,7 +35,7 @@
         "core/util.js",
         "data/icons.js",
         "data/library.js",
-        "data/mobility-lib.js",
+        "data/mobility-lib.js", "data/variations.js",
         "data/exercise-figs.js",
         "data/videos.js",
         "data/library-index.js",

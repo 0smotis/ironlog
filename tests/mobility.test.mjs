@@ -172,6 +172,28 @@ export default t => {
     assert.ok(ctx.get(`goalReminders(today).length === 0`));
   });
 
+  t.test('mobility goal: a saved flow can replace the built mode; Start label, minutes and reminder follow it; deleting it falls back', ctx => {
+    ctx.run(`var today = dateKey(Date.now());
+      var fid = saveMobFlow({ name: 'Hip and mobility work', mode: 'standard', context: 'standalone', steps: [{ exId: 'b_hip-cars', sec: 60, sides: 2 }, { exId: 'b_couch-stretch', sec: 90, sides: 2 }, { exId: 'b_wall-slides', sec: 40, sides: 1, reps: 10 }] });
+      var f = S.mobilityRoutines[fid];
+      var g = S.dailyGoals[saveDailyGoal({ title: 'Hips', kind: 'mobility', mode: 'express', targets: ['hips'], remindAt: '07:30' })];
+      saveDailyGoal({ title: 'Hips', kind: 'mobility', flowId: fid, remindAt: '07:30' }, g.id);`);
+    assert.equal(ctx.get('g.mobility.flowId'), ctx.get('fid'));
+    assert.equal(ctx.get('g.mobility.mode'), 'standard', 'mode follows the flow');
+    assert.equal(ctx.get('g.mobility.minMin'), Math.round(ctx.get('f.estSec') / 60), 'minutes default to the flow length');
+    assert.deepEqual(ctx.get('g.mobility.targets'), ['hips'], 'areas kept on edit');
+    assert.equal(ctx.get('goalMobLabel(g)'), 'Hip and mobility work');
+    assert.ok(ctx.get('goalReminders(today)[0].text').startsWith('Hip and mobility work · '));
+    ctx.run(`saveDailyGoal({ title: 'Hips', kind: 'mobility', minMin: 12 }, g.id)`);
+    assert.equal(ctx.get('g.mobility.flowId'), ctx.get('fid'), 'an edit that does not name a flow keeps it');
+    ctx.run(`saveDailyGoal({ title: 'Hips', kind: 'mobility', mode: 'mp_nope', flowId: 'mp_deep_full' }, g.id)`);
+    assert.equal(ctx.get('g.mobility.flowId'), 'mp_deep_full', 'ready-made flows work too');
+    ctx.run(`saveDailyGoal({ title: 'Hips', kind: 'mobility', flowId: fid }, g.id); f.archived = true;`);
+    assert.equal(ctx.get('goalMobFlow(g)'), null); assert.equal(ctx.get('goalMobLabel(g)'), 'Standard', 'deleted flow → the mode');
+    ctx.run(`saveDailyGoal({ title: 'Hips', kind: 'mobility', mode: 'deep', flowId: '' }, g.id)`);
+    assert.equal(ctx.get('g.mobility.flowId'), undefined); assert.equal(ctx.get('g.mobility.mode'), 'deep'); assert.equal(ctx.get('g.mobility.minMin'), 20);
+  });
+
   t.test('saved flows: stored in mobilityRoutines (the v2 key), estimate kept, presets copied not changed', ctx => {
     ctx.run(`var id = saveMobFlow({ name: ' Morning hips ', mode: 'standard', context: 'standalone', targets: ['hips', 'nope'], steps: [{ exId: 'b_hip-cars', sec: 40, sides: 2 }, { exId: 'b_wall-slides', sec: 40, sides: 1, reps: 10 }] })`);
     const r = ctx.get('S.mobilityRoutines[id]');

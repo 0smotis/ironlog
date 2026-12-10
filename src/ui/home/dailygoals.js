@@ -41,9 +41,8 @@ function goalRowHTML(g, st) {
       <div class="bar ${st.done ? 'good' : ''}"><i style="width:${Math.round(st.pct * 100)}%"></i></div></div>`;
   }
   if (g.kind === 'mobility') {
-    const mg = g.mobility || {}, mode = MOB_MODES[mg.mode] ? mg.mode : 'express';
     const prog = st.target ? `${fmtGoalNum(st.value)} / ${st.target} min` : st.value ? `${fmtGoalNum(st.value)} min logged` : 'Any mobility counts';
-    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${MOB_MODES[mode].label}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
+    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${esc(goalMobLabel(g))}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
   }
   if (g.kind === 'bodyweight') {
     return `<div class="row goalrow" style="gap:10px"><span class="dchk ${st.done ? 'on' : ''}">${st.done ? I.check : ''}</span><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${st.auto ? `Logged ${fmtW(st.value)}` : 'Not logged yet'}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.auto ? '' : `<button class="btn sm primary" onclick="A.quickWeight()">${I.scale} Log</button>`}</div>`;
@@ -97,7 +96,7 @@ A.editGoals = () => {
 };
 function goalSummary(g) {
   const days = g.days ? g.days.map(d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ') : 'Every day';
-  const what = g.kind === 'count' ? `${fmtGoalNum(g.target)}${g.unit ? ' ' + g.unit : ''} (+${fmtGoalNum(g.step || 1)} per tap)` : g.kind === 'bodyweight' ? 'Log body weight' : g.kind === 'mobility' ? `${(g.mobility && g.mobility.minMin) || 'Any'} min of mobility (${MOB_MODES[(g.mobility || {}).mode] ? MOB_MODES[g.mobility.mode].label : 'Express'})` : 'Tick off';
+  const what = g.kind === 'count' ? `${fmtGoalNum(g.target)}${g.unit ? ' ' + g.unit : ''} (+${fmtGoalNum(g.step || 1)} per tap)` : g.kind === 'bodyweight' ? 'Log body weight' : g.kind === 'mobility' ? `${(g.mobility && g.mobility.minMin) || 'Any'} min of mobility (${goalMobLabel(g)})` : 'Tick off';
   return [what, days, g.remindAt ? 'reminder ' + fmtClock(g.remindAt) : ''].filter(Boolean).join(' · ');
 }
 A.goalMove = (id, dir) => { moveDailyGoal(id, dir).forEach(x => save('dailyGoals', x)); closeLayer(); A.editGoals(); refreshGoals(); };
@@ -108,7 +107,7 @@ A.goalForm = (id = null) => {
   modal(`<h2>${id ? 'Edit goal' : 'New daily goal'}</h2>
   <div class="field"><label class="lab">Goal</label><input class="f" id="gf_title" value="${esc(g.title)}" placeholder="e.g. Hit protein target" autofocus></div>
   <div class="field"><label class="lab">Type</label><select class="f" id="gf_kind" onchange="A.goalFormKind()">${Object.entries(GOAL_KINDS).map(([k, l]) => `<option value="${k}" ${g.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-  <div class="row" id="gf_mob" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Flow when you tap Start</label><select class="f" id="gf_mode" onchange="A.goalFormMode()">${MOB_MODE_ORDER.map(k => `<option value="${k}" ${mg.mode === k ? 'selected' : ''}>${MOB_MODES[k].label} · ${MOB_MODES[k].span}</option>`).join('')}</select></div><div class="field" style="width:110px"><label class="lab">Minutes a day</label><input class="f" type="number" inputmode="numeric" id="gf_min" value="${mg.minMin ?? ''}" placeholder="0 = any"></div></div>
+  <div class="row" id="gf_mob" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Flow when you tap Start</label><select class="f" id="gf_mode" onchange="A.goalFormMode()">${goalFlowOptions(g)}</select></div><div class="field" style="width:110px"><label class="lab">Minutes a day</label><input class="f" type="number" inputmode="numeric" id="gf_min" value="${mg.minMin ?? ''}" placeholder="0 = any"></div></div>
   <div class="grid3" id="gf_count"><div class="field"><label class="lab">Target</label><input class="f" type="number" inputmode="decimal" step="any" id="gf_target" value="${g.target ?? ''}" placeholder="160"></div><div class="field"><label class="lab">Unit</label><input class="f" id="gf_unit" value="${esc(g.unit || '')}" placeholder="g"></div><div class="field"><label class="lab">Per tap</label><input class="f" type="number" inputmode="decimal" step="any" id="gf_step" value="${g.step ?? 1}"></div></div>
   <div class="field"><label class="lab">Days <span class="muted">· none picked = every day</span></label><div class="chips" id="gf_days">${order.map(d => `<button class="chip ${on.has(d) ? 'on' : ''}" data-d="${d}" onclick="this.classList.toggle('on')">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}</button>`).join('')}</div></div>
   <div class="row between"><span>Reminder<div class="small muted">Android app · skipped once it's done</div></span><input type="time" class="f" style="width:140px;min-height:36px" id="gf_time" value="${g.remindAt || ''}"></div>
@@ -116,13 +115,24 @@ A.goalForm = (id = null) => {
   A.goalFormKind();
 };
 A.goalFormKind = () => { const k = $('#gf_kind').value; $('#gf_count').hidden = k !== 'count'; $('#gf_mob').hidden = k !== 'mobility'; const t = $('#gf_title'); if (k === 'bodyweight' && !t.value) t.value = 'Log body weight'; if (k === 'mobility' && !t.value) t.value = 'Mobility'; };
-A.goalFormMode = () => { $('#gf_min').value = MOB_GOAL_MIN[$('#gf_mode').value] ?? ''; };
+// "Flow when you tap Start": the three built modes, then your saved flows and the ready-made ones.
+// Option values: a mode key, or 'flow:<id>'.
+function goalFlowOptions(g) {
+  const mg = g.mobility || { mode: 'express' }, cur = goalMobFlow(g), sel = cur ? 'flow:' + cur.id : MOB_MODES[mg.mode] ? mg.mode : 'express';
+  const opt = (v, l) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const mine = mobSavedFlows(), ready = mobPresets();
+  return `<optgroup label="Built for the day">${MOB_MODE_ORDER.map(k => opt(k, `${MOB_MODES[k].label} · ${MOB_MODES[k].span}`)).join('')}</optgroup>`
+    + (mine.length ? `<optgroup label="My saved flows">${mine.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>` : '')
+    + `<optgroup label="Ready-made">${ready.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>`;
+}
+function goalFormFlow() { const v = $('#gf_mode').value; return v.startsWith('flow:') ? { flowId: v.slice(5), mode: '' } : { flowId: '', mode: v }; }
+A.goalFormMode = () => { const { flowId, mode } = goalFormFlow(), f = flowId ? mobFlowById(flowId) : null; $('#gf_min').value = f ? Math.max(1, Math.round(f.estSec / 60)) : MOB_GOAL_MIN[mode] ?? ''; };
 A.goalSave = id => {
   const kind = $('#gf_kind').value, title = $('#gf_title').value.trim();
   if (!title && kind !== 'bodyweight' && kind !== 'mobility') { toast('Name the goal'); return; }
   if (kind === 'count' && !(+$('#gf_target').value > 0)) { toast('Enter a target'); return; }
   const days = $$('#gf_days .chip.on').map(b => +b.dataset.d);
-  const gid = saveDailyGoal({ title, kind, target: +$('#gf_target').value, unit: $('#gf_unit').value, step: +$('#gf_step').value || 1, days, remindAt: $('#gf_time').value, mode: $('#gf_mode').value, minMin: $('#gf_min').value }, id);
+  const gid = saveDailyGoal({ title, kind, target: +$('#gf_target').value, unit: $('#gf_unit').value, step: +$('#gf_step').value || 1, days, remindAt: $('#gf_time').value, ...goalFormFlow(), minMin: $('#gf_min').value }, id);
   save('dailyGoals', gid); closeLayer(); toast(id ? 'Goal updated' : 'Goal added'); refreshGoals();
 };
 A.goalRemove = async id => {

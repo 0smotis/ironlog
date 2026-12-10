@@ -23,7 +23,7 @@ A.tAdd = () => openPicker({ onPick: ids => { ids.forEach(id => UI.tmplEdit.exerc
 A.tMove = (i, d) => { const xs = UI.tmplEdit.exercises; const j = i + d; if (j < 0 || j >= xs.length) return; [xs[i], xs[j]] = [xs[j], xs[i]]; render(); };
 A.tDel = i => { UI.tmplEdit.exercises.splice(i, 1); tBlockSync(UI.tmplEdit); render(); };
 // Replace keeps the slot (its id, role, place in a block and any priority/lock); a chain target that no longer fits goes.
-A.tReplace = i => openPicker({ single: true, title: 'Replace with', onPick: ids => {
+A.tReplace = i => openPicker({ single: true, title: 'Replace with', near: (UI.tmplEdit.exercises[i] || {}).exId, onPick: ids => {
   const x = UI.tmplEdit.exercises[i]; if (!x || !ids[0]) return; x.exId = ids[0];
   if (x.rx && (x.rx.scheme === 'chain' || x.rx.chainId)) { const ch = chainOf(x.exId); if (!ch) { const { priority, lock } = x.rx; x.rx = rxClean({ scheme: 'none', priority, lock }); if (x.rx.scheme === 'none' && !x.rx.priority && !x.rx.lock) delete x.rx; } else x.rx.chainId = ch[0]; }
   render(); } });

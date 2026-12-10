@@ -9,7 +9,19 @@ function vExercises() {
   <div class="chipbar">${['', ...CATEGORIES].map(c => `<button class="chip ${f.cat === c ? 'on' : ''}" onclick="UI.exFilter.cat='${c}';render()">${c || 'All equipment'}</button>`).join('')}</div>
   <div class="card list" id="exlist" style="padding:0 14px">${exListHTML(items, counts)}</div>`;
 }
-function exListHTML(items, counts) { return items.length ? items.map(e => `<button class="item" onclick="A.openEx('${e.id}')"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}</div><div class="sub">${e.bodyPart} · ${e.category}${counts[e.id] ? ` · ${counts[e.id]} workouts` : ''}</div></div>${I.chev}</button>`).join('') : '<div class="empty">No exercises match.</div>'; }
+function exListHTML(items, counts) {
+  const f = UI.exFilter, row = inFam => e => `<button class="item" onclick="A.openEx('${e.id}')"><div class="main"><div class="title">${esc(e.name)}${e.builtin ? '' : ' <span class="pill">custom</span>'}</div><div class="sub">${esc(exSubText(e, inFam))}${counts[e.id] ? ` · ${counts[e.id]} workouts` : ''}</div></div>${I.chev}</button>`;
+  return items.length ? exRows(items, f.open || (f.open = {}), f.q.toLowerCase()).map(r => r.fam ? famRowHTML(r, 'A.exFam', row(true)) : row(false)(r.ex)).join('') : '<div class="empty">No exercises match.</div>';
+}
+A.exFam = (id, cur) => { (UI.exFilter.open || (UI.exFilter.open = {}))[id] = !cur; A.refreshExList(); };
+// Exercise page: the other variations of the same family, one tap away.
+function exVariationsHTML(id) {
+  const f = varFamilyOf(id), ms = f ? varMembers(f) : []; if (ms.length < 2) return '';
+  const focus = varFocus(id);
+  return `<div class="card stack" style="gap:6px"><div class="row between"><span class="eyebrow">${esc(f.name)} variations</span><span class="small muted">${ms.length}</span></div>${focus ? `<div class="small">${esc(focus)}</div>` : ''}
+    <div class="chipbar">${ms.map(e => `<button class="chip ${e.id === id ? 'on' : ''}" onclick="A.exVar('${e.id}')">${esc(e.name)}</button>`).join('')}</div></div>`;
+}
+A.exVar = id => { if (id === UI.params.id) return; UI.params.id = id; render(); };
 A.refreshExList = () => { const f = UI.exFilter, q = f.q.toLowerCase(); const items = allExercises().filter(e => (!q || e.name.toLowerCase().includes(q)) && (!f.bp || e.bodyPart === f.bp) && (!f.cat || e.category === f.cat)); const counts = {}; workoutsSorted().forEach(w => w.exercises.forEach(x => counts[x.exId] = (counts[x.exId] || 0) + 1)); $('#exlist').innerHTML = exListHTML(items, counts); };
 A.openEx = id => go('exercise', { id, tab: 'history' });
 function vExercise() {
@@ -32,6 +44,6 @@ function vExercise() {
     const c = (title, p, fmt) => `<div class="card"><div class="eyebrow" style="margin-bottom:4px">${title}</div>${p.length > 1 ? chartLine(p, fmt) : '<div class="small muted">Log at least two sessions to see a trend.</div>'}</div>`;
     body = isW ? c('Estimated 1RM', best1, v => fmtW(Math.round(v))) + (ex.type !== 'bw' ? c('Heaviest set', bestW, v => fmtW(v)) : '') + c('Session volume', vol, v => fmtVol(v) + ' ' + unit()) : c(ex.type === 'dur' ? 'Total time' : 'Total reps', reps, v => ex.type === 'dur' ? fmtDur(v) : v + ' reps');
   } else body = `<div class="card stack"><div><span class="eyebrow">Muscle group</span><div>${ex.bodyPart}</div></div><div><span class="eyebrow">Equipment</span><div>${ex.category}</div></div><div><span class="eyebrow">Tracking</span><div>${EX_TYPES[ex.type]}</div></div>${ex.notes ? `<div><span class="eyebrow">Notes</span><div>${esc(ex.notes)}</div></div>` : ''}<div class="small muted">${hist.length} sessions · ${hist.reduce((a, h) => a + h.sets.length, 0)} sets logged</div>${ex.builtin ? '' : `<div class="row"><button class="btn sm" onclick="A.newExercise('', '${ex.id}')">${I.edit} Edit</button><button class="btn sm danger" onclick="A.delExercise('${ex.id}')">${I.trash} Delete</button></div>`}</div>`;
-  return `${topbar(ex.name, { back: true, sub: `${ex.bodyPart} · ${ex.category}` })}${exFigure(ex.id)}${exVideoBtn(ex.id)}<div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="UI.params.tab='${k}';render()">${l}</button>`).join('')}</div>${body}`;
+  return `${topbar(ex.name, { back: true, sub: `${ex.bodyPart} · ${ex.category}` })}${exFigure(ex.id)}${exVideoBtn(ex.id)}${exVariationsHTML(ex.id)}<div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="UI.params.tab='${k}';render()">${l}</button>`).join('')}</div>${body}`;
 }
 

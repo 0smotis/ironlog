@@ -53,12 +53,19 @@ function mobOfferSheet(context, { title, sub = '', budget = Infinity, defMode, s
     const f = flows[m] = buildFlow({ mode: m, context, exercises: exs, seed }), over = f.estSec > budget;
     return `<button class="mobopt ${m === defMode ? 'def' : ''}" ${over ? 'disabled' : ''} onclick="A.mobOffer('${m}')"><div class="row between"><b>${MOB_MODES[m].label}</b><span class="small muted tnum">${mobMin(f.estSec)}</span></div><div class="small muted">${f.steps.length} drills · ${esc(f.steps.slice(0, 3).map(s => exById(s.exId).name).join(', '))}${f.steps.length > 3 ? '…' : ''}${over ? ' · longer than your time cap allows' : ''}</div></button>`;
   });
+  // Your own saved flows made for this moment (or for any time), in place of a built one.
+  const mine = mobSavedFlows().filter(r => r.context === context || r.context === 'standalone').map(r => {
+    const over = r.estSec > budget;
+    return `<button class="mobopt" ${over ? 'disabled' : ''} onclick="A.mobOfferFlow('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${r.steps.length} drills · ${esc(r.steps.slice(0, 3).map(s => exById(s.exId).name).join(', '))}${r.steps.length > 3 ? '…' : ''}${over ? ' · longer than your time cap allows' : ''}</div></button>`;
+  });
   UI._mobOffer = { context, flows, onSkip };
   sheet(`<h2>${esc(title)}</h2>${sub ? `<p class="small muted" style="margin:0">${sub}</p>` : ''}<div class="stack" style="gap:8px">${rows.join('')}</div>
+    ${mine.length ? `<div class="eyebrow">My saved flows</div><div class="stack" style="gap:8px">${mine.join('')}</div>` : ''}
     <button class="btn ghost block" onclick="A.mobOfferSkip()">${esc(skipLabel || 'Skip')}</button>
     <div class="small muted">Change what happens by default in Settings → Mobility, or per routine in its editor.</div>`);
 }
 A.mobOffer = m => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.flows[m]) mobRunInWorkout(o.flows[m], o.context); };
+A.mobOfferFlow = id => { const o = UI._mobOffer, r = mobFlowById(id); UI._mobOffer = null; closeLayer(); if (o && r) mobRunInWorkout(mobFlowCopy(r), o.context); };
 A.mobOfferSkip = () => { const o = UI._mobOffer; UI._mobOffer = null; closeLayer(); if (o && o.onSkip) o.onSkip(); };
 
 // After a routine starts (A.startTemplate): the pre-workout warm-up it asks for.
@@ -168,6 +175,8 @@ A.mobSavePreview = async () => {
 // Started from a mobility daily goal on Home.
 A.mobGoalStart = id => {
   const g = S.dailyGoals[id]; if (!g) return; const mg = g.mobility || {};
+  const f = goalMobFlow(g); if (f) { mobRunStandalone(mobFlowCopy(f)); return; }
+  if (mg.flowId) toast(`The flow this goal used was deleted: building a ${MOB_MODES[mg.mode] ? MOB_MODES[mg.mode].label : 'Express'} flow instead`, 4000);
   const sess = mobSession();
   mobRunStandalone(buildFlow({ mode: MOB_MODES[mg.mode] ? mg.mode : 'express', context: 'standalone', exercises: sess.exercises, targets: mg.targets, seed: dateKey(Date.now()) }));
 };
@@ -244,7 +253,24 @@ function mobSettingsCard() {
     <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
     <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
     <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
+    <div class="stack" style="gap:6px"><span>Drill-end sound<div class="small muted">When a drill or side ends, also with the phone locked · tap to hear it</div></span><div class="chips">${[['same', 'Same as rest'], ...REST_SOUNDS, ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.sound || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('sound','${k}')">${l}</button>`).join('')}</div></div>
+    <div class="stack" style="gap:6px"><span>Drill-end vibration</span><div class="chips">${[['same', 'Same as rest'], ...VIBE_LABELS.filter(v => v[0] !== 'off'), ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.vibe || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('vibe','${k}')">${l}</button>`).join('')}</div></div>
+    <div class="stack" style="gap:6px"><span>3-2-1 ticks<div class="small muted">In the get-ready countdown and the last three seconds of each drill</div></span><div class="chips">${[['same', 'Same as rest'], ['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.ticks || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('ticks','${k}')">${l}</button>`).join('')}</div></div>
+    <button class="btn block" onclick="A.mobTestAlert()">${typeof wnNative === 'function' && wnNative() ? 'Test mobility lock-screen alert (5 s)' : 'Test mobility alert'}</button>
     ${num('XP per mobility session', 'xp.mobility', 'Plus the per-minute XP; mobility never counts toward the weekly target')}</div>`;
   function num(label, path, hint) { return `<div class="row between"><span>${label}<div class="small muted">${hint}</div></span><input class="f" type="number" inputmode="numeric" style="width:90px;min-height:36px;text-align:right" value="${S.settings.xp.mobility ?? 15}" onchange="A.setPath('${path}',+this.value)"></div>`; }
 }
 A.mobSet = (k, v) => { S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main'); render(); };
+// Sound / vibration / ticks for flows: save, let you hear or feel it, and refresh a running banner.
+A.mobAlertSet = (k, v) => {
+  primeAudio(); A.mobSet(k, v); const a = mobAlert();
+  if (k === 'sound' && a.sound) playSnd('rest_' + a.soundId, 1, true);
+  if (k === 'vibe' && a.vibrate) vibeNow(a.vibePattern);
+  WN.last = ''; wnSync(true);
+};
+A.mobTestAlert = () => {
+  primeAudio(); const a = mobAlert();
+  if (typeof wnNative === 'function' && wnNative()) { wnCall('test', { ...wnSoundOpts(), ...a, seconds: 5 }).then(() => toast('Lock your phone — the mobility alert fires in 5 s')).catch(e => toast('Test failed: ' + (e && e.message || e))); return; }
+  toast('Mobility alert in 5 s'); let n = 5;
+  const t = setInterval(() => { n--; if (n <= 3 && n >= 1 && a.countdown) playSnd('tick', 0.7, true); if (n <= 0) { clearInterval(t); if (a.vibrate) vibeNow(a.vibePattern); if (a.sound) playSnd('rest_' + a.soundId, 1, true); } }, 1000);
+};

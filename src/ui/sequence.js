@@ -23,13 +23,13 @@ function cdStep(st, now = Date.now()) {
   if (st.paused) return { phase: 'paused', secs: Math.ceil(st.paused.left / 1000), left: st.paused.left, pct: 1 - st.paused.left / (st.total * 1000) };
   if (st.leadEnd && now < st.leadEnd) {
     const s = Math.ceil((st.leadEnd - now) / 1000);
-    if (st.lastLead !== s) { st.lastLead = s; if (appOnScreen()) playSnd('tick', 0.7); }
+    if (st.lastLead !== s) { st.lastLead = s; if (appOnScreen() && st.ticks !== false) playSnd('tick', 0.7, st.ticks === true); }
     return { phase: 'lead', secs: s, left: st.total * 1000, pct: 0 };
   }
   let started = false;
   if (st.leadEnd) { st.leadEnd = 0; started = true; if (appOnScreen()) { playSnd('set', 0.9); vibe('short'); } }
   const left = Math.max(0, st.end - now), s = Math.ceil(left / 1000);
-  if (s >= 1 && s <= 3 && left > 0 && st.lastTick !== s && left < s * 1000 - 50) { st.lastTick = s; sfx.tick(); }
+  if (s >= 1 && s <= 3 && left > 0 && st.lastTick !== s && left < s * 1000 - 50) { st.lastTick = s; if (st.ticks == null) sfx.tick(); else if (st.ticks && appOnScreen()) playSnd('tick', 0.7, true); }
   return { phase: left <= 0 ? 'over' : 'run', secs: s, left, pct: clamp(1 - left / (st.total * 1000), 0, 1), started };
 }
 
@@ -69,7 +69,7 @@ function flowStart(o = {}) {
   if (holdOn()) holdClear();
   if (RT.end) stopRest();
   primeAudio(); flowStop(true);
-  UI.flow = { wid: w.id, title: o.title || w.name, context: o.context || (all ? 'standalone' : 'pre'), mode: o.mode || '', roles: all ? null : roles, queue, idx: 0, j: 0, phase: 'run', leadKind: 'next', seg: {}, auto: false, done: 0, startAt: Date.now(), t: null };
+  UI.flow = { wid: w.id, title: o.title || w.name, context: o.context || (all ? 'standalone' : 'pre'), mode: o.mode || '', roles: all ? null : roles, queue, idx: 0, j: 0, phase: 'run', leadKind: 'next', seg: {}, auto: false, done: 0, hist: [], startAt: Date.now(), t: null };
   flowBegin('next', false);
   go('flow');
   return true;
@@ -80,6 +80,7 @@ function flowBegin(kind, paint = true) {
   const x = flowX(F.queue[F.idx]); if (!x) { flowAdvance({ skip: true }); return; }
   F.j = flowSetIdx(x); F.leadKind = kind; F.phase = 'run'; F.auto = false;
   cdBegin(F.seg, flowItemSec(x, F.j), kind === 'switch' ? FLOW_SWITCH : FLOW_LEAD);
+  const tk = (S.settings.mobility || {}).ticks; F.seg.ticks = tk === 'on' ? true : tk === 'off' ? false : null;
   clearInterval(F.t); F.t = setInterval(flowTick, 200);
   if (paint) flowRender();
   WN.last = ''; wnSync(true);
@@ -99,11 +100,12 @@ function flowComplete(full) {
   const late = full && now - F.seg.end > 2000;
   if (x && x.sets[F.j] && !x.sets[F.j].done) {
     const s = x.sets[F.j];
+    flowRemember({ reps: s.reps, doneAt: s.doneAt, pr: s.pr });
     if (exById(x.exId).type === 'dur') s.reps = full ? F.seg.total : Math.max(1, Math.round(F.seg.total - cdLeft(F.seg) / 1000));
     s.done = true; s.doneAt = late ? F.seg.end : now; s.pr = []; F.done++;
     saveW(300);
   }
-  if (!late && appOnScreen()) vibe('short');
+  if (!late && appOnScreen()) mobDrillEndCue();
   flowAdvance({ late });
 }
 // Next side of the same drill, else the next drill with something left. While the phone is locked (a late tick
@@ -111,6 +113,7 @@ function flowComplete(full) {
 // off it waits for "Next" every time.
 function flowAdvance(o = {}) {
   const F = UI.flow; if (!F) return;
+  if (!F._kept) flowRemember(null); F._kept = false;
   let kind = 'switch';
   if (flowSetIdx(flowX(F.queue[F.idx])) < 0 || o.skip) {
     kind = 'next'; F.idx++;
@@ -124,6 +127,36 @@ function flowAdvance(o = {}) {
     flowRender(); WN.last = ''; wnSync(true); return;
   }
   flowBegin(kind);
+}
+// Back: each step the runner leaves is remembered (with the set as it was before it was logged), so a Done or
+// Skip tapped by mistake can be taken back, one step at a time. Not stored: it lives as long as the runner.
+function flowRemember(snap) {
+  const F = UI.flow; if (!F) return; F.hist = F.hist || [];
+  F.hist.push({ idx: F.idx, j: F.j, snap }); if (F.hist.length > 60) F.hist.shift();
+  F._kept = true;
+}
+function flowCanBack() { const F = UI.flow; return !!(F && F.hist && F.hist.length); }
+A.flowBack = () => {
+  const F = UI.flow; if (!F || !flowW() || !flowCanBack()) return;
+  let x = null;
+  while (F.hist.length) {
+    const h = F.hist.pop(); x = flowX(F.queue[h.idx]); if (!x) continue;
+    const s = x.sets[h.j];
+    if (h.snap && s && s.done) {
+      s.done = false; s.reps = h.snap.reps; s.pr = h.snap.pr || [];
+      if (h.snap.doneAt) s.doneAt = h.snap.doneAt; else delete s.doneAt;
+      F.done = Math.max(0, F.done - 1); saveW(300);
+    }
+    if (flowSetIdx(x) >= 0) { F.idx = h.idx; break; }
+    x = null;
+  }
+  if (!x) { toast('Nothing to go back to'); flowRender(); return; }
+  clearInterval(F.t); delete F.endAt; F._kept = false;
+  primeAudio(); flowBegin('next');
+  toast(`Back to ${exById(x.exId).name}${flowSideLabel(x, F.j) ? ' · ' + flowSideLabel(x, F.j) : ''}`);
+};
+function flowBackBtn(label = 'Back') {
+  return flowCanBack() ? `<button class="btn ghost sm fback" onclick="A.flowBack()">${I.back} ${label}</button>` : '';
 }
 function flowFinishAll() {
   const F = UI.flow; clearInterval(F.t); F.phase = 'done'; F.endAt = Date.now();
@@ -198,13 +231,32 @@ document.addEventListener('visibilitychange', () => {
   else if (F.phase === 'run') flowTick();
 });
 
+/* ---- alerts: Settings → Mobility can give flows their own sound, vibration and 3-2-1 ticks ---- */
+// settings.mobility.sound: 'same' (the rest sound) | a REST_SOUNDS key | 'off'; .vibe: 'same' | a VIBES key | 'off';
+// .ticks: 'same' | 'on' | 'off'. A sound or pattern picked here plays even if the general Sound / Vibrate switch is off.
+function mobAlert() {
+  const s = S.settings, m = s.mobility || {}, snd = m.sound || 'same', vb = m.vibe || 'same', tk = m.ticks || 'same';
+  return {
+    sound: snd === 'same' ? !!s.sound : snd !== 'off', soundId: snd === 'same' || snd === 'off' ? s.restSound || 'chime' : snd,
+    countdown: tk === 'same' ? !!s.countdownTicks : tk === 'on',
+    vibrate: vb === 'same' ? !!s.vibrate && s.vibePattern !== 'off' : vb !== 'off', vibePattern: vb === 'same' || vb === 'off' ? s.vibePattern || 'triple' : vb,
+  };
+}
+function vibeNow(p) { try { if (navigator.vibrate) navigator.vibrate(VIBES[p] || VIBES.triple); } catch (e) { } }
+// End of a drill or side with IronLog on screen: a short buzz as before, unless a mobility sound/vibration is picked.
+function mobDrillEndCue() {
+  const m = S.settings.mobility || {}, a = mobAlert();
+  if ((m.vibe || 'same') === 'same') vibe('short'); else if (a.vibrate) vibeNow(a.vibePattern);
+  if ((m.sound || 'same') !== 'same' && a.sound) playSnd('rest_' + a.soundId, 1, true);
+}
+
 /* ---- lock-screen banner (APK): the phone's alarm rings when the current drill ends ---- */
 function flowNative(payload) {
   if (!flowOn()) return false;
   const F = UI.flow, it = F.queue[F.idx], x = flowX(it), name = exById(it.exId).name, side = flowSideLabel(x, F.j);
   payload.title = `${F.title} · drill ${F.idx + 1} of ${F.queue.length}`; payload.text = name + (side ? ' · ' + side : '');
   if (F.phase !== 'run' || F.seg.paused) { payload.restEndMs = 0; payload.restTotalMs = 0; payload.title = (F.phase === 'wait' ? 'Up next · ' : 'Paused · ') + name; }
-  else { payload.restEndMs = F.seg.end; payload.restTotalMs = F.seg.total * 1000; payload.restTitle = name + (side ? ' · ' + side : ''); payload.restOverTitle = `Time! ${name} done`; payload.restOverText = 'Open IronLog for the next drill'; }
+  else { Object.assign(payload, mobAlert()); payload.restEndMs = F.seg.end; payload.restTotalMs = F.seg.total * 1000; payload.restTitle = name + (side ? ' · ' + side : ''); payload.restOverTitle = `Time! ${name} done`; payload.restOverText = 'Open IronLog for the next drill'; }
   payload.canComplete = false; payload.completeRestSec = 0;
   return true;
 }
@@ -240,9 +292,9 @@ function vFlow() {
     <div class="fname">${esc(ex.name)}</div>
     <div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap">${side ? `<span class="pill acc">${side}</span>` : ''}${reps ? `<span class="pill">${reps} reps</span>` : ''}<span class="pill">${esc(tgt)}</span></div>
     ${cue ? `<p class="fcue">${esc(cue)}</p>` : ''}
-    ${waiting ? `<div class="fwait"><div class="small muted">${F.auto ? 'Paused while your phone was locked' : F.leadKind === 'switch' ? 'Next: the other side' : 'Ready when you are'}</div><button class="btn primary block" style="min-height:56px;font-size:17px" onclick="A.flowNext()">${I.play} ${F.leadKind === 'switch' ? 'Start the other side' : 'Start'}</button></div>`
+    ${waiting ? `<div class="fwait"><div class="small muted">${F.auto ? 'Paused while your phone was locked' : F.leadKind === 'switch' ? 'Next: the other side' : 'Ready when you are'}</div><button class="btn primary block" style="min-height:56px;font-size:17px" onclick="A.flowNext()">${I.play} ${F.leadKind === 'switch' ? 'Start the other side' : 'Start'}</button>${flowBackBtn()}</div>`
       : `<div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="fl_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="fl_ph">Get ready</div><div class="ft" id="fl_t">${FLOW_LEAD}</div></div></div>
-      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button><button class="btn" onclick="A.flowAdj(15)">+15</button><button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>`}
+      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button><button class="btn" onclick="A.flowAdj(15)">+15</button><button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>${flowBackBtn()}`}
     ${nx ? `<div class="fnext small"><span class="muted">Next up</span> <b>${esc(exById(nx.exId).name)}</b></div>` : `<div class="fnext small muted">Last drill</div>`}
   </div>`;
 }
@@ -255,6 +307,7 @@ function flowDoneHTML(F, w) {
     <div class="grid2"><div class="tile"><div class="v">${drills}</div><div class="l">Drills</div></div><div class="tile"><div class="v">${mins}<small>min</small></div><div class="l">Time</div></div></div>
     ${F.context === 'standalone' ? `<div class="small muted">+${S.settings.xp.mobility ?? 15} XP plus minutes when you save. Mobility doesn't count toward your weekly lifting target.</div>` : ''}
     <button class="btn primary block" style="min-height:52px" onclick="A.flowFinish()">${label}</button>
+    ${flowBackBtn('Go back to the last drill')}
     ${F.context === 'pre' ? '' : `<button class="btn ghost block" onclick="A.flowMin()">Back to the session</button>`}
   </div>`;
 }

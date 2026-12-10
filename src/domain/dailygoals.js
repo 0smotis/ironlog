@@ -67,10 +67,14 @@ function saveDailyGoal(fields, id = null, now = Date.now()) {
   if (kind === 'count') { g.target = Math.max(1, +fields.target || 1); g.unit = String(fields.unit || '').trim(); g.step = Math.max(0.01, +fields.step || 1); }
   else { delete g.target; delete g.unit; delete g.step; }
   if (kind === 'mobility') {
-    const mode = MOB_MODES[fields.mode] ? fields.mode : (g.mobility && g.mobility.mode) || 'express';
-    const minMin = fields.minMin != null && fields.minMin !== '' ? Math.max(0, Math.round(+fields.minMin || 0)) : MOB_GOAL_MIN[mode];
+    // flowId: a saved flow (yours or ready-made) that Start runs in place of building the mode's flow.
+    // fields.flowId undefined keeps the goal's current flow; '' or null goes back to a built flow.
+    const prev = g.mobility || {}, fid = fields.flowId === undefined ? prev.flowId : fields.flowId, flow = fid ? mobFlowById(fid) : null;
+    const mode = flow ? (MOB_MODES[flow.mode] ? flow.mode : 'standard') : MOB_MODES[fields.mode] ? fields.mode : prev.mode || 'express';
+    const minMin = fields.minMin != null && fields.minMin !== '' ? Math.max(0, Math.round(+fields.minMin || 0)) : flow ? Math.max(1, Math.round(flow.estSec / 60)) : MOB_GOAL_MIN[mode];
     g.mobility = { mode, minMin };
-    const tg = (fields.targets || (g.mobility && g.mobility.targets) || []).filter(t => MOB_TARGETS.includes(t)); if (tg.length) g.mobility.targets = tg;
+    if (flow) g.mobility.flowId = flow.id;
+    const tg = (fields.targets || prev.targets || []).filter(t => MOB_TARGETS.includes(t)); if (tg.length) g.mobility.targets = tg;
   } else delete g.mobility;
   const days = Array.isArray(fields.days) ? [...new Set(fields.days.map(Number).filter(d => d >= 0 && d <= 6))].sort() : [];
   g.days = days.length && days.length < 7 ? days : null;
@@ -79,6 +83,10 @@ function saveDailyGoal(fields, id = null, now = Date.now()) {
   S.dailyGoals[g.id] = g;
   return g.id;
 }
+// A mobility goal's saved flow (null when it builds one from its mode, or the flow was deleted).
+function goalMobFlow(g) { const id = g && g.mobility && g.mobility.flowId; return id ? mobFlowById(id) : null; }
+// What Start runs: the saved flow's name, else the mode's label.
+function goalMobLabel(g) { const f = goalMobFlow(g), m = (g && g.mobility || {}).mode; return f ? f.name : MOB_MODES[m] ? MOB_MODES[m].label : 'Express'; }
 // Removing a goal archives it, so past days' logs still make sense.
 function archiveDailyGoal(id, now = Date.now()) { const g = S.dailyGoals[id]; if (!g) return null; g.archived = true; g.updatedAt = now; return id; }
 // Moves a goal up or down the list. Returns the ids whose order changed.
@@ -97,7 +105,7 @@ function goalReminders(k = dateKey(Date.now())) {
   return dailyGoalList().filter(g => g.remindAt).map(g => {
     const st = goalStatus(g, k), skip = st.done || !goalOnDay(g, k);
     const what = g.kind === 'count' ? `${st.value} / ${st.target}${g.unit ? ' ' + g.unit : ''} so far` : g.kind === 'bodyweight' ? 'Step on the scale and log it'
-      : g.kind === 'mobility' ? `${MOB_MODES[(g.mobility || {}).mode] ? MOB_MODES[g.mobility.mode].label : 'Express'} flow · ${st.target ? st.target + ' min' : 'a few minutes'}` : 'Tap to tick it off';
+      : g.kind === 'mobility' ? `${goalMobLabel(g)}${goalMobFlow(g) ? '' : ' flow'} · ${st.target ? st.target + ' min' : 'a few minutes'}` : 'Tap to tick it off';
     return { id: 'goal_' + g.id, time: g.remindAt, lastDone: skip ? k : '', title: g.title, text: what };
   });
 }

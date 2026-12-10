@@ -64,7 +64,7 @@ export default t => {
     assert.deepEqual(S.settings.myVideos, { 'b_pull-up': 'https://example.com/pullup' });
     assert.deepEqual(S.settings.autoreg, { on: true, apply: 'auto', checkin: 'smart' });
     assert.deepEqual(S.settings.increments, { upper: 5, lower: 5, dumbbell: 5, machine: 5 });
-    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', guided: true });
+    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', guided: true, sound: 'same', vibe: 'same', ticks: 'same' });
     assert.equal(S.settings.effortMode, 'rpe');
     assert.equal(S.settings.home.pinned, 'bw'); assert.equal(S.settings.home.range, '12w');
     const sl = S.settings.home.slides;

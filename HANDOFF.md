@@ -283,6 +283,10 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 - **Interval blocks:** in the routine editor, "New block" wraps exercises into a circuit, intervals, Tabata (8 × 20/10), EMOM or AMRAP. The workout shows the block with a Start button; the runner times every round (lead-in, work/rest ring, Pause / +15 / Done / Skip, next up, lock-screen alarm) and logs one set per exercise per round. EMOM never waits: a minute you don't tap is logged as missed and you can type the reps you got afterwards. AMRAP adds a round of sets each time you tap Round done. The summary lets you correct reps per round.
 - **Changes files** can now set `role`, `rx`, `kind`, `capMin` and `blocks` (see PATCH_GUIDE); old files work as before.
 
+### Multi-select
+
+- Press and hold a routine, workout, exercise, set, goal, measurement or saved flow to start selecting; tap more of the same kind; act on all of them from the bar at the bottom: delete, move routines to a folder, duplicate, superset or ungroup exercises, wrap them in an interval block, change set types, start a workout or a routine from library exercises. X or Escape ends it; right-click starts it on a computer. (`ui/select.js`, `domain/bulk.js`.)
+
 ### History and progress
 
 - **History:** list view and a calendar view with monthly totals.

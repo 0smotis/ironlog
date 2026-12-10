@@ -60,6 +60,7 @@
         "domain/mobility.js",
         "domain/dailygoals.js",
         "domain/blocks.js",
+        "domain/bulk.js",
         "domain/timefit.js",
         "platform/theme.js",
         "assets/sounds.js",
@@ -97,6 +98,7 @@
         "ui/charts.js",
         "ui/confetti.js",
         "ui/keepawake.js",
+        "ui/select.js",
         "boot.js"
       ]
     }

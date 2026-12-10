@@ -735,6 +735,13 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
 - `ui/sequence.js` `mobAlert()` turns them into the native fields `sound, soundId, countdown, vibrate, vibePattern`; `flowNative` puts them on the banner payload while a drill runs, so the phone's alarm at the end of each drill or side uses them with the screen locked. Page-only (G3): the APK already reads these per update. A sound or pattern picked here plays even if the general Sound / Vibrate switch is off; "Ring through silent mode" still comes from Sounds & alerts.
 - On screen: `mobDrillEndCue()` keeps the old short buzz for "Same as rest" and plays the picked sound/pattern otherwise; a segment's `ticks` (true/false/null) overrides the general tick setting for flows only (the hold timer is unchanged). `tests/migrate.test.mjs` expects the new defaults; Playwright with a mocked bridge checks the payload for each setting.
 
+### Added 2026-12-10 — Touch-and-hold multi-select (Noah's request)
+
+- `ui/select.js` (manifest: just before `boot.js`) and `domain/bulk.js` (after `domain/blocks.js`). Hold a row 450 ms (moving more than 10 px cancels; right-click on a computer) to start selecting; taps on rows of the same kind toggle them; a top bar shows the count, Select all and X (Escape); the actions bar covers the tab bar. Selection is in memory only and ends when the view changes.
+- Rows are found after every render (MutationObserver on `#screen`) by the handler they already carry and tagged `data-sel="kind:id"`, so the screens' own code is unchanged; the only edit is `data-goal` on Progress goal cards. Kinds and actions: routines (Folder incl. new folder, Duplicate, Delete; examples are copied as your own when moved, hidden on Delete) · daily goals (Remove) · history workouts (Delete) · Exercises tab (Start workout / Add to workout, New routine, Delete custom) · workout exercises, held on the name row (Superset, Ungroup, Remove) · workout sets, held on the set number or Previous (Set type, Delete) · routine editor exercises (Superset, Ungroup, Block → block sheet with them ticked, Remove) and sets · Progress goals and measurements (Delete) · saved mobility flows (Delete).
+- `bulkSuperset` moves the chosen exercises next to each other at the first one's position, leaves interval-block members out, takes a free `ss` 1–3 and clears groups of one. No schema change: every action is the same write the single-item menus make.
+- Tests: `tests/bulk.test.mjs` (4; 110 total). Playwright smoke at 400×860 touch: 31 checks, incl. plain taps still open rows, holds inside inputs and scroll drags don't select.
+
 ### Phase 4 — Goal audit and hybrid generator (two threads)
 
 **4A · Prescription editing, time-fit, intervals** (depends on 1B, 3)

@@ -1,6 +1,6 @@
 {
-  "version": 202612102004,
-  "size": 9029710,
-  "sha256": "ece5541f8658a272d4d1b33ce1d530dcee15a9df19b840e22a526a36ef1b5a97",
-  "notes": "Touch-and-hold multi-select: hold a routine, workout, exercise, set, goal or flow, tap more, then delete, folder, duplicate, superset/ungroup, interval block, set type, or start a workout/routine from them."
+  "version": 202612102005,
+  "size": 9033525,
+  "sha256": "b6879f734ace2d6bc6e82bf52f5349d4e63a8a7d1a72e4ab8e3d2f663c90518d",
+  "notes": "Daily Base daily routine (neck, posture, hips, core, balance, wrists) added once to your routines"
 }

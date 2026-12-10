@@ -77,3 +77,25 @@ function hybridATGTemplates() {
   ];
 }
 
+
+/* ---- Daily Base: one short daily routine for neck, posture, hips, core, low back, balance and wrists ----
+   Not an example: seedRoutines() (core/migrate.js) adds it once as the user's own daily routine, with a fixed id
+   and fixed slot ids so every device writes the same document. */
+const DAILY_BASE_ID = 'seed_daily-base';
+function dailyBaseRoutine(now = Date.now()) {
+  const ex = (name, role, restSec, reps, notes, rx, weight = null) => ({ exId: 'b_' + name, notes, restSec, ss: 0, role, ...(rx ? { rx } : {}), sets: reps.map(r => ({ type: 'N', weight, reps: r })) });
+  const exs = [
+    ex('chin-tucks', 'mobility', 15, [12], 'Neck + head position. Glide the chin straight back, hold 2 s each rep.'),
+    ex('neck-cars', 'mobility', 10, [40], 'Neck range. Slow and controlled: chin to chest, ear to each shoulder, eyes up, then look left and right. Go to the edge of comfort, never into pain.'),
+    ex('wall-slides', 'mobility', 15, [10], 'Posture. Keep the low back, elbows and wrists on the wall. Slow, 3 s up and 3 s down.'),
+    ex('90-90-hip-switch', 'mobility', 15, [60], 'Hip stiffness. Sit tall, switch side to side under control. Use your hands only if needed.'),
+    ex('side-plank', 'accessory', 15, [20, 20, 20, 20], 'Core + hips + low back. Sets 1 & 3 left side, sets 2 & 4 right side. Hips high, body in one line.', { scheme: 'timed', repMin: 20, repMax: 40, priority: 1 }),
+    ex('bird-dog', 'accessory', 20, [6, 6], 'Core + low back, easy on a sore back. Reps are per side, hold each one 5 s. Don\'t let the hips rotate.', { scheme: 'double', repMin: 6, repMax: 10, priority: 1 }),
+    ex('single-leg-romanian-deadlift-bodyweight', 'accessory', 20, [6, 6], 'Balance + hips. Reps are per leg. Reach long, square hips, slow lowering. Touch a wall if you wobble.', { scheme: 'double', repMin: 6, repMax: 10, priority: 1 }, 0),
+    ex('quadruped-wrist-rocks', 'mobility', 10, [30, 30], 'Wrists. Set 1 fingers forward, set 2 fingers turned back. Stay in a pain-free range. At the gym you can swap this for 2 x 30 s of Farmer\'s Walk.'),
+    ex('upper-trap-stretch', 'mobility', 5, [30, 30], 'Side-bend tightness. Set 1 left, set 2 right. Ear toward the shoulder, other arm reaching down. Light hand pressure only.'),
+    ex('levator-scapulae-stretch', 'mobility', 5, [30, 30], 'Looking down / turning tightness. Set 1 left, set 2 right. Nose toward the armpit, then gently draw the head down with that hand. Keep the other shoulder down.'),
+  ];
+  exs.forEach((x, i) => { x.slotId = 'sdb' + (i + 1); });
+  return { id: DAILY_BASE_ID, name: 'Daily Base', folder: 'Daily', daily: true, remindAt: '', exercises: exs, createdAt: now, updatedAt: now };
+}

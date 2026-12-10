@@ -96,12 +96,43 @@ export default t => {
   });
 
   t.test('import: a v2 backup round-trips the v2 collections', ctx => {
-    loadBackup(ctx, sample); ctx.run('migrate(S)');
+    loadBackup(ctx, sample); ctx.run('migrate(S); seedRoutines(S)');
     ctx.run(`S.dailyGoals.g = { id: 'g', title: 'Protein', kind: 'count', target: 160 }; S.audit = { rev: 1, answers: { goal: 'hybrid' } };`);
     const exported = ctx.get(`({ app: 'IronLog', version: 2, exported: 'x', data: S })`);
     const b = t.fresh();
     b.load('BK', exported); b.run(`mergeState({ ...emptyExt(), ...BK.data }); runMigrate('import')`);
     assert.deepEqual(b.get('S'), ctx.get('S'));
+  });
+
+  t.test('seed: Daily Base is added once as a daily routine; never twice, never over a same-name routine, never back after deleting', (ctx, tt) => {
+    loadBackup(ctx, sample);
+    ctx.run(`runMigrate('local')`);
+    const t = ctx.get('S.templates[DAILY_BASE_ID]');
+    assert.ok(t && t.daily && !t.example && t.folder === 'Daily' && t.name === 'Daily Base');
+    assert.equal(t.exercises.length, 10);
+    assert.ok(ctx.get('S.templates[DAILY_BASE_ID].exercises.every(x => LIB[x.exId] && x.slotId)'), 'every exercise is a built-in');
+    assert.deepEqual(ctx.get('S.profile.seeded'), ['daily-base-1']);
+    assert.ok(ctx.get('dailyBaseRoutine().exercises.map(x => x.slotId).join()') === t.exercises.map(x => x.slotId).join(), 'fixed slot ids');
+    // a second run (or another device) adds nothing
+    assert.deepEqual(ctx.get('seedRoutines(S)'), []);
+    // deleted by the user: not added back
+    ctx.run('delete S.templates[DAILY_BASE_ID]'); ctx.run(`runMigrate('cloud')`);
+    assert.equal(ctx.get('S.templates[DAILY_BASE_ID]'), undefined);
+    // a routine already named Daily Base (from a changes file) is left alone and no copy is made
+    const b = tt.fresh(); loadBackup(b, sample);
+    b.run(`S.templates.mine = { id: 'mine', name: 'daily base ', folder: '', exercises: [] }; runMigrate('local')`);
+    assert.equal(b.get('Object.values(S.templates).filter(t => t.name.trim().toLowerCase() === "daily base").length'), 1);
+    assert.deepEqual(b.get('S.profile.seeded'), ['daily-base-1']);
+  });
+
+  t.test('seed: Daily Base fits a short session and leaves training stats alone', ctx => {
+    loadBackup(ctx, sample);
+    const before = ctx.get(TOTALS);
+    ctx.run(`runMigrate('local')`);
+    assert.deepEqual(ctx.get(TOTALS), before);
+    const min = ctx.get('routineEstSec(S.templates[DAILY_BASE_ID], 1)') / 60;
+    assert.ok(min > 8 && min < 25, 'estimate ' + min);
+    assert.ok(ctx.get('!!LIB["b_levator-scapulae-stretch"]'));
   });
 
   t.test('compare: old page engine and new engine agree on totals (--baseline)', (ctx, tt) => {

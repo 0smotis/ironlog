@@ -41,6 +41,25 @@ function migrate(state = S) {
   return { from, to: SCHEMA_VERSION, changed };
 }
 
+// One-time additions of ready-made routines as the user's own (profile.seeded lists the ones already offered, so a
+// routine the user deletes or renames is never added back). Skipped when a routine with the same name exists.
+const SEEDS = [['daily-base-1', () => dailyBaseRoutine()]];
+function seedRoutines(state = S) {
+  const changed = [];
+  if (!state.profile || typeof state.profile !== 'object') return changed;
+  const done = Array.isArray(state.profile.seeded) ? state.profile.seeded : [];
+  SEEDS.forEach(([key, make]) => {
+    if (done.includes(key)) return;
+    const t = make(), name = t.name.toLowerCase();
+    state.templates = state.templates || {};
+    if (!state.templates[t.id] && !Object.values(state.templates).some(x => x && (x.name || '').trim().toLowerCase() === name)) {
+      state.templates[t.id] = t; changed.push(['templates', t.id]);
+    }
+    done.push(key); state.profile.seeded = done; if (!changed.some(c => c[0] === 'profile')) changed.push(['profile', 'main']);
+  });
+  return changed;
+}
+
 // Keep a raw copy of the v1 data once per device, before the first migration touches it.
 function preV2Copy() {
   try {
@@ -56,6 +75,7 @@ function runMigrate(source) {
   if (source === 'local' && before < SCHEMA_VERSION && preV2Copy() === 'full' && typeof toast === 'function')
     setTimeout(() => toast('Storage is almost full: export a backup in Settings → Data', 7000), 1500);
   const r = migrate(S);
+  seedRoutines(S).forEach(c => { if (!r.changed.some(x => x[0] === c[0] && x[1] === c[1])) r.changed.push(c); });
   r.changed.forEach(([c, id]) => save(c, id, { keepStamp: true }));
   return r;
 }

@@ -41,22 +41,50 @@ function migrate(state = S) {
   return { from, to: SCHEMA_VERSION, changed };
 }
 
-// One-time additions of ready-made routines as the user's own (profile.seeded lists the ones already offered, so a
-// routine the user deletes or renames is never added back). Skipped when a routine with the same name exists.
-const SEEDS = [['daily-base-1', () => dailyBaseRoutine()]];
+// One-time additions as the user's own (profile.seeded lists the ones already done, so something the user deletes or
+// renames is never added back). Each seed returns the [collection, id] documents it changed.
+//   daily-base-1       (Dec 10) added Daily Base as a daily routine. No longer adds anything: daily-base-flow-1 does
+//                      the job on the Mobility tab. Kept as a key so an older page never adds the routine again.
+//   daily-base-flow-1  (Dec 11) moves Daily Base to the Mobility tab: a saved flow (from the user's routine if it is
+//                      still there, edits included, else the definition) and a mobility daily goal that starts it,
+//                      with the routine's reminder time; then removes the seeded routine. Workout history is untouched.
+//                      Skipped parts: a flow or goal already named Daily Base, or a routine the user renamed;
+//                      no goal when the user had deleted the routine.
+const SEEDS = [['daily-base-1', () => []], ['daily-base-flow-1', (state, was) => seedDailyBaseFlow(state, !was.includes('daily-base-1'))]];
 function seedRoutines(state = S) {
   const changed = [];
   if (!state.profile || typeof state.profile !== 'object') return changed;
-  const done = Array.isArray(state.profile.seeded) ? state.profile.seeded : [];
-  SEEDS.forEach(([key, make]) => {
+  const done = Array.isArray(state.profile.seeded) ? state.profile.seeded : [], was = done.slice();
+  SEEDS.forEach(([key, run]) => {
     if (done.includes(key)) return;
-    const t = make(), name = t.name.toLowerCase();
-    state.templates = state.templates || {};
-    if (!state.templates[t.id] && !Object.values(state.templates).some(x => x && (x.name || '').trim().toLowerCase() === name)) {
-      state.templates[t.id] = t; changed.push(['templates', t.id]);
-    }
+    run(state, was).forEach(c => { if (!changed.some(x => x[0] === c[0] && x[1] === c[1])) changed.push(c); });
     done.push(key); state.profile.seeded = done; if (!changed.some(c => c[0] === 'profile')) changed.push(['profile', 'main']);
   });
+  return changed;
+}
+// fresh: Daily Base was never offered as a routine (a new install). The daily goal is added for a new install or in
+// place of the user's routine, not when they had deleted that routine.
+function seedDailyBaseFlow(state, fresh) {
+  const changed = [], named = (o, n) => Object.values(o || {}).some(x => x && !x.archived && (x.name || x.title || '').trim().toLowerCase() === n);
+  state.templates = state.templates || {}; state.mobilityRoutines = state.mobilityRoutines || {}; state.dailyGoals = state.dailyGoals || {};
+  const t = state.templates[DAILY_BASE_ID], mine = t && (t.name || '').trim().toLowerCase() === 'daily base' ? t : null;
+  let flowId = state.mobilityRoutines[DAILY_BASE_FLOW_ID] ? DAILY_BASE_FLOW_ID : null;
+  if (!flowId && !named(state.mobilityRoutines, 'daily base')) {
+    const steps = routineToFlowSteps(mine || dailyBaseRoutine()), est = flowEstSec(steps), now = Date.now();
+    // same shape saveMobFlow stores
+    state.mobilityRoutines[DAILY_BASE_FLOW_ID] = { id: DAILY_BASE_FLOW_ID, createdAt: now, name: 'Daily Base', mode: mobModeFor(est), context: 'standalone',
+      targets: ['neck', 'tspine', 'shoulders', 'hips', 'glutes', 'lumbar', 'hamstrings', 'wrists'], steps, estSec: est, updatedAt: now };
+    flowId = DAILY_BASE_FLOW_ID; changed.push(['mobilityRoutines', flowId]);
+  }
+  if (flowId && (mine || fresh) && !state.dailyGoals[DAILY_BASE_GOAL_ID] && !named(state.dailyGoals, 'daily base')) {
+    const est = (state.mobilityRoutines[flowId] || {}).estSec || 600, now = Date.now();
+    const order = Object.values(state.dailyGoals).reduce((m, x) => Math.max(m, ((x && x.order) ?? 0) + 1), 0);
+    state.dailyGoals[DAILY_BASE_GOAL_ID] = { id: DAILY_BASE_GOAL_ID, title: 'Daily Base', kind: 'mobility', createdAt: now, updatedAt: now, order, days: null,
+      mobility: { mode: (state.mobilityRoutines[flowId] || {}).mode || 'standard', minMin: Math.max(5, Math.floor(est * 0.75 / 60)), flowId } };
+    const at = mine && (mine.remindAt || mine.dailyTime); if (/^\d{2}:\d{2}$/.test(at || '')) state.dailyGoals[DAILY_BASE_GOAL_ID].remindAt = at;
+    changed.push(['dailyGoals', DAILY_BASE_GOAL_ID]);
+  }
+  if (mine && flowId) { delete state.templates[DAILY_BASE_ID]; changed.push(['templates', DAILY_BASE_ID]); }
   return changed;
 }
 

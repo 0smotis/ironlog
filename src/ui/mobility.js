@@ -17,7 +17,7 @@ function mobRunInWorkout(flow, context) {
 // As its own session. With a workout already running, offer to add it there instead.
 function mobRunStandalone(flow) {
   if (!flow || !flow.steps.length) { toast('This flow has no drills'); return; }
-  const begin = () => { S.active = newWorkoutFromTemplate(flowAsRoutine(flow)); S.active.kind = 'mobility'; save('active', 'main'); flowStart({ title: flow.name, context: 'standalone', mode: flow.mode }); };
+  const begin = () => { S.active = newWorkoutFromTemplate(flowAsRoutine(flow)); flowTagSteps(S.active.exercises, flow.steps); S.active.kind = 'mobility'; save('active', 'main'); flowStart({ title: flow.name, context: 'standalone', mode: flow.mode }); };
   if (!S.active) { begin(); return; }
   const lifting = workoutKind(S.active) !== 'mobility', started = S.active.exercises.some(x => !isMobRole(x) && x.sets.some(s => s.done));
   const o = modal(`<h2>Workout in progress</h2><p class="t2" style="margin:0">${esc(S.active.name)} is still running.</p>
@@ -140,7 +140,8 @@ function vMobility() {
   const todayMin = mobilityMinutesOn(dateKey(Date.now()));
   const mine = mobSavedFlows(), presets = mobPresets();
   const card = r => `<button class="card stack" style="text-align:left;gap:4px" onclick="A.mobFlowMenu('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · ${r.steps.length} drills${r.targets && r.targets.length ? ' · ' + esc(mobTargetsText(r.targets)) : ''}</div></button>`;
-  return `${topbar('Mobility', { back: true, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
+  return `${topbar('Mobility', { back: UI.stack.length > 0, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
+  ${mobTodayCard()}
   <div class="seg mobmodes">${MOB_MODE_ORDER.map(k => `<button class="${m.mode === k ? 'on' : ''}" onclick="A.mobMode('${k}')"><b>${MOB_MODES[k].label}</b><small>${MOB_MODES[k].span}</small></button>`).join('')}</div>
   <div class="card stack" style="gap:10px">
     <div class="row between"><span class="small"><b>For</b></span><select class="f" style="width:auto;min-height:34px;max-width:65%" onchange="A.mobFor(this.value)">
@@ -158,7 +159,13 @@ function vMobility() {
   ${mine.length ? `<div class="grid2">${mine.map(card).join('')}</div>` : '<div class="empty">Save a flow you like, or build your own.</div>'}
   <div class="sechead"><h2>Ready-made</h2></div><div class="grid2">${presets.map(card).join('')}</div>`;
 }
-A.mobMode = k => { mobUI().mode = k; render(); };
+// Today's mobility daily goals (Daily Base and any others), the same rows as on Home: Start runs the goal's flow.
+function mobTodayCard() {
+  const k = dateKey(Date.now()), goals = goalsForDay(k).filter(g => g.kind === 'mobility'); if (!goals.length) return '';
+  const left = goals.filter(g => !goalStatus(g, k).done).length;
+  return `<div class="card stack dgcard" style="gap:12px"><div class="row between"><b>Daily</b><span class="small muted">${left ? `${left} to go` : 'All done for today'}</span></div>${goals.map(g => goalRowHTML(g, goalStatus(g, k))).join('')}</div>`;
+}
+A.mobMode = k => { if (!MOB_MODES[k]) return; mobUI().mode = k; if ((S.settings.mobility || {}).screen !== k) { S.settings.mobility = { ...S.settings.mobility, screen: k }; save('settings', 'main'); } render(); };
 A.mobFor = v => { const m = mobUI(); m.forId = v; m.targets = null; render(); };
 A.mobAuto = () => { mobUI().targets = null; render(); };
 A.mobShuffle = () => { mobUI().seed++; render(); };
@@ -250,6 +257,7 @@ function mobSettingsCard() {
   const seg = (ctx, opts) => `<div class="seg" style="width:auto;flex-wrap:wrap">${opts.map(([v, l]) => `<button class="${s[ctx] === v ? 'on' : ''}" onclick="A.mobSet('${ctx}','${v}')">${l}</button>`).join('')}</div>`;
   const opts = [['ask', 'Ask'], ['express', 'Express'], ['standard', 'Standard'], ['deep', 'Deep'], ['off', 'Off']];
   return `<div class="card stack" style="gap:12px"><div class="eyebrow">Mobility</div>
+    <div class="stack" style="gap:6px"><span>Mobility tab opens on<div class="small muted">Also changes when you pick a mode on the Mobility tab</div></span><div class="seg" style="width:auto;flex-wrap:wrap">${MOB_MODE_ORDER.map(k => `<button class="${mobDefaultMode('standalone') === k ? 'on' : ''}" onclick="A.mobScreenMode('${k}')">${MOB_MODES[k].label}</button>`).join('')}</div></div>
     <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
     <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
     <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
@@ -260,6 +268,7 @@ function mobSettingsCard() {
     ${num('XP per mobility session', 'xp.mobility', 'Plus the per-minute XP; mobility never counts toward the weekly target')}</div>`;
   function num(label, path, hint) { return `<div class="row between"><span>${label}<div class="small muted">${hint}</div></span><input class="f" type="number" inputmode="numeric" style="width:90px;min-height:36px;text-align:right" value="${S.settings.xp.mobility ?? 15}" onchange="A.setPath('${path}',+this.value)"></div>`; }
 }
+A.mobScreenMode = k => { if (!MOB_MODES[k]) return; if (UI.mob) UI.mob.mode = k; A.mobSet('screen', k); };
 A.mobSet = (k, v) => { S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main'); render(); };
 // Sound / vibration / ticks for flows: save, let you hear or feel it, and refresh a running banner.
 A.mobAlertSet = (k, v) => {

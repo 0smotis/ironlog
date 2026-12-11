@@ -1,6 +1,6 @@
 {
-  "version": 202612102007,
-  "size": 10401119,
-  "sha256": "77671bb02837c87f6e1df90ec8b6d6c25a3b40ccce8a3b4757cbe39131a88af0",
-  "notes": "Exercise pictures: at least two for every exercise (illustration poses, photos or drawings), a full-size viewer, and Add my picture on any exercise"
+  "version": 202612111658,
+  "size": 10407978,
+  "sha256": "6ac37863188904df3d9fcd2ec23874b86e03bf6e819f8e6506d05b5552f20c3b",
+  "notes": "Mobility gets its own tab; Daily Base moves there as a flow with a daily goal; the Mobility tab remembers your mode"
 }

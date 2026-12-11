@@ -79,9 +79,11 @@ function hybridATGTemplates() {
 
 
 /* ---- Daily Base: one short daily routine for neck, posture, hips, core, low back, balance and wrists ----
-   Not an example: seedRoutines() (core/migrate.js) adds it once as the user's own daily routine, with a fixed id
-   and fixed slot ids so every device writes the same document. */
-const DAILY_BASE_ID = 'seed_daily-base';
+   Not an example. It first shipped (Dec 10) as the user's own daily routine; since Dec 11 it lives on the Mobility
+   tab: seedRoutines() (core/migrate.js) turns it into a saved mobility flow plus a mobility daily goal that runs it,
+   taking the user's routine (with any edits) when there is one, else this definition. Fixed ids, so every device
+   writes the same documents. */
+const DAILY_BASE_ID = 'seed_daily-base', DAILY_BASE_FLOW_ID = 'seed_daily-base-flow', DAILY_BASE_GOAL_ID = 'seed_daily-base-goal';
 function dailyBaseRoutine(now = Date.now()) {
   const ex = (name, role, restSec, reps, notes, rx, weight = null) => ({ exId: 'b_' + name, notes, restSec, ss: 0, role, ...(rx ? { rx } : {}), sets: reps.map(r => ({ type: 'N', weight, reps: r })) });
   const exs = [

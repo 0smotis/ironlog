@@ -90,7 +90,7 @@ a{color:var(--accent-text)}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
-.tabbar .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;color:var(--muted);font-size:11px;font-weight:500;border-radius:8px}
 .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--accent-text)}
@@ -2084,9 +2084,11 @@ function hybridATGTemplates() {
 
 
 /* ---- Daily Base: one short daily routine for neck, posture, hips, core, low back, balance and wrists ----
-   Not an example: seedRoutines() (core/migrate.js) adds it once as the user's own daily routine, with a fixed id
-   and fixed slot ids so every device writes the same document. */
-const DAILY_BASE_ID = 'seed_daily-base';
+   Not an example. It first shipped (Dec 10) as the user's own daily routine; since Dec 11 it lives on the Mobility
+   tab: seedRoutines() (core/migrate.js) turns it into a saved mobility flow plus a mobility daily goal that runs it,
+   taking the user's routine (with any edits) when there is one, else this definition. Fixed ids, so every device
+   writes the same documents. */
+const DAILY_BASE_ID = 'seed_daily-base', DAILY_BASE_FLOW_ID = 'seed_daily-base-flow', DAILY_BASE_GOAL_ID = 'seed_daily-base-goal';
 function dailyBaseRoutine(now = Date.now()) {
   const ex = (name, role, restSec, reps, notes, rx, weight = null) => ({ exId: 'b_' + name, notes, restSec, ss: 0, role, ...(rx ? { rx } : {}), sets: reps.map(r => ({ type: 'N', weight, reps: r })) });
   const exs = [
@@ -2115,7 +2117,7 @@ const DEFAULT_SETTINGS = {
   effortMode: 'rpe',
   autoreg: { on: true, apply: 'auto', checkin: 'smart' },
   increments: { upper: 5, lower: 5, dumbbell: 5, machine: 5 },
-  mobility: { pre: 'ask', post: 'off', guided: true, sound: 'same', vibe: 'same', ticks: 'same' },
+  mobility: { pre: 'ask', post: 'off', screen: 'standard', guided: true, sound: 'same', vibe: 'same', ticks: 'same' },
 };
 // Settings groups that hold objects: saved values are merged into a fresh copy of the defaults, one level deep.
 const SETTINGS_GROUPS = ['xp', 'home', 'autoreg', 'increments', 'mobility'];
@@ -2341,22 +2343,50 @@ function migrate(state = S) {
   return { from, to: SCHEMA_VERSION, changed };
 }
 
-// One-time additions of ready-made routines as the user's own (profile.seeded lists the ones already offered, so a
-// routine the user deletes or renames is never added back). Skipped when a routine with the same name exists.
-const SEEDS = [['daily-base-1', () => dailyBaseRoutine()]];
+// One-time additions as the user's own (profile.seeded lists the ones already done, so something the user deletes or
+// renames is never added back). Each seed returns the [collection, id] documents it changed.
+//   daily-base-1       (Dec 10) added Daily Base as a daily routine. No longer adds anything: daily-base-flow-1 does
+//                      the job on the Mobility tab. Kept as a key so an older page never adds the routine again.
+//   daily-base-flow-1  (Dec 11) moves Daily Base to the Mobility tab: a saved flow (from the user's routine if it is
+//                      still there, edits included, else the definition) and a mobility daily goal that starts it,
+//                      with the routine's reminder time; then removes the seeded routine. Workout history is untouched.
+//                      Skipped parts: a flow or goal already named Daily Base, or a routine the user renamed;
+//                      no goal when the user had deleted the routine.
+const SEEDS = [['daily-base-1', () => []], ['daily-base-flow-1', (state, was) => seedDailyBaseFlow(state, !was.includes('daily-base-1'))]];
 function seedRoutines(state = S) {
   const changed = [];
   if (!state.profile || typeof state.profile !== 'object') return changed;
-  const done = Array.isArray(state.profile.seeded) ? state.profile.seeded : [];
-  SEEDS.forEach(([key, make]) => {
+  const done = Array.isArray(state.profile.seeded) ? state.profile.seeded : [], was = done.slice();
+  SEEDS.forEach(([key, run]) => {
     if (done.includes(key)) return;
-    const t = make(), name = t.name.toLowerCase();
-    state.templates = state.templates || {};
-    if (!state.templates[t.id] && !Object.values(state.templates).some(x => x && (x.name || '').trim().toLowerCase() === name)) {
-      state.templates[t.id] = t; changed.push(['templates', t.id]);
-    }
+    run(state, was).forEach(c => { if (!changed.some(x => x[0] === c[0] && x[1] === c[1])) changed.push(c); });
     done.push(key); state.profile.seeded = done; if (!changed.some(c => c[0] === 'profile')) changed.push(['profile', 'main']);
   });
+  return changed;
+}
+// fresh: Daily Base was never offered as a routine (a new install). The daily goal is added for a new install or in
+// place of the user's routine, not when they had deleted that routine.
+function seedDailyBaseFlow(state, fresh) {
+  const changed = [], named = (o, n) => Object.values(o || {}).some(x => x && !x.archived && (x.name || x.title || '').trim().toLowerCase() === n);
+  state.templates = state.templates || {}; state.mobilityRoutines = state.mobilityRoutines || {}; state.dailyGoals = state.dailyGoals || {};
+  const t = state.templates[DAILY_BASE_ID], mine = t && (t.name || '').trim().toLowerCase() === 'daily base' ? t : null;
+  let flowId = state.mobilityRoutines[DAILY_BASE_FLOW_ID] ? DAILY_BASE_FLOW_ID : null;
+  if (!flowId && !named(state.mobilityRoutines, 'daily base')) {
+    const steps = routineToFlowSteps(mine || dailyBaseRoutine()), est = flowEstSec(steps), now = Date.now();
+    // same shape saveMobFlow stores
+    state.mobilityRoutines[DAILY_BASE_FLOW_ID] = { id: DAILY_BASE_FLOW_ID, createdAt: now, name: 'Daily Base', mode: mobModeFor(est), context: 'standalone',
+      targets: ['neck', 'tspine', 'shoulders', 'hips', 'glutes', 'lumbar', 'hamstrings', 'wrists'], steps, estSec: est, updatedAt: now };
+    flowId = DAILY_BASE_FLOW_ID; changed.push(['mobilityRoutines', flowId]);
+  }
+  if (flowId && (mine || fresh) && !state.dailyGoals[DAILY_BASE_GOAL_ID] && !named(state.dailyGoals, 'daily base')) {
+    const est = (state.mobilityRoutines[flowId] || {}).estSec || 600, now = Date.now();
+    const order = Object.values(state.dailyGoals).reduce((m, x) => Math.max(m, ((x && x.order) ?? 0) + 1), 0);
+    state.dailyGoals[DAILY_BASE_GOAL_ID] = { id: DAILY_BASE_GOAL_ID, title: 'Daily Base', kind: 'mobility', createdAt: now, updatedAt: now, order, days: null,
+      mobility: { mode: (state.mobilityRoutines[flowId] || {}).mode || 'standard', minMin: Math.max(5, Math.floor(est * 0.75 / 60)), flowId } };
+    const at = mine && (mine.remindAt || mine.dailyTime); if (/^\d{2}:\d{2}$/.test(at || '')) state.dailyGoals[DAILY_BASE_GOAL_ID].remindAt = at;
+    changed.push(['dailyGoals', DAILY_BASE_GOAL_ID]);
+  }
+  if (mine && flowId) { delete state.templates[DAILY_BASE_ID]; changed.push(['templates', DAILY_BASE_ID]); }
   return changed;
 }
 
@@ -3144,8 +3174,9 @@ function mobFlowName(mode, context, hasSession) {
 
 /* ---- mode choice and time budget ---- */
 // The default mode for a context from settings.mobility (pre/post: a mode, 'ask' or 'off').
+// standalone = the mode the Mobility tab opens on (settings.mobility.screen: the last mode picked there, or Settings).
 function mobDefaultMode(context) {
-  const s = S.settings.mobility || {}, v = context === 'post' ? s.post : context === 'pre' ? s.pre : null;
+  const s = S.settings.mobility || {}, v = context === 'post' ? s.post : context === 'pre' ? s.pre : s.screen;
   return MOB_MODES[v] ? v : context === 'standalone' ? 'standard' : 'express';
 }
 // Largest mode at or below `mode` that fits the budget (seconds). mode null = nothing fits.
@@ -3202,10 +3233,36 @@ function stepSets(s) { const n = s.sides === 2 ? 2 : 1, v = mobByReps(s.exId) ? 
 function flowAsRoutine(flow) {
   return { name: flow.name, exercises: flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role: 'mobility', sets: stepSets(s) })) };
 }
+// The step's own time box and sides, kept on the workout exercise (optional `step` field) so the runner follows the
+// flow as saved: seconds per side or round for drills logged as reps, and each-side vs rounds for drills without
+// mobility data (ui/sequence flowItemSec / flowPerSide).
+function flowStepTag(s) { return { sec: Math.max(5, Math.round(+s.sec || 30)), sides: s.sides === 2 ? 2 : 1 }; }
+function flowTagSteps(exercises, steps) { exercises.forEach((x, i) => { if (steps[i] && steps[i].exId === x.exId) x.step = flowStepTag(steps[i]); }); }
 // Workout exercises to insert into a lifting session: role 'prep' before, 'mobility' after. No rest between steps.
 function flowExercises(flow, role) {
-  return flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role, slotId: newSlotId(), sets: stepSets(s).map(z => ({ ...z, rpe: null, done: false, pr: [] })) }));
+  return flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role, slotId: newSlotId(), step: flowStepTag(s), sets: stepSets(s).map(z => ({ ...z, rpe: null, done: false, pr: [] })) }));
 }
+// A routine's exercises as flow steps (used to move a routine to the Mobility tab). Each set is one side or one
+// round: an exercise done per side (mobility data, a one-sided exercise, or notes that say per side / per leg /
+// left / right) with an even number of sets becomes n/2 steps of two sides; anything else one step per set.
+// Timed exercises keep their seconds; rep exercises keep their reps, in a time box of the drill's time or 4 s a rep.
+function routineToFlowSteps(t) {
+  const out = [];
+  ((t && t.exercises) || []).forEach(x => {
+    const ex = exById(x.exId), d = mobDrill(x.exId), sets = (x.sets || []).filter(s => s.type !== 'W'); if (!ex || !sets.length) return;
+    const perSide = sets.length % 2 === 0 && !!((d && d.mob.perSide) || (exMeta(x.exId) || {}).unilateral || /\b(per|each) (side|leg|arm)\b|\bleft\b|\bright\b/i.test(x.notes || ''));
+    const sides = perSide ? 2 : 1;
+    for (let i = 0; i < sets.length; i += sides) {
+      const v = Math.max(1, Math.round(+sets[i].reps || 0)) || (d ? d.mob.sec : 30), st = { exId: x.exId, sides };
+      if (ex.type === 'dur') st.sec = Math.max(5, v);
+      else { st.reps = v; st.sec = Math.max(d ? d.mob.sec : 40, Math.ceil(v * 4 / 5) * 5); }
+      if (x.notes) st.note = x.notes;
+      out.push(st);
+    }
+  });
+  return out;
+}
+function mobModeFor(estSec) { return estSec >= 1200 ? 'deep' : estSec >= 600 ? 'standard' : 'express'; }
 // Inserts a flow into a workout: prep drills go before the lifting (after any earlier prep), cool-down drills at the end.
 function insertFlow(w, flow, role) {
   const xs = flowExercises(flow, role);
@@ -3848,14 +3905,16 @@ const sfx = {
 };
 /* ===================== IronLog — UI ===================== */
 const A = {}; // actions reachable from inline handlers
-const TABS = [['home', 'Start', 'home'], ['history', 'History', 'clock'], ['exercises', 'Exercises', 'bell'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'gear']];
-const TAB_ROOT = { home: 'home', workout: 'home', template: 'home', history: 'history', workoutDetail: 'history', exercises: 'exercises', exercise: 'exercises', progress: 'progress', settings: 'settings', figs: 'home', mobility: 'home', mobEdit: 'home', flow: 'home', iv: 'home' };
+const TABS = [['home', 'Start', 'home'], ['mobility', 'Mobility', 'stretch'], ['history', 'History', 'clock'], ['exercises', 'Exercises', 'bell'], ['progress', 'Progress', 'chart'], ['settings', 'Settings', 'gear']];
+const TAB_ROOT = { home: 'home', workout: 'home', template: 'home', history: 'history', workoutDetail: 'history', exercises: 'exercises', exercise: 'exercises', progress: 'progress', settings: 'settings', figs: 'home', mobility: 'mobility', mobEdit: 'mobility', flow: 'home', iv: 'home' };
+// The flow runner belongs to the Mobility tab for a session on its own, to Start for a warm-up or cool-down.
+function tabRoot(v) { return v === 'flow' && S.active && workoutKind(S.active) === 'mobility' ? 'mobility' : TAB_ROOT[v] || 'home'; }
 
 function go(view, params = {}, push = true) {
   if (push && UI.view !== view) UI.stack.push({ view: UI.view, params: UI.params, scroll: window.scrollY });
   UI.view = view; UI.params = params; render(); window.scrollTo(0, 0);
 }
-function back() { const p = UI.stack.pop(); if (p) { UI.view = p.view; UI.params = p.params; render(); window.scrollTo(0, p.scroll || 0); } else go(TAB_ROOT[UI.view] || 'home', {}, false); }
+function back() { const p = UI.stack.pop(); if (p) { UI.view = p.view; UI.params = p.params; render(); window.scrollTo(0, p.scroll || 0); } else go(tabRoot(UI.view), {}, false); }
 A.back = back;
 A.tab = t => { UI.stack = []; go(t, {}, false); };
 
@@ -3863,7 +3922,7 @@ function render() {
   const s = $('#screen');
   const V = { figs: vFigs, home: vHome, workout: vWorkout, template: vTemplate, exercises: vExercises, exercise: vExercise, history: vHistory, workoutDetail: vWorkoutDetail, progress: vProgress, settings: vSettings, mobility: vMobility, mobEdit: vMobEdit, flow: vFlow, iv: vIv };
   s.innerHTML = (V[UI.view] || vHome)();
-  $('#tabs').innerHTML = TABS.map(([id, label, ic]) => `<button class="tab ${TAB_ROOT[UI.view] === id ? 'on' : ''}" onclick="A.tab('${id}')" aria-label="${label}">${I[ic]}<span>${label}</span></button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([id, label, ic]) => `<button class="tab ${tabRoot(UI.view) === id ? 'on' : ''}" onclick="A.tab('${id}')" aria-label="${label}">${I[ic]}<span>${label}</span></button>`).join('');
   afterRender();
 }
 function afterRender() { $$('.chartwrap[data-chart]').forEach(wireChart); if (UI.view === 'workout') startClock(); else stopClock(); keepAwake(UI.view === 'workout' || UI.view === 'flow' || UI.view === 'iv'); wbar(); if (UI.view === 'home') homeAfterRender(); if (UI.view === 'flow') flowTick(); if (UI.view === 'iv') ivTick(); }
@@ -4232,7 +4291,6 @@ function vHome() {
   ${homeCalendar()}
   ${S.active ? `<button class="card accent stack" style="text-align:left;gap:4px" onclick="A.resume()"><div class="eyebrow">Workout in progress</div><div class="row between"><b style="font-size:18px;font-family:var(--display)">${esc(S.active.name)}</b><span class="num">${fmtDur((Date.now() - S.active.start) / 1000)}</span></div><div class="small">${S.active.exercises.length} exercises · tap to resume</div></button>`
       : `<button class="btn primary block" style="min-height:52px;font-size:16px" onclick="A.startEmpty()">${I.plus} Start an empty workout</button>`}
-  <button class="card row mobquick" style="gap:12px;text-align:left" onclick="A.openMobility()"><span class="mobplay">${I.stretch}</span><div style="flex:1;min-width:0"><b>Mobility</b><div class="small muted">Express 3–5 min · Standard 10–12 · Deep Recovery 20+</div></div>${I.chev}</button>
   ${figHomeCard()}
   <div class="sechead"><h2>My routines</h2><div class="row" style="gap:12px"><button class="link" onclick="A.importRoutine()">Import</button><button class="link" onclick="A.newFolder()">+ Folder</button><button class="link" onclick="A.newTemplate()">+ Routine</button></div></div>
   ${mine.length ? '' : `<div class="empty">No routines yet. Build one, or save a finished workout as a routine.</div>`}
@@ -4307,7 +4365,7 @@ function goalRowHTML(g, st) {
   }
   if (g.kind === 'mobility') {
     const prog = st.target ? `${fmtGoalNum(st.value)} / ${st.target} min` : st.value ? `${fmtGoalNum(st.value)} min logged` : 'Any mobility counts';
-    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${esc(goalMobLabel(g))}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
+    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog}${goalMobLabel(g) !== g.title ? ' · ' + esc(goalMobLabel(g)) : ''}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
   }
   if (g.kind === 'bodyweight') {
     return `<div class="row goalrow" style="gap:10px"><span class="dchk ${st.done ? 'on' : ''}">${st.done ? I.check : ''}</span><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${st.auto ? `Logged ${fmtW(st.value)}` : 'Not logged yet'}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.auto ? '' : `<button class="btn sm primary" onclick="A.quickWeight()">${I.scale} Log</button>`}</div>`;
@@ -4315,7 +4373,7 @@ function goalRowHTML(g, st) {
   return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><button style="all:unset;flex:1;min-width:0;cursor:pointer" onclick="A.goalTap('${g.id}')"><b>${esc(g.title)}</b>${sub || st.auto ? `<div class="small muted">${st.auto ? 'Logged · ' : ''}${esc(sub)}</div>` : ''}</button></div>`;
 }
 function fmtGoalNum(v) { v = +v || 0; return Number.isInteger(v) ? v.toLocaleString() : (+v.toFixed(2)).toString(); }
-function refreshGoals() { if (UI.view === 'home') renderRegion('dg', dailyGoalsCard()); }
+function refreshGoals() { if (UI.view === 'home') renderRegion('dg', dailyGoalsCard()); else if (UI.view === 'mobility') render(); }
 
 A.goalTap = id => {
   const g = S.dailyGoals[id]; if (!g) return; const k = dateKey(Date.now());
@@ -5189,9 +5247,10 @@ function flowX(it) { const w = flowW(); return w && it ? w.exercises.find(x => x
 function flowSetIdx(x) { return x ? x.sets.findIndex(s => !s.done) : -1; }
 function flowItemSec(x, j) {
   if (exById(x.exId).type === 'dur') return Math.max(5, +x.sets[j].reps || 30);
+  if (x.step && +x.step.sec > 0) return Math.max(5, +x.step.sec);
   const d = mobDrill(x.exId); return d ? d.mob.sec : 40;
 }
-function flowPerSide(x) { const d = x && mobDrill(x.exId); return !!(d && d.mob.perSide && x.sets.length === 2); }
+function flowPerSide(x) { if (!x || x.sets.length !== 2) return false; if (x.step) return x.step.sides === 2; const d = mobDrill(x.exId); return !!(d && d.mob.perSide); }
 function flowSideLabel(x, j) { if (!x || x.sets.length < 2) return ''; return flowPerSide(x) ? (j === 0 ? 'Left side' : 'Right side') : `Round ${j + 1} of ${x.sets.length}`; }
 function flowCue(exId) { const d = mobDrill(exId); return d ? d.mob.cue || '' : ''; }
 function flowRemainingSec() {
@@ -5475,7 +5534,7 @@ function mobRunInWorkout(flow, context) {
 // As its own session. With a workout already running, offer to add it there instead.
 function mobRunStandalone(flow) {
   if (!flow || !flow.steps.length) { toast('This flow has no drills'); return; }
-  const begin = () => { S.active = newWorkoutFromTemplate(flowAsRoutine(flow)); S.active.kind = 'mobility'; save('active', 'main'); flowStart({ title: flow.name, context: 'standalone', mode: flow.mode }); };
+  const begin = () => { S.active = newWorkoutFromTemplate(flowAsRoutine(flow)); flowTagSteps(S.active.exercises, flow.steps); S.active.kind = 'mobility'; save('active', 'main'); flowStart({ title: flow.name, context: 'standalone', mode: flow.mode }); };
   if (!S.active) { begin(); return; }
   const lifting = workoutKind(S.active) !== 'mobility', started = S.active.exercises.some(x => !isMobRole(x) && x.sets.some(s => s.done));
   const o = modal(`<h2>Workout in progress</h2><p class="t2" style="margin:0">${esc(S.active.name)} is still running.</p>
@@ -5598,7 +5657,8 @@ function vMobility() {
   const todayMin = mobilityMinutesOn(dateKey(Date.now()));
   const mine = mobSavedFlows(), presets = mobPresets();
   const card = r => `<button class="card stack" style="text-align:left;gap:4px" onclick="A.mobFlowMenu('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · ${r.steps.length} drills${r.targets && r.targets.length ? ' · ' + esc(mobTargetsText(r.targets)) : ''}</div></button>`;
-  return `${topbar('Mobility', { back: true, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
+  return `${topbar('Mobility', { back: UI.stack.length > 0, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
+  ${mobTodayCard()}
   <div class="seg mobmodes">${MOB_MODE_ORDER.map(k => `<button class="${m.mode === k ? 'on' : ''}" onclick="A.mobMode('${k}')"><b>${MOB_MODES[k].label}</b><small>${MOB_MODES[k].span}</small></button>`).join('')}</div>
   <div class="card stack" style="gap:10px">
     <div class="row between"><span class="small"><b>For</b></span><select class="f" style="width:auto;min-height:34px;max-width:65%" onchange="A.mobFor(this.value)">
@@ -5616,7 +5676,13 @@ function vMobility() {
   ${mine.length ? `<div class="grid2">${mine.map(card).join('')}</div>` : '<div class="empty">Save a flow you like, or build your own.</div>'}
   <div class="sechead"><h2>Ready-made</h2></div><div class="grid2">${presets.map(card).join('')}</div>`;
 }
-A.mobMode = k => { mobUI().mode = k; render(); };
+// Today's mobility daily goals (Daily Base and any others), the same rows as on Home: Start runs the goal's flow.
+function mobTodayCard() {
+  const k = dateKey(Date.now()), goals = goalsForDay(k).filter(g => g.kind === 'mobility'); if (!goals.length) return '';
+  const left = goals.filter(g => !goalStatus(g, k).done).length;
+  return `<div class="card stack dgcard" style="gap:12px"><div class="row between"><b>Daily</b><span class="small muted">${left ? `${left} to go` : 'All done for today'}</span></div>${goals.map(g => goalRowHTML(g, goalStatus(g, k))).join('')}</div>`;
+}
+A.mobMode = k => { if (!MOB_MODES[k]) return; mobUI().mode = k; if ((S.settings.mobility || {}).screen !== k) { S.settings.mobility = { ...S.settings.mobility, screen: k }; save('settings', 'main'); } render(); };
 A.mobFor = v => { const m = mobUI(); m.forId = v; m.targets = null; render(); };
 A.mobAuto = () => { mobUI().targets = null; render(); };
 A.mobShuffle = () => { mobUI().seed++; render(); };
@@ -5708,6 +5774,7 @@ function mobSettingsCard() {
   const seg = (ctx, opts) => `<div class="seg" style="width:auto;flex-wrap:wrap">${opts.map(([v, l]) => `<button class="${s[ctx] === v ? 'on' : ''}" onclick="A.mobSet('${ctx}','${v}')">${l}</button>`).join('')}</div>`;
   const opts = [['ask', 'Ask'], ['express', 'Express'], ['standard', 'Standard'], ['deep', 'Deep'], ['off', 'Off']];
   return `<div class="card stack" style="gap:12px"><div class="eyebrow">Mobility</div>
+    <div class="stack" style="gap:6px"><span>Mobility tab opens on<div class="small muted">Also changes when you pick a mode on the Mobility tab</div></span><div class="seg" style="width:auto;flex-wrap:wrap">${MOB_MODE_ORDER.map(k => `<button class="${mobDefaultMode('standalone') === k ? 'on' : ''}" onclick="A.mobScreenMode('${k}')">${MOB_MODES[k].label}</button>`).join('')}</div></div>
     <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
     <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
     <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
@@ -5718,6 +5785,7 @@ function mobSettingsCard() {
     ${num('XP per mobility session', 'xp.mobility', 'Plus the per-minute XP; mobility never counts toward the weekly target')}</div>`;
   function num(label, path, hint) { return `<div class="row between"><span>${label}<div class="small muted">${hint}</div></span><input class="f" type="number" inputmode="numeric" style="width:90px;min-height:36px;text-align:right" value="${S.settings.xp.mobility ?? 15}" onchange="A.setPath('${path}',+this.value)"></div>`; }
 }
+A.mobScreenMode = k => { if (!MOB_MODES[k]) return; if (UI.mob) UI.mob.mode = k; A.mobSet('screen', k); };
 A.mobSet = (k, v) => { S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main'); render(); };
 // Sound / vibration / ticks for flows: save, let you hear or feel it, and refresh a running banner.
 A.mobAlertSet = (k, v) => {

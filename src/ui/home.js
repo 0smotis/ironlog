@@ -21,7 +21,6 @@ function vHome() {
   ${homeCalendar()}
   ${S.active ? `<button class="card accent stack" style="text-align:left;gap:4px" onclick="A.resume()"><div class="eyebrow">Workout in progress</div><div class="row between"><b style="font-size:18px;font-family:var(--display)">${esc(S.active.name)}</b><span class="num">${fmtDur((Date.now() - S.active.start) / 1000)}</span></div><div class="small">${S.active.exercises.length} exercises · tap to resume</div></button>`
       : `<button class="btn primary block" style="min-height:52px;font-size:16px" onclick="A.startEmpty()">${I.plus} Start an empty workout</button>`}
-  <button class="card row mobquick" style="gap:12px;text-align:left" onclick="A.openMobility()"><span class="mobplay">${I.stretch}</span><div style="flex:1;min-width:0"><b>Mobility</b><div class="small muted">Express 3–5 min · Standard 10–12 · Deep Recovery 20+</div></div>${I.chev}</button>
   ${figHomeCard()}
   <div class="sechead"><h2>My routines</h2><div class="row" style="gap:12px"><button class="link" onclick="A.importRoutine()">Import</button><button class="link" onclick="A.newFolder()">+ Folder</button><button class="link" onclick="A.newTemplate()">+ Routine</button></div></div>
   ${mine.length ? '' : `<div class="empty">No routines yet. Build one, or save a finished workout as a routine.</div>`}

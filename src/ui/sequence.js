@@ -44,9 +44,10 @@ function flowX(it) { const w = flowW(); return w && it ? w.exercises.find(x => x
 function flowSetIdx(x) { return x ? x.sets.findIndex(s => !s.done) : -1; }
 function flowItemSec(x, j) {
   if (exById(x.exId).type === 'dur') return Math.max(5, +x.sets[j].reps || 30);
+  if (x.step && +x.step.sec > 0) return Math.max(5, +x.step.sec);
   const d = mobDrill(x.exId); return d ? d.mob.sec : 40;
 }
-function flowPerSide(x) { const d = x && mobDrill(x.exId); return !!(d && d.mob.perSide && x.sets.length === 2); }
+function flowPerSide(x) { if (!x || x.sets.length !== 2) return false; if (x.step) return x.step.sides === 2; const d = mobDrill(x.exId); return !!(d && d.mob.perSide); }
 function flowSideLabel(x, j) { if (!x || x.sets.length < 2) return ''; return flowPerSide(x) ? (j === 0 ? 'Left side' : 'Right side') : `Round ${j + 1} of ${x.sets.length}`; }
 function flowCue(exId) { const d = mobDrill(exId); return d ? d.mob.cue || '' : ''; }
 function flowRemainingSec() {

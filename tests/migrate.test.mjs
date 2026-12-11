@@ -64,7 +64,7 @@ export default t => {
     assert.deepEqual(S.settings.myVideos, { 'b_pull-up': 'https://example.com/pullup' });
     assert.deepEqual(S.settings.autoreg, { on: true, apply: 'auto', checkin: 'smart' });
     assert.deepEqual(S.settings.increments, { upper: 5, lower: 5, dumbbell: 5, machine: 5 });
-    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', guided: true, sound: 'same', vibe: 'same', ticks: 'same' });
+    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', screen: 'standard', guided: true, sound: 'same', vibe: 'same', ticks: 'same' });
     assert.equal(S.settings.effortMode, 'rpe');
     assert.equal(S.settings.home.pinned, 'bw'); assert.equal(S.settings.home.range, '12w');
     const sl = S.settings.home.slides;
@@ -90,7 +90,7 @@ export default t => {
     ctx.run(`S.dailyGoals.g = { id: 'g', title: 'Protein' }; S.progression.rev = 4;`);
     ctx.load('BK', sample);
     ctx.run(`mergeState({ ...emptyExt(), ...BK.data }); runMigrate('import')`);
-    assert.deepEqual(ctx.get('S.dailyGoals'), {}); assert.equal(ctx.get('S.progression.rev'), 0);
+    assert.deepEqual(ctx.get('Object.keys(S.dailyGoals)'), ['seed_daily-base-goal'], 'only the Daily Base goal a fresh import gets'); assert.equal(ctx.get('S.progression.rev'), 0);
     assert.equal(ctx.get('S.profile.schemaVersion'), 2);
     assert.ok(ctx.get('Object.values(S.templates).every(t => t.exercises.every(x => x.slotId))'));
   });
@@ -104,35 +104,79 @@ export default t => {
     assert.deepEqual(b.get('S'), ctx.get('S'));
   });
 
-  t.test('seed: Daily Base is added once as a daily routine; never twice, never over a same-name routine, never back after deleting', (ctx, tt) => {
+  t.test('seed: Daily Base moves from the routines to the Mobility tab: a saved flow plus a daily goal with the reminder', (ctx, tt) => {
     loadBackup(ctx, sample);
-    ctx.run(`runMigrate('local')`);
-    const t = ctx.get('S.templates[DAILY_BASE_ID]');
-    assert.ok(t && t.daily && !t.example && t.folder === 'Daily' && t.name === 'Daily Base');
-    assert.equal(t.exercises.length, 10);
-    assert.ok(ctx.get('S.templates[DAILY_BASE_ID].exercises.every(x => LIB[x.exId] && x.slotId)'), 'every exercise is a built-in');
-    assert.deepEqual(ctx.get('S.profile.seeded'), ['daily-base-1']);
-    assert.ok(ctx.get('dailyBaseRoutine().exercises.map(x => x.slotId).join()') === t.exercises.map(x => x.slotId).join(), 'fixed slot ids');
-    // a second run (or another device) adds nothing
-    assert.deepEqual(ctx.get('seedRoutines(S)'), []);
-    // deleted by the user: not added back
-    ctx.run('delete S.templates[DAILY_BASE_ID]'); ctx.run(`runMigrate('cloud')`);
-    assert.equal(ctx.get('S.templates[DAILY_BASE_ID]'), undefined);
-    // a routine already named Daily Base (from a changes file) is left alone and no copy is made
-    const b = tt.fresh(); loadBackup(b, sample);
-    b.run(`S.templates.mine = { id: 'mine', name: 'daily base ', folder: '', exercises: [] }; runMigrate('local')`);
-    assert.equal(b.get('Object.values(S.templates).filter(t => t.name.trim().toLowerCase() === "daily base").length'), 1);
-    assert.deepEqual(b.get('S.profile.seeded'), ['daily-base-1']);
+    // the state the Dec 10 page left: the routine, seeded once, with a reminder
+    ctx.run(`S.profile.seeded = ['daily-base-1']; S.templates[DAILY_BASE_ID] = { ...dailyBaseRoutine(1), remindAt: '07:30' }; runMigrate('local')`);
+    assert.equal(ctx.get('S.templates[DAILY_BASE_ID]'), undefined, 'no longer a routine');
+    assert.equal(ctx.get('Object.values(S.templates).filter(t => t.daily && t.name === "Daily Base").length'), 0);
+    const f = ctx.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID]');
+    assert.ok(f && f.name === 'Daily Base' && f.context === 'standalone' && !f.builtin);
+    assert.ok(ctx.get('mobSavedFlows().some(r => r.id === DAILY_BASE_FLOW_ID)'), 'listed under Saved flows');
+    assert.deepEqual(f.steps.map(s => s.exId.slice(2)), ['chin-tucks', 'neck-cars', 'wall-slides', '90-90-hip-switch', 'side-plank', 'side-plank', 'bird-dog', 'single-leg-romanian-deadlift-bodyweight', 'quadruped-wrist-rocks', 'quadruped-wrist-rocks', 'upper-trap-stretch', 'levator-scapulae-stretch']);
+    const by = id => f.steps.find(s => s.exId === 'b_' + id);
+    assert.deepEqual([by('side-plank').sec, by('side-plank').sides, by('side-plank').reps], [20, 2, undefined], 'side plank: 20 s a side, two rounds');
+    assert.deepEqual([by('bird-dog').reps, by('bird-dog').sides], [6, 2]);
+    assert.deepEqual([by('single-leg-romanian-deadlift-bodyweight').reps, by('single-leg-romanian-deadlift-bodyweight').sides], [6, 2]);
+    assert.deepEqual([by('neck-cars').sec, by('neck-cars').sides], [40, 1], 'neck CARs mention left and right but are one set');
+    assert.deepEqual([by('quadruped-wrist-rocks').sides, by('levator-scapulae-stretch').sides, by('upper-trap-stretch').sides], [1, 2, 2]);
+    assert.equal(by('chin-tucks').reps, 12); assert.ok(by('chin-tucks').note.includes('Glide'), 'notes come along');
+    assert.ok(f.estSec >= 480 && f.estSec <= 900, 'estimate ' + f.estSec);
+    const g = ctx.get('S.dailyGoals[DAILY_BASE_GOAL_ID]');
+    assert.ok(g && g.kind === 'mobility' && g.title === 'Daily Base' && g.mobility.flowId === 'seed_daily-base-flow' && g.remindAt === '07:30' && g.days === null);
+    assert.ok(g.mobility.minMin >= 5 && g.mobility.minMin * 60 < f.estSec);
+    assert.equal(ctx.get('goalMobLabel(S.dailyGoals[DAILY_BASE_GOAL_ID])'), 'Daily Base', 'Start runs the flow');
+    assert.deepEqual(ctx.get('S.profile.seeded'), ['daily-base-1', 'daily-base-flow-1']);
+    assert.deepEqual(ctx.get('seedRoutines(S)'), [], 'a second run (or another device) adds nothing');
+    // deleting the flow or goal later: not added back
+    ctx.run(`delete S.mobilityRoutines[DAILY_BASE_FLOW_ID]; delete S.dailyGoals[DAILY_BASE_GOAL_ID]; runMigrate('cloud')`);
+    assert.equal(ctx.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID]'), undefined);
+    assert.equal(ctx.get('S.dailyGoals[DAILY_BASE_GOAL_ID]'), undefined);
+
+    // the user's edits to the routine carry over
+    const e = tt.fresh(); loadBackup(e, sample);
+    e.run(`S.profile.seeded = ['daily-base-1']; var t = dailyBaseRoutine(1); t.exercises[0].sets = [{ type: 'N', weight: null, reps: 15 }]; t.exercises.pop(); S.templates[t.id] = t; runMigrate('local')`);
+    assert.equal(e.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID].steps[0].reps'), 15);
+    assert.equal(e.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID].steps.some(s => s.exId === "b_levator-scapulae-stretch")'), false);
+
+    // deleted the routine before: the flow is there to use, but no daily goal
+    const d = tt.fresh(); loadBackup(d, sample);
+    d.run(`S.profile.seeded = ['daily-base-1']; runMigrate('local')`);
+    assert.ok(d.get('!!S.mobilityRoutines[DAILY_BASE_FLOW_ID]')); assert.equal(d.get('S.dailyGoals[DAILY_BASE_GOAL_ID]'), undefined);
+
+    // renamed the routine: it stays a routine, the flow comes from the definition, no goal
+    const r = tt.fresh(); loadBackup(r, sample);
+    r.run(`S.profile.seeded = ['daily-base-1']; S.templates[DAILY_BASE_ID] = { ...dailyBaseRoutine(1), name: 'Morning' }; runMigrate('local')`);
+    assert.equal(r.get('S.templates[DAILY_BASE_ID].name'), 'Morning'); assert.equal(r.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID].steps.length'), 12);
+    assert.equal(r.get('S.dailyGoals[DAILY_BASE_GOAL_ID]'), undefined);
+
+    // a new install: the flow and the goal, never the routine; a flow and goal already named Daily Base block the copies
+    const n = tt.fresh(); loadBackup(n, sample);
+    n.run(`S.mobilityRoutines.mine = { id: 'mine', name: 'daily base', mode: 'express', context: 'standalone', steps: [], estSec: 0 }; runMigrate('local')`);
+    assert.equal(n.get('S.templates[DAILY_BASE_ID]'), undefined);
+    assert.equal(n.get('S.mobilityRoutines[DAILY_BASE_FLOW_ID]'), undefined, 'own flow named Daily Base kept, no copy');
+    assert.equal(n.get('S.dailyGoals[DAILY_BASE_GOAL_ID]'), undefined);
+    const n2 = tt.fresh(); loadBackup(n2, sample); n2.run(`runMigrate('local')`);
+    assert.ok(n2.get('!!S.mobilityRoutines[DAILY_BASE_FLOW_ID] && !!S.dailyGoals[DAILY_BASE_GOAL_ID] && !S.templates[DAILY_BASE_ID]'));
   });
 
-  t.test('seed: Daily Base fits a short session and leaves training stats alone', ctx => {
+  t.test('seed: the Daily Base flow runs as a mobility session with its own timing and leaves training stats alone', ctx => {
     loadBackup(ctx, sample);
     const before = ctx.get(TOTALS);
     ctx.run(`runMigrate('local')`);
     assert.deepEqual(ctx.get(TOTALS), before);
-    const min = ctx.get('routineEstSec(S.templates[DAILY_BASE_ID], 1)') / 60;
-    assert.ok(min > 8 && min < 25, 'estimate ' + min);
-    assert.ok(ctx.get('!!LIB["b_levator-scapulae-stretch"]'));
+    ctx.run(`var f = S.mobilityRoutines[DAILY_BASE_FLOW_ID], w = newWorkoutFromTemplate(flowAsRoutine(f)); flowTagSteps(w.exercises, f.steps); w.kind = 'mobility'`);
+    assert.ok(ctx.get('w.exercises.every((x, i) => x.step && x.step.sec === f.steps[i].sec && x.step.sides === f.steps[i].sides)'));
+    assert.deepEqual(ctx.get('w.exercises[6].sets.map(s => s.reps)'), [6, 6], 'bird dog: one set a side');
+    assert.equal(ctx.get('workoutKind(w)'), 'mobility');
+    assert.ok(ctx.get('flowExercises(f, "prep").every(x => x.step)'), 'as a warm-up too');
+  });
+
+  t.test('mobility tab: opens on the mode picked there (settings.mobility.screen)', ctx => {
+    assert.equal(ctx.get(`mobDefaultMode('standalone')`), 'standard');
+    ctx.run(`S.settings.mobility.screen = 'express'`); assert.equal(ctx.get(`mobDefaultMode('standalone')`), 'express');
+    assert.equal(ctx.get(`mobDefaultMode('pre')`), 'express', 'pre still follows its own setting (ask → express)');
+    ctx.run(`S.settings.mobility.screen = 'nope'`); assert.equal(ctx.get(`mobDefaultMode('standalone')`), 'standard');
   });
 
   t.test('compare: old page engine and new engine agree on totals (--baseline)', (ctx, tt) => {

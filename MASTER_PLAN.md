@@ -573,7 +573,7 @@ Then: engine runs → decisions saved on the workout → existing summary modal 
 
 ## 5. UI Component Hierarchy
 
-Tabs stay as today (Start · History · Exercises · Progress · Settings). New views register in the router: `mobility`, `flow`, `audit`, `program`.
+Tabs: Start · Mobility · History · Exercises · Progress · Settings (Mobility added 2026-12-11). New views register in the router: `mobility`, `flow`, `audit`, `program`.
 
 ```
 HomeScreen (ui/home)

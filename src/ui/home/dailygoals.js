@@ -42,7 +42,7 @@ function goalRowHTML(g, st) {
   }
   if (g.kind === 'mobility') {
     const prog = st.target ? `${fmtGoalNum(st.value)} / ${st.target} min` : st.value ? `${fmtGoalNum(st.value)} min logged` : 'Any mobility counts';
-    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog} · ${esc(goalMobLabel(g))}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
+    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog}${goalMobLabel(g) !== g.title ? ' · ' + esc(goalMobLabel(g)) : ''}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
   }
   if (g.kind === 'bodyweight') {
     return `<div class="row goalrow" style="gap:10px"><span class="dchk ${st.done ? 'on' : ''}">${st.done ? I.check : ''}</span><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${st.auto ? `Logged ${fmtW(st.value)}` : 'Not logged yet'}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.auto ? '' : `<button class="btn sm primary" onclick="A.quickWeight()">${I.scale} Log</button>`}</div>`;
@@ -50,7 +50,7 @@ function goalRowHTML(g, st) {
   return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><button style="all:unset;flex:1;min-width:0;cursor:pointer" onclick="A.goalTap('${g.id}')"><b>${esc(g.title)}</b>${sub || st.auto ? `<div class="small muted">${st.auto ? 'Logged · ' : ''}${esc(sub)}</div>` : ''}</button></div>`;
 }
 function fmtGoalNum(v) { v = +v || 0; return Number.isInteger(v) ? v.toLocaleString() : (+v.toFixed(2)).toString(); }
-function refreshGoals() { if (UI.view === 'home') renderRegion('dg', dailyGoalsCard()); }
+function refreshGoals() { if (UI.view === 'home') renderRegion('dg', dailyGoalsCard()); else if (UI.view === 'mobility') render(); }
 
 A.goalTap = id => {
   const g = S.dailyGoals[id]; if (!g) return; const k = dateKey(Date.now());

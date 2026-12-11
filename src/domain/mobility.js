@@ -194,8 +194,9 @@ function mobFlowName(mode, context, hasSession) {
 
 /* ---- mode choice and time budget ---- */
 // The default mode for a context from settings.mobility (pre/post: a mode, 'ask' or 'off').
+// standalone = the mode the Mobility tab opens on (settings.mobility.screen: the last mode picked there, or Settings).
 function mobDefaultMode(context) {
-  const s = S.settings.mobility || {}, v = context === 'post' ? s.post : context === 'pre' ? s.pre : null;
+  const s = S.settings.mobility || {}, v = context === 'post' ? s.post : context === 'pre' ? s.pre : s.screen;
   return MOB_MODES[v] ? v : context === 'standalone' ? 'standard' : 'express';
 }
 // Largest mode at or below `mode` that fits the budget (seconds). mode null = nothing fits.
@@ -252,10 +253,36 @@ function stepSets(s) { const n = s.sides === 2 ? 2 : 1, v = mobByReps(s.exId) ? 
 function flowAsRoutine(flow) {
   return { name: flow.name, exercises: flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role: 'mobility', sets: stepSets(s) })) };
 }
+// The step's own time box and sides, kept on the workout exercise (optional `step` field) so the runner follows the
+// flow as saved: seconds per side or round for drills logged as reps, and each-side vs rounds for drills without
+// mobility data (ui/sequence flowItemSec / flowPerSide).
+function flowStepTag(s) { return { sec: Math.max(5, Math.round(+s.sec || 30)), sides: s.sides === 2 ? 2 : 1 }; }
+function flowTagSteps(exercises, steps) { exercises.forEach((x, i) => { if (steps[i] && steps[i].exId === x.exId) x.step = flowStepTag(steps[i]); }); }
 // Workout exercises to insert into a lifting session: role 'prep' before, 'mobility' after. No rest between steps.
 function flowExercises(flow, role) {
-  return flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role, slotId: newSlotId(), sets: stepSets(s).map(z => ({ ...z, rpe: null, done: false, pr: [] })) }));
+  return flow.steps.map(s => ({ exId: s.exId, notes: s.note || '', restSec: 0, ss: 0, role, slotId: newSlotId(), step: flowStepTag(s), sets: stepSets(s).map(z => ({ ...z, rpe: null, done: false, pr: [] })) }));
 }
+// A routine's exercises as flow steps (used to move a routine to the Mobility tab). Each set is one side or one
+// round: an exercise done per side (mobility data, a one-sided exercise, or notes that say per side / per leg /
+// left / right) with an even number of sets becomes n/2 steps of two sides; anything else one step per set.
+// Timed exercises keep their seconds; rep exercises keep their reps, in a time box of the drill's time or 4 s a rep.
+function routineToFlowSteps(t) {
+  const out = [];
+  ((t && t.exercises) || []).forEach(x => {
+    const ex = exById(x.exId), d = mobDrill(x.exId), sets = (x.sets || []).filter(s => s.type !== 'W'); if (!ex || !sets.length) return;
+    const perSide = sets.length % 2 === 0 && !!((d && d.mob.perSide) || (exMeta(x.exId) || {}).unilateral || /\b(per|each) (side|leg|arm)\b|\bleft\b|\bright\b/i.test(x.notes || ''));
+    const sides = perSide ? 2 : 1;
+    for (let i = 0; i < sets.length; i += sides) {
+      const v = Math.max(1, Math.round(+sets[i].reps || 0)) || (d ? d.mob.sec : 30), st = { exId: x.exId, sides };
+      if (ex.type === 'dur') st.sec = Math.max(5, v);
+      else { st.reps = v; st.sec = Math.max(d ? d.mob.sec : 40, Math.ceil(v * 4 / 5) * 5); }
+      if (x.notes) st.note = x.notes;
+      out.push(st);
+    }
+  });
+  return out;
+}
+function mobModeFor(estSec) { return estSec >= 1200 ? 'deep' : estSec >= 600 ? 'standard' : 'express'; }
 // Inserts a flow into a workout: prep drills go before the lifting (after any earlier prep), cool-down drills at the end.
 function insertFlow(w, flow, role) {
   const xs = flowExercises(flow, role);

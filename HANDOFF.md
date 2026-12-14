@@ -251,7 +251,7 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 
 ### Routines
 
-- Folders, a routine editor and built-in example routines (which can be hidden).
+- Folders and a routine editor. The former example routines are now ordinary routines of your own (Dec 14, see below); routines with no folder show under "Unorganized". Combine routines into one from the menu or multi-select.
 - **Daily routines:** listed in the Home Daily goals card with streaks, and phone reminders at a set time.
 - **Daily Base** (Dec 10, moved Dec 11): a ~10-min flow for neck, posture, hips, core, low back, balance and wrists (Chin Tucks, Neck CARs, Wall Slides, 90/90 Hip Switch, Side Plank ×2 rounds, Bird Dog, single-leg RDL, wrist rocks ×2, upper trap and levator scapulae stretches). It lives on the **Mobility tab**: a saved flow (`mobilityRoutines/seed_daily-base-flow`) and a mobility daily goal that starts it (`dailyGoals/seed_daily-base-goal`, `mobility.flowId`), shown in the Daily card at the top of the Mobility tab and in Home's Daily goals. Seeding is in `seedRoutines()` (`core/migrate.js`, run from `runMigrate`): `daily-base-1` (Dec 10, added it as a daily routine) now adds nothing; `daily-base-flow-1` converts the user's routine `seed_daily-base` (edits included, via `routineToFlowSteps()`) or the definition into the flow, adds the goal with the routine's reminder time, then removes the routine. History is untouched. `profile.seeded` (optional array) lists seeds already done, so a deleted flow or goal never comes back; a flow/goal already named Daily Base, or a renamed routine, blocks that part; no goal if the user had deleted the routine.
 - **Import from text:** smart alias matching, so pasted routines map to library exercises.

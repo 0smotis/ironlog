@@ -103,6 +103,7 @@
         "ui/confetti.js",
         "ui/keepawake.js",
         "ui/select.js",
+        "ui/combine.js",
         "boot.js"
       ]
     }

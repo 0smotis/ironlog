@@ -26,7 +26,7 @@ const SEL_RULES = [
   { kind: 'tset', view: 'template', q: '.setrow', id: el => selArgs(el.querySelector('[onclick^="A.tDelSet("]')), handle: '.sn' },
   { kind: 'goal', view: 'progress', q: '[data-goal]', id: el => S.goals[el.dataset.goal] ? el.dataset.goal : null },
   { kind: 'measure', view: 'progress', q: '.item', id: el => selArg(el.querySelector('[onclick^="A.delMeasure("]')) },
-  { kind: 'flow', view: 'mobility', q: 'button[onclick^="A.mobFlowMenu("]', id: el => { const id = selArg(el), r = id && S.mobilityRoutines && S.mobilityRoutines[id]; return r && !r.builtin ? id : null; } },
+  { kind: 'flow', view: 'mobility', q: 'button[onclick^="A.mobFlowMenu("]', id: el => { const id = selArg(el), r = id && S.mobilityRoutines && S.mobilityRoutines[id]; return r && !r.builtin && !mobIsPreset(id) ? id : null; } },
 ];
 const SEL_NOUN = { routine: 'routine', dgoal: 'goal', workout: 'workout', exercise: 'exercise', wex: 'exercise', wset: 'set', tex: 'exercise', tset: 'set', goal: 'goal', measure: 'entry', flow: 'flow' };
 const selN = (n, kind) => { const w = SEL_NOUN[kind] || 'item'; return `${n} ${n === 1 ? w : w === 'entry' ? 'entries' : w + 's'}`; };
@@ -187,6 +187,7 @@ A.selSetType = k => { if (!SEL) return; const c = SEL.kind === 'tset' ? selTx() 
 
 const SEL_ACTIONS = {
   routine: ids => [
+    { ic: 'link', label: 'Combine', off: ids.length < 2, fn: () => { SEL = null; selPaint(); combineRoutinesDlg(ids); } },
     { ic: 'note', label: 'Folder', fn: selFolderSheet },
     { ic: 'copy', label: 'Duplicate', fn: () => selDupRoutines(ids) },
     { ic: 'trash', label: ids.some(id => S.templates[id]) ? 'Delete' : 'Hide', danger: true, fn: () => selDelRoutines(ids) },
@@ -195,7 +196,7 @@ const SEL_ACTIONS = {
     if (!(await confirmDlg(`Remove ${selN(ids.length, 'goal')}?`, 'They leave your daily list. Days you already ticked stay in your log.', 'Remove', true))) return;
     ids.forEach(id => { if (archiveDailyGoal(id)) save('dailyGoals', id); }); selDone(`${selN(ids.length, 'goal')} removed`);
   } }],
-  workout: ids => [{ ic: 'trash', label: 'Delete', danger: true, fn: async () => {
+  workout: ids => [{ ic: 'link', label: 'Combine', off: ids.length < 2, fn: () => { SEL = null; selPaint(); combineWorkoutsDlg(ids); } }, { ic: 'trash', label: 'Delete', danger: true, fn: async () => {
     if (!(await confirmDlg(`Delete ${selN(ids.length, 'workout')}?`, 'This removes them and their PRs from your history.', 'Delete', true))) return;
     ids.forEach(id => { delete S.workouts[id]; save('workouts', id); }); selDone(`${selN(ids.length, 'workout')} deleted`);
   } }],

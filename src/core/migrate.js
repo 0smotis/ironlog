@@ -50,7 +50,12 @@ function migrate(state = S) {
 //                      with the routine's reminder time; then removes the seeded routine. Workout history is untouched.
 //                      Skipped parts: a flow or goal already named Daily Base, or a routine the user renamed;
 //                      no goal when the user had deleted the routine.
-const SEEDS = [['daily-base-1', () => []], ['daily-base-flow-1', (state, was) => seedDailyBaseFlow(state, !was.includes('daily-base-1'))]];
+//   examples-own-1     (Dec 14) the example routines become the user's own routines with no folder (shown under
+//                      "Unorganized" on Home), keeping their ids so a weekly plan that named one still finds it.
+//                      Examples already copied or hidden are left alone; every example id goes into
+//                      profile.hiddenEx, so a converted routine the user later deletes doesn't come back as an example.
+const SEEDS = [['daily-base-1', () => []], ['daily-base-flow-1', (state, was) => seedDailyBaseFlow(state, !was.includes('daily-base-1'))],
+  ['examples-own-1', state => seedExamplesAsOwn(state)]];
 function seedRoutines(state = S) {
   const changed = [];
   if (!state.profile || typeof state.profile !== 'object') return changed;
@@ -85,6 +90,21 @@ function seedDailyBaseFlow(state, fresh) {
     changed.push(['dailyGoals', DAILY_BASE_GOAL_ID]);
   }
   if (mine && flowId) { delete state.templates[DAILY_BASE_ID]; changed.push(['templates', DAILY_BASE_ID]); }
+  return changed;
+}
+
+function seedExamplesAsOwn(state, now = Date.now()) {
+  const changed = []; state.templates = state.templates || {};
+  const hidden = Array.isArray(state.profile.hiddenEx) ? state.profile.hiddenEx.slice() : [];
+  exampleTemplates().forEach(t => {
+    if (!state.templates[t.id] && !hidden.includes(t.id)) {
+      const c = JSON.parse(JSON.stringify(t)); delete c.example; c.folder = ''; c.createdAt = c.updatedAt = now;
+      c.exercises.forEach(x => { if (x.ss == null) x.ss = 0; }); ensureSlots(c.exercises);
+      state.templates[c.id] = c; changed.push(['templates', c.id]);
+    }
+    if (!hidden.includes(t.id)) hidden.push(t.id);
+  });
+  if (hidden.length !== (state.profile.hiddenEx || []).length) { state.profile.hiddenEx = hidden; changed.push(['profile', 'main']); }
   return changed;
 }
 

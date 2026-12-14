@@ -1,6 +1,6 @@
 {
-  "version": 202612111658,
-  "size": 10407978,
-  "sha256": "6ac37863188904df3d9fcd2ec23874b86e03bf6e819f8e6506d05b5552f20c3b",
-  "notes": "Mobility gets its own tab; Daily Base moves there as a flow with a daily goal; the Mobility tab remembers your mode"
+  "version": 202612140531,
+  "size": 10436581,
+  "sha256": "2efa892c235b88a5af9481a962f1a1fd0f968784a27a2bf999881fb1b924aea6",
+  "notes": "Mobility: set or turn off the countdown; edit Standard/Express/Deep, ready-made and daily flows; example routines become your own; combine routines and workouts"
 }

@@ -64,7 +64,7 @@ export default t => {
     assert.deepEqual(S.settings.myVideos, { 'b_pull-up': 'https://example.com/pullup' });
     assert.deepEqual(S.settings.autoreg, { on: true, apply: 'auto', checkin: 'smart' });
     assert.deepEqual(S.settings.increments, { upper: 5, lower: 5, dumbbell: 5, machine: 5 });
-    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', screen: 'standard', guided: true, sound: 'same', vibe: 'same', ticks: 'same' });
+    assert.deepEqual(S.settings.mobility, { pre: 'ask', post: 'off', screen: 'standard', guided: true, sound: 'same', vibe: 'same', ticks: 'same', lead: 5, switchLead: 5, timer: 'count' });
     assert.equal(S.settings.effortMode, 'rpe');
     assert.equal(S.settings.home.pinned, 'bw'); assert.equal(S.settings.home.range, '12w');
     const sl = S.settings.home.slides;
@@ -126,7 +126,7 @@ export default t => {
     assert.ok(g && g.kind === 'mobility' && g.title === 'Daily Base' && g.mobility.flowId === 'seed_daily-base-flow' && g.remindAt === '07:30' && g.days === null);
     assert.ok(g.mobility.minMin >= 5 && g.mobility.minMin * 60 < f.estSec);
     assert.equal(ctx.get('goalMobLabel(S.dailyGoals[DAILY_BASE_GOAL_ID])'), 'Daily Base', 'Start runs the flow');
-    assert.deepEqual(ctx.get('S.profile.seeded'), ['daily-base-1', 'daily-base-flow-1']);
+    assert.deepEqual(ctx.get('S.profile.seeded'), ['daily-base-1', 'daily-base-flow-1', 'examples-own-1']);
     assert.deepEqual(ctx.get('seedRoutines(S)'), [], 'a second run (or another device) adds nothing');
     // deleting the flow or goal later: not added back
     ctx.run(`delete S.mobilityRoutines[DAILY_BASE_FLOW_ID]; delete S.dailyGoals[DAILY_BASE_GOAL_ID]; runMigrate('cloud')`);

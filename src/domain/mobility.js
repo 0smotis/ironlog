@@ -234,11 +234,36 @@ function mobPresets() {
   });
   return _mobPresets;
 }
-function mobSavedFlows() { return Object.values(S.mobilityRoutines || {}).filter(r => r && !r.archived && Array.isArray(r.steps)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
+// Ready-made flows can be edited in place (added 2026-12-14): the edit is stored as a mobilityRoutines document with
+// the preset's own id, which mobFlowById already prefers. Deleting (archiving) that document restores the original.
+function mobIsPreset(id) { return !!id && mobPresets().some(p => p.id === id); }
+function mobPresetEdited(id) { const r = mobIsPreset(id) && (S.mobilityRoutines || {})[id]; return !!(r && !r.archived && Array.isArray(r.steps)); }
+// The ready-made list as you see it: your edited version where there is one (still marked builtin, plus edited).
+function mobPresetsView() { return mobPresets().map(p => mobPresetEdited(p.id) ? { ...S.mobilityRoutines[p.id], builtin: true, edited: true } : p); }
+function mobSavedFlows() { return Object.values(S.mobilityRoutines || {}).filter(r => r && !r.archived && Array.isArray(r.steps) && !mobIsPreset(r.id)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
 function mobFlowById(id) { const r = (S.mobilityRoutines || {})[id]; if (r && !r.archived) return r; return mobPresets().find(p => p.id === id) || null; }
+// "My Standard" (added 2026-12-14): settings.mobility.my = { express?, standard?, deep? } → a flow id. When set, the
+// Mobility tab shows that flow for the mode instead of building one, and a mobility goal that builds the mode runs it.
+function mobMyFlow(mode) { const id = ((S.settings.mobility || {}).my || {})[mode]; return id ? mobFlowById(id) : null; }
+function mobMyModesOf(id) { const my = (S.settings.mobility || {}).my || {}; return MOB_MODE_ORDER.filter(m => my[m] === id); }
+// Pins (or unpins) a flow as the user's own version of a mode. Returns true when settings changed.
+function mobSetMy(mode, id) {
+  const m = S.settings.mobility || {}, my = { ...(m.my || {}) }, before = JSON.stringify(my);
+  if (id) { MOB_MODE_ORDER.forEach(k => { if (my[k] === id) delete my[k]; }); if (MOB_MODES[mode]) my[mode] = id; }
+  else delete my[mode];
+  if (JSON.stringify(my) === before) return false;
+  S.settings.mobility = { ...m, my }; return true;
+}
+// Countdown in the guided runner (added 2026-12-14): settings.mobility.lead (get-ready seconds before each drill,
+// 0 = none), .switchLead (between sides), .timer ('count' = each drill counts down and moves on; 'none' = no timer,
+// a clock counts up and you tap Done).
+function mobLeadSec(kind) { const m = S.settings.mobility || {}, v = kind === 'switch' ? m.switchLead : m.lead; const n = Math.round(+v); return n >= 0 && n <= 60 ? n : (kind === 'switch' ? FLOW_SWITCH : FLOW_LEAD); }
+function mobTimerOff() { return (S.settings.mobility || {}).timer === 'none'; }
 // Stores a flow as a MobilityRoutine. Returns its id (the mobilityRoutines document to save).
+// id: the flow to update; a ready-made flow's id stores your edited version of it under that id.
 function saveMobFlow(flow, id = null, now = Date.now()) {
-  const r = id && S.mobilityRoutines[id] ? S.mobilityRoutines[id] : { id: 'mf' + uid(), createdAt: now };
+  const r = id && S.mobilityRoutines[id] ? S.mobilityRoutines[id] : { id: id && mobIsPreset(id) ? id : 'mf' + uid(), createdAt: now };
+  delete r.archived;
   r.name = String(flow.name || '').trim() || 'My flow'; r.mode = MOB_MODES[flow.mode] ? flow.mode : 'standard';
   r.context = ['pre', 'post', 'standalone'].includes(flow.context) ? flow.context : 'standalone';
   r.targets = uniq(flow.targets || []).filter(t => MOB_TARGETS.includes(t));

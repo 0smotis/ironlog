@@ -2,7 +2,6 @@
 function vHome() {
   const lv = levelInfo(totalXP()), st = streakInfo();
   const mine = Object.values(S.templates).filter(t => !t.example).sort((a, b) => (b.lastUsed || b.updatedAt || 0) - (a.lastUsed || a.updatedAt || 0));
-  const examples = exampleTemplates().filter(t => !S.templates[t.id] && !(S.profile.hiddenEx || []).includes(t.id));
   const folders = [...new Set(mine.map(t => t.folder).filter(Boolean))];
   const tmplCard = t => { const n = t.exercises.length; const names = t.exercises.slice(0, 4).map(x => exById(x.exId).name).join(', ') + (n > 4 ? ` +${n - 4} more` : ''); return `<button class="card stack" style="text-align:left;gap:6px" onclick="A.tmplMenu('${t.id}')"><div class="row between"><div class="title" style="font-weight:600">${esc(t.name)}</div><span class="muted">${I.more}</span></div><div class="small muted" style="line-height:1.35">${esc(names)}</div>${t.lastUsed ? `<div class="small muted">Last: ${relDate(t.lastUsed)}</div>` : ''}</button>`; };
   const hour = new Date().getHours(); const greet = hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
@@ -25,8 +24,7 @@ function vHome() {
   <div class="sechead"><h2>My routines</h2><div class="row" style="gap:12px"><button class="link" onclick="A.importRoutine()">Import</button><button class="link" onclick="A.newFolder()">+ Folder</button><button class="link" onclick="A.newTemplate()">+ Routine</button></div></div>
   ${mine.length ? '' : `<div class="empty">No routines yet. Build one, or save a finished workout as a routine.</div>`}
   ${folders.map(f => `<div class="eyebrow" style="margin-top:2px">${esc(f)}</div><div class="grid2">${mine.filter(t => t.folder === f).map(tmplCard).join('')}</div>`).join('')}
-  ${mine.some(t => !t.folder) ? `${folders.length ? '<div class="eyebrow">Unfiled</div>' : ''}<div class="grid2">${mine.filter(t => !t.folder).map(tmplCard).join('')}</div>` : ''}
-  ${examples.length ? `<div class="sechead"><h2>Example routines</h2></div><div class="grid2">${examples.map(tmplCard).join('')}</div>` : ''}`;
+  ${mine.some(t => !t.folder) ? `${folders.length ? '<div class="eyebrow">Unorganized</div>' : ''}<div class="grid2">${mine.filter(t => !t.folder).map(tmplCard).join('')}</div>` : ''}`;
 }
 function ringHTML(lv) { const r = 30, c = 2 * Math.PI * r; return `<div class="ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="6"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - lv.pct)}"/></svg><div class="lv"><small>Level</small>${lv.level}</div></div>`; }
 A.newFolder = async () => { const n = await promptDlg('New folder', '', 'e.g. Push / Pull / Legs'); if (!n) return; S.profile.folders = [...new Set([...(S.profile.folders || []), n])]; save('profile', 'main'); toast(`Folder "${n}" ready — assign routines to it from their menu`); };
@@ -40,6 +38,7 @@ A.tmplMenu = id => {
     <button onclick="A.closeLayer();A.exportRoutine('${id}')">${I.copy} Export / share as text</button>
     ${isEx ? '' : `<button onclick="A.closeLayer();A.dupTemplate('${id}')">${I.copy} Duplicate</button>
     <button onclick="A.closeLayer();A.dailySheet('${id}')">${I.clock} ${t.daily ? 'Daily routine & reminder (on)' : 'Make it a daily, with a reminder'}</button>
+    <button onclick="A.closeLayer();A.combineRoutineWith('${id}')">${I.link} Combine with…</button>
     <button onclick="A.closeLayer();A.moveTemplate('${id}')">${I.note} Move to folder</button>
     <button class="danger" onclick="A.closeLayer();A.delTemplate('${id}')">${I.trash} Delete routine</button>`}
   </div>`);

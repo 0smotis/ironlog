@@ -1,6 +1,6 @@
 # IronLog — Handoff Note
 
-_Last updated: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
+_Last updated: December 14, 2026 (mobility countdown/no-timer, editable mode and ready-made flows, examples as own routines, combine routines/workouts); earlier: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
 
 IronLog is Noah's personal workout tracker. It's modeled on the STRONG app, with more customization and more incentives: XP, streaks, goals, badges and figurines. Calisthenics and hybrid training are first-class, alongside barbell work.
 
@@ -276,6 +276,15 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 - **Logging:** a standalone flow is saved as a mobility session: `xp.mobility` + minutes, green on the calendars, never counts toward the weekly target, tonnage or sets-by-muscle. Ending early offers "Save what I did". A mobility daily goal ticks itself from the minutes logged.
 - **Library:** 38 new drills under the Mobility body part (plus mobility data on 24 existing stretches and activation drills).
 
+### Added 2026-12-14 (Noah's requests)
+
+- **Countdown in the guided runner** (`settings.mobility.lead` = get-ready seconds before each drill, default 5, 0 = none; `.switchLead` = between sides, default 5; `.timer` = `'count'` | `'none'`). With **No timer** a drill's clock counts up from 0 with "aim 0:45" under it and only moves on when you tap Done (a hold logs the time actually held); no +15, and the phone's alarm isn't set. Controls: the timer button at the top of the runner (switching timer mode applies to the drill on screen at once; countdown lengths from the next drill) and Settings → Mobility → Countdown. `ui/sequence.js`: `flowOpenStep/flowSegPause/flowSegSetOpen`, `mobTimingHTML`. The hold timer and interval blocks are unchanged.
+- **Edit the daily mobility flow:** a pencil on every mobility daily goal (Home and the Mobility tab's Daily card) opens its drills in the flow editor (`A.mobGoalEdit`). A goal that builds a mode gets its own saved flow on Save (`g.mobility.flowId`).
+- **Edit Express / Standard / Deep and the ready-made flows:** the Mobility tab's preview has **Edit**: change, swap (new ⇄ button per drill), reorder, add or remove drills, then Start without saving, Save, or tick **Use as my Standard** (`settings.mobility.my = { standard: flowId }`, optional). With a pin the tab shows "My Standard" for that mode (link to build one from the session for this visit, or stop using it), and a mobility goal set to that mode runs it. Ready-made flows now edit **in place**: the edit is stored in `mobilityRoutines` under the preset's own id (which `mobFlowById` already preferred); **Restore the original** archives it. `mobSavedFlows()` leaves those out; `mobPresetsView()` is the ready-made list with your edits. Editor also has a time box for rep drills.
+- **Example routines are gone:** seed `examples-own-1` (`core/migrate.js` `seedExamplesAsOwn`) turns every example routine that wasn't hidden or already copied into your own routine with no folder, keeping its id (so a week plan naming one still works), and lists every example id in `profile.hiddenEx` so a deleted one never comes back. Home has no Example section; routines without a folder show under **Unorganized**.
+- **Combine:** routines (hold → Combine, or a routine's menu → Combine with…) make a new routine in the picked order: sets, rest, roles/targets, supersets (renumbered so neighbours never merge) and interval blocks come along; cap/fit, daily and reminders don't; option to remove the originals. Workouts (History: hold → Combine, or a workout's menu → Combine with…) become one workout from the first start to the last finish, keeping the earliest id, the summed XP and all sets; plan/completion/status are dropped; PRs are re-checked; mobility drills from a mobility session joined to lifting keep `role: 'mobility'`. Optional new field `combinedFrom` (ids). `domain/bulk.js` `combineRoutines`, `combineWorkouts`, `bulkJoin`; UI in `ui/combine.js`.
+- Tests: `tests/combine.test.mjs` (6).
+
 ### Prescriptions & session time (Phase 4A)
 
 - **Role and target per exercise** (routine editor): a role chip (Automatic, Main, Secondary, Accessory, Skill, Conditioning, Warm-up, Mobility) and a "Target & progression" sheet: scheme (linear, double progression, undulating H/M/L, RPE-based, calisthenics chain, timed holds, density), rep or hold range, target RPE/RIR, increment, priority 1–3 and lock. The workout shows "Target 6–10 reps @ RPE 8" under the exercise. Auto-regulation itself (changing loads from these) is Phase 5.
@@ -357,7 +366,8 @@ The key is a PKCS12 file with alias `ironlog`. The values are in the private set
 
 ## 7. Status and open items
 
-- **Web artifact behind GitHub (2026-12-10):** commit `ab60b2a` (joint isometrics, balance, posture/neck/low-back routines) is pushed and the phone page updates itself, but the artifact was not republished: the live artifact was larger than any GitHub build, so it may hold unshipped work from another session. Republish `dist/artifact.html` once that work is merged.
+- **Plan test flake:** `plan.test.mjs` "kind: mobility sessions stay out of the weekly count…" fails when run in the first ~2.5 hours of the week (its sample workouts are dated 1–2.5 h ago and land in last week). Not a code bug.
+- **Web artifact behind GitHub (2026-12-10, still held 2026-12-14):** commit `ab60b2a` (joint isometrics, balance, posture/neck/low-back routines) is pushed and the phone page updates itself, but the artifact was not republished: the live artifact was larger than any GitHub build, so it may hold unshipped work from another session. Republish `dist/artifact.html` once that work is merged.
 - **Waiting to ship:**
   - The timed-set timer and the swipe-proof banner are written to the repo; they need **Commit → Push**.
   - The banner change needs the new APK build. Its behavior on a real phone hasn't been tested yet.

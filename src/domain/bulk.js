@@ -55,3 +55,74 @@ function bulkSetType(xs, keys, type) {
   bulkSetKeys(keys).forEach(([i, j]) => { const s = xs[i] && xs[i].sets[j]; if (s) { s.type = type; n++; } });
   return n;
 }
+
+/* ---- combining (added 2026-12-14) ---- */
+// Superset groups after joining exercise lists: every source keeps its own groups (keyed by source + old ss id), and
+// group ids are handed out 1, 2, 3, 1… so two groups that end up next to each other never share an id and merge.
+function bulkRegroup(xs) {
+  const ids = {}; let next = 0, prevG = 0;
+  xs.forEach(x => {
+    const key = x._g; delete x._g;
+    if (!key) { x.ss = 0; prevG = 0; return; }
+    if (!ids[key]) { let g = (next % 3) + 1; if (g === prevG) g = (g % 3) + 1; ids[key] = g; next = g; }
+    x.ss = ids[key]; prevG = x.ss;
+  });
+  bulkSsTidy(xs);
+}
+// Joins exercise lists in order. Every exercise gets a fresh slot id and each source's interval blocks follow their
+// own exercises. sources: [{ exercises, blocks?, role? (given to exercises that have none) }]
+function bulkJoin(sources) {
+  const exercises = [], blocks = [];
+  sources.forEach((src, k) => {
+    const map = {};
+    (src.exercises || []).forEach(x => {
+      const c = JSON.parse(JSON.stringify(x)), sid = newSlotId();
+      if (x.slotId) map[x.slotId] = sid; c.slotId = sid; c._g = x.ss ? k + ':' + x.ss : 0;
+      if (src.role && !c.role) c.role = src.role;
+      exercises.push(c);
+    });
+    (src.blocks || []).forEach(b => { const ids = (b.slotIds || []).map(id => map[id]).filter(Boolean); if (ids.length) blocks.push({ ...JSON.parse(JSON.stringify(b)), id: newBlockId(), slotIds: ids }); });
+  });
+  bulkRegroup(exercises);
+  return { exercises, blocks };
+}
+function bulkJoinNames(list) { return [...new Set(list.map(x => String(x.name || '').trim()).filter(Boolean))].join(' + ') || 'Combined'; }
+
+// A new routine made of several routines, in the order given. The originals are not touched.
+// Kept: each exercise as written (sets, rest, notes, role, target), supersets and interval blocks; the folder when all
+// share one; kind 'mobility' when all are; the first warm-up and the last cool-down attached. Not carried over: the
+// time cap and its fit (it was made for one routine), daily status and reminders, last used.
+function combineRoutines(list, { name, id = uid(), now = Date.now() } = {}) {
+  const ts = (list || []).filter(t => t && Array.isArray(t.exercises)); if (!ts.length) return null;
+  const { exercises, blocks } = bulkJoin(ts);
+  const folders = [...new Set(ts.map(t => t.folder || ''))];
+  const t = { id, name: String(name || '').trim() || bulkJoinNames(ts), folder: folders.length === 1 ? folders[0] : '', exercises, createdAt: now, updatedAt: now };
+  if (blocks.length) t.blocks = blocks;
+  if (ts.every(x => x.kind === 'mobility')) t.kind = 'mobility';
+  const pre = ts.find(x => x.mobility && Object.prototype.hasOwnProperty.call(x.mobility, 'pre'));
+  const post = ts.slice().reverse().find(x => x.mobility && Object.prototype.hasOwnProperty.call(x.mobility, 'post'));
+  if (pre || post) { t.mobility = {}; if (pre) t.mobility.pre = pre.mobility.pre; if (post) t.mobility.post = post.mobility.post; }
+  return t;
+}
+
+// One finished workout made of several, in time order: it keeps the earliest one's id, runs from the earliest start
+// to the latest finish, and holds every exercise and set. The caller deletes the others and recomputes PRs.
+// XP stays the sum of the originals (base + bonus), so nothing earned is lost. The plan, completion and status are
+// dropped (they described one routine). A mobility session joined to lifting keeps its drills as cool-down / warm-up
+// drills (role 'mobility'), so they stay out of volume and set counts.
+function combineWorkouts(list, { name, now = Date.now() } = {}) {
+  const ws = (list || []).filter(w => w && w.end && Array.isArray(w.exercises)).sort((a, b) => a.start - b.start); if (ws.length < 2) return null;
+  const kinds = ws.map(workoutKind), allMob = kinds.every(k => k === 'mobility');
+  const { exercises, blocks } = bulkJoin(ws.map((w, k) => ({ exercises: w.exercises, blocks: w.blocks, role: !allMob && kinds[k] === 'mobility' ? 'mobility' : '' })));
+  const first = ws[0], out = {
+    id: first.id, name: String(name || '').trim() || bulkJoinNames(ws), templateId: (ws.find(w => w.templateId) || {}).templateId || null,
+    daily: ws.every(w => w.daily), start: first.start, end: Math.max(...ws.map(w => w.end)),
+    notes: ws.map(w => String(w.notes || '').trim()).filter(Boolean).join('\n'), exercises, updatedAt: now,
+    xp: ws.reduce((a, w) => a + (+w.xp || 0), 0), xpBonus: ws.reduce((a, w) => a + (+w.xpBonus || 0), 0), combinedFrom: ws.map(w => w.id),
+  };
+  if (blocks.length) out.blocks = blocks;
+  if (allMob) out.kind = 'mobility';
+  else if (!kinds.includes('strength')) out.kind = 'conditioning';
+  const pid = (ws.find(w => w.programId) || {}).programId; if (pid) out.programId = pid;
+  return out;
+}

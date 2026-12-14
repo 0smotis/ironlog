@@ -54,9 +54,41 @@ function flowRemainingSec() {
   const F = UI.flow; if (!F) return 0; let s = 0;
   F.queue.forEach((it, i) => {
     if (i < F.idx) return; const x = flowX(it); if (!x) return;
-    x.sets.forEach((z, j) => { if (z.done) return; if (i === F.idx && j === F.j && F.phase === 'run') s += cdLeft(F.seg) / 1000; else s += flowItemSec(x, j) + FLOW_LEAD; });
+    x.sets.forEach((z, j) => { if (z.done) return; if (i === F.idx && j === F.j && F.phase === 'run') s += F.seg.open ? Math.max(0, F.seg.total - flowOpenEl(F.seg) / 1000) : cdLeft(F.seg) / 1000; else s += flowItemSec(x, j) + mobLeadSec(j > 0 ? 'switch' : 'next'); });
   });
   return s;
+}
+
+// No-timer mode (settings.mobility.timer 'none'): the segment gets open: true. The lead-in still counts down, then a
+// clock counts up from startAt until Done is tapped; it never ends by itself and the phone's alarm is not set.
+// paused: { el } holds the time already done while paused.
+function flowOpenEl(st, now = Date.now()) { return st.paused ? (st.paused.el ?? 0) : st.leadEnd && now < st.leadEnd ? 0 : Math.max(0, now - st.startAt); }
+function flowOpenStep(st, now = Date.now()) {
+  if (st.paused) return { phase: 'paused', secs: Math.floor(flowOpenEl(st, now) / 1000), el: flowOpenEl(st, now), pct: 0 };
+  let started = false;
+  if (st.leadEnd) { const r = cdStep(st, now); if (r.phase === 'lead') return r; started = true; } // lead-in ticks and the start sound
+  const el = flowOpenEl(st, now);
+  return { phase: 'run', secs: Math.floor(el / 1000), el, pct: clamp(el / (Math.max(1, st.total) * 1000), 0, 1), started };
+}
+function flowSegStep(st) { return st.open ? flowOpenStep(st) : cdStep(st); }
+function flowSegPause(st, now = Date.now()) {
+  if (!st.open) { cdPause(st, now); return; }
+  if (st.paused) { st.startAt = now - (st.paused.el ?? 0); st.paused = null; st.leadEnd = 0; }
+  else { st.paused = { el: flowOpenEl(st, now) }; st.leadEnd = 0; }
+}
+// Switches the drill on screen between counting down and no timer, keeping the time already done.
+function flowSegSetOpen(st, open, now = Date.now()) {
+  if (!!st.open === open) return;
+  const leading = !st.paused && st.leadEnd && now < st.leadEnd;
+  if (open) {
+    if (!leading) { const done = st.paused ? Math.max(0, st.total * 1000 - st.paused.left) : Math.max(0, now - (st.end - st.total * 1000)); if (st.paused) st.paused = { el: done }; else st.startAt = now - done; }
+    st.open = true;
+  } else {
+    const done = leading ? 0 : flowOpenEl(st, now);
+    if (st.paused) st.paused = { left: Math.max(1000, st.total * 1000 - done) };
+    else st.end = leading ? st.startAt + st.total * 1000 : Math.max(now + 1000, now - done + st.total * 1000);
+    st.open = false; st.lastTick = 0;
+  }
 }
 
 // Starts (or resumes) a flow over the active workout's mobility exercises. o: { roles, title, context, mode }
@@ -80,7 +112,8 @@ function flowBegin(kind, paint = true) {
   const F = UI.flow; if (!F) return;
   const x = flowX(F.queue[F.idx]); if (!x) { flowAdvance({ skip: true }); return; }
   F.j = flowSetIdx(x); F.leadKind = kind; F.phase = 'run'; F.auto = false;
-  cdBegin(F.seg, flowItemSec(x, F.j), kind === 'switch' ? FLOW_SWITCH : FLOW_LEAD);
+  cdBegin(F.seg, flowItemSec(x, F.j), mobLeadSec(kind));
+  F.seg.open = mobTimerOff();
   const tk = (S.settings.mobility || {}).ticks; F.seg.ticks = tk === 'on' ? true : tk === 'off' ? false : null;
   clearInterval(F.t); F.t = setInterval(flowTick, 200);
   if (paint) flowRender();
@@ -92,7 +125,7 @@ function flowTick() {
   const x = flowX(F.queue[F.idx]);
   if (!x) { flowAdvance({ skip: true }); return; } // removed by hand
   if (!x.sets[F.j] || x.sets[F.j].done) { flowAdvance({ resync: true }); return; } // ticked off by hand
-  const r = cdStep(F.seg); flowPaint(r, x);
+  const r = flowSegStep(F.seg); flowPaint(r, x);
   if (r.phase === 'over') flowComplete(true);
 }
 // Logs the current side: full = the countdown ran out; otherwise "Done" was tapped and the time actually held is logged.
@@ -102,7 +135,7 @@ function flowComplete(full) {
   if (x && x.sets[F.j] && !x.sets[F.j].done) {
     const s = x.sets[F.j];
     flowRemember({ reps: s.reps, doneAt: s.doneAt, pr: s.pr });
-    if (exById(x.exId).type === 'dur') s.reps = full ? F.seg.total : Math.max(1, Math.round(F.seg.total - cdLeft(F.seg) / 1000));
+    if (exById(x.exId).type === 'dur') s.reps = full ? F.seg.total : Math.max(1, Math.round(F.seg.open ? flowOpenEl(F.seg) / 1000 : F.seg.total - cdLeft(F.seg) / 1000));
     s.done = true; s.doneAt = late ? F.seg.end : now; s.pr = []; F.done++;
     saveW(300);
   }
@@ -171,6 +204,7 @@ function flowPaint(r, x) {
   const reps = exById(x.exId).type !== 'dur' ? x.sets[F.j].reps : 0, d = mobDrill(x.exId);
   const hold = d && ['static', 'capsule', 'decompress'].includes(d.mob.style);
   const txt = r.phase === 'lead' ? String(r.secs) : fmtDur(r.secs);
+  const goal = document.getElementById('fl_goal'); if (goal) goal.hidden = !F.seg.open || r.phase === 'lead';
   if (t.textContent !== txt) t.textContent = txt;
   if (ph) ph.textContent = r.phase === 'paused' ? 'Paused' : r.phase === 'lead' ? (F.leadKind === 'switch' ? 'Switch sides' : 'Get ready') : reps ? `${reps} reps` : hold ? 'Hold' : 'Move';
   if (ring) ring.style.strokeDashoffset = String(FL_C * (1 - (r.phase === 'lead' ? 0 : r.pct || 0)));
@@ -181,8 +215,8 @@ function flowPaint(r, x) {
 const FL_C = 2 * Math.PI * 88;
 
 /* ---- controls ---- */
-A.flowPause = () => { const F = UI.flow; if (!F || F.phase !== 'run') return; cdPause(F.seg); flowTick(); WN.last = ''; wnSync(true); };
-A.flowAdj = d => { const F = UI.flow; if (!F || F.phase !== 'run') return; cdAdj(F.seg, d); flowTick(); WN.last = ''; wnSync(true); };
+A.flowPause = () => { const F = UI.flow; if (!F || F.phase !== 'run') return; flowSegPause(F.seg); flowTick(); WN.last = ''; wnSync(true); };
+A.flowAdj = d => { const F = UI.flow; if (!F || F.phase !== 'run' || F.seg.open) return; cdAdj(F.seg, d); flowTick(); WN.last = ''; wnSync(true); };
 // Done: during the lead-in, start now; while working, log what was held and move on.
 A.flowDone = () => {
   const F = UI.flow; if (!F || F.phase !== 'run') return;
@@ -205,7 +239,7 @@ A.flowResume = () => {
 A.flowEnd = async () => {
   const F = UI.flow, w = flowW(); if (!F || !w) { flowStop(); A.flowMin(); return; }
   if (F.context !== 'standalone') { flowStop(); UI.stack = []; go('workout', {}, false); toast('Flow stopped · what you did is kept'); return; }
-  if (F.phase === 'run' && !F.seg.paused) cdPause(F.seg);
+  if (F.phase === 'run' && !F.seg.paused) flowSegPause(F.seg);
   const done = w.exercises.reduce((n, x) => n + x.sets.filter(s => s.done).length, 0);
   if (!done) {
     if (await confirmDlg('End this flow?', 'Nothing has been logged yet, so the session will be discarded.', 'End flow', true)) { flowStop(); S.active = null; save('active', 'main'); UI.stack = []; go('home', {}, false); }
@@ -257,6 +291,7 @@ function flowNative(payload) {
   const F = UI.flow, it = F.queue[F.idx], x = flowX(it), name = exById(it.exId).name, side = flowSideLabel(x, F.j);
   payload.title = `${F.title} · drill ${F.idx + 1} of ${F.queue.length}`; payload.text = name + (side ? ' · ' + side : '');
   if (F.phase !== 'run' || F.seg.paused) { payload.restEndMs = 0; payload.restTotalMs = 0; payload.title = (F.phase === 'wait' ? 'Up next · ' : 'Paused · ') + name; }
+  else if (F.seg.open) { payload.restEndMs = 0; payload.restTotalMs = 0; payload.title = 'Now · ' + name; payload.text = (side ? side + ' · ' : '') + 'no timer, tap Done in IronLog'; }
   else { Object.assign(payload, mobAlert()); payload.restEndMs = F.seg.end; payload.restTotalMs = F.seg.total * 1000; payload.restTitle = name + (side ? ' · ' + side : ''); payload.restOverTitle = `Time! ${name} done`; payload.restOverText = 'Open IronLog for the next drill'; }
   payload.canComplete = false; payload.completeRestSec = 0;
   return true;
@@ -266,11 +301,39 @@ function flowAction(d) {
   if (!flowOn()) return false;
   const F = UI.flow, a = d.action;
   if (a === 'restSkip') { A.flowDone(); return true; }
-  if ((a === 'restMinus' || a === 'restPlus') && F.phase === 'run' && !F.seg.paused && d.restEndMs > 0) {
+  if ((a === 'restMinus' || a === 'restPlus') && F.phase === 'run' && !F.seg.paused && !F.seg.open && d.restEndMs > 0) {
     const delta = Math.round((d.restEndMs - F.seg.end) / 1000); F.seg.end = d.restEndMs; F.seg.total = Math.max(1, F.seg.total + delta); F.seg.lastTick = 0; flowTick(); WN.last = ''; wnSync(true); return true;
   }
   return a === 'restSync' || a === 'complete';
 }
+
+/* ---- countdown settings: the runner's timer button and Settings → Mobility share these controls ---- */
+const MOB_LEAD_OPTS = [0, 3, 5, 10, 15];
+function mobTimingHTML() {
+  const m = S.settings.mobility || {}, lead = mobLeadSec('next'), sw = mobLeadSec('switch'), off = mobTimerOff();
+  const chips = (key, cur) => `<div class="chips">${MOB_LEAD_OPTS.map(v => `<button class="chip ${cur === v ? 'on' : ''}" onclick="A.mobTimingSet('${key}',${v})">${v ? v + ' s' : 'Off'}</button>`).join('')}<button class="chip ${MOB_LEAD_OPTS.includes(cur) ? '' : 'on'}" onclick="A.mobTimingCustom('${key}')">${MOB_LEAD_OPTS.includes(cur) ? 'Custom' : cur + ' s'}</button></div>`;
+  return `<div class="stack" style="gap:6px"><span>Drill timer<div class="small muted">${off ? 'No countdown: a clock counts up and you tap Done when you\'re finished' : 'Each drill counts down and moves on by itself'}</div></span><div class="seg" style="width:auto"><button class="${off ? '' : 'on'}" onclick="A.mobTimingSet('timer','count')">Count down</button><button class="${off ? 'on' : ''}" onclick="A.mobTimingSet('timer','none')">No timer</button></div></div>
+    <div class="stack" style="gap:6px"><span>Get-ready countdown<div class="small muted">Before each drill · Off starts it straight away</div></span>${chips('lead', lead)}</div>
+    <div class="stack" style="gap:6px"><span>Switch sides<div class="small muted">Between the left and right side of a drill</div></span>${chips('switchLead', sw)}</div>`;
+}
+function mobTimingBox() { return `<div class="stack mobtiming" style="gap:12px">${mobTimingHTML()}</div>`; }
+A.flowTiming = () => {
+  sheet(`<h2>Countdown</h2>${mobTimingBox()}<div class="small muted">Saved for every flow · also in Settings → Mobility. Countdown lengths apply from the next drill.</div><button class="btn primary block" onclick="A.closeLayer()">Done</button>`);
+};
+A.mobTimingSet = (k, v) => {
+  if (k === 'timer') v = v === 'none' ? 'none' : 'count'; else v = clamp(Math.round(+v || 0), 0, 60);
+  S.settings.mobility = { ...S.settings.mobility, [k]: v }; save('settings', 'main');
+  const F = UI.flow;
+  if (k === 'timer' && F && F.phase === 'run' && flowW()) { flowSegSetOpen(F.seg, v === 'none'); WN.last = ''; wnSync(true); }
+  const lay = $('#layer').lastElementChild, box = lay && lay.querySelector('.mobtiming');
+  if (box) box.outerHTML = mobTimingBox(); // the runner's sheet: refresh it in place
+  render();
+};
+A.mobTimingCustom = async k => {
+  const cur = mobLeadSec(k === 'switchLead' ? 'switch' : 'next'), v = await promptDlg(k === 'lead' ? 'Get-ready countdown (seconds)' : 'Switch sides (seconds)', String(cur), '0–60');
+  if (v === null || v === '') return; if (isNaN(+v)) { toast('Enter a number of seconds'); return; }
+  A.mobTimingSet(k, v);
+};
 
 /* ---- the runner screen ---- */
 function vFlow() {
@@ -287,15 +350,15 @@ function vFlow() {
   return `<div class="flowv" id="flowv" data-ph="${waiting ? 'wait' : 'lead'}">
     <div class="ftop"><button class="iconbtn" onclick="A.flowMin()" aria-label="Back to the workout">${I.down}</button>
       <div style="flex:1;min-width:0"><div class="eyebrow">${esc(F.title)}</div><div class="small muted">Drill ${F.idx + 1} of ${n} · <span id="fl_rem">${fmtDur(flowRemainingSec())}</span> left</div></div>
-      <button class="btn sm ghost" onclick="A.flowEnd()">End</button></div>
+      <button class="iconbtn" onclick="A.flowTiming()" aria-label="Countdown settings">${I.timer}</button><button class="btn sm ghost" onclick="A.flowEnd()">End</button></div>
     <div class="fdots">${dots}</div>
     ${exFigure(it.exId)}
     <div class="fname">${esc(ex.name)}</div>
     <div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap">${side ? `<span class="pill acc">${side}</span>` : ''}${reps ? `<span class="pill">${reps} reps</span>` : ''}<span class="pill">${esc(tgt)}</span></div>
     ${cue ? `<p class="fcue">${esc(cue)}</p>` : ''}
     ${waiting ? `<div class="fwait"><div class="small muted">${F.auto ? 'Paused while your phone was locked' : F.leadKind === 'switch' ? 'Next: the other side' : 'Ready when you are'}</div><button class="btn primary block" style="min-height:56px;font-size:17px" onclick="A.flowNext()">${I.play} ${F.leadKind === 'switch' ? 'Start the other side' : 'Start'}</button>${flowBackBtn()}</div>`
-      : `<div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="fl_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="fl_ph">Get ready</div><div class="ft" id="fl_t">${FLOW_LEAD}</div></div></div>
-      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button><button class="btn" onclick="A.flowAdj(15)">+15</button><button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>${flowBackBtn()}`}
+      : `<div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="fl_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="fl_ph">Get ready</div><div class="ft" id="fl_t">${F.seg.leadEnd ? Math.max(0, Math.ceil((F.seg.leadEnd - Date.now()) / 1000)) : F.seg.open ? '0:00' : fmtDur(F.seg.total)}</div><div class="small muted" id="fl_goal" ${F.seg.open && !F.seg.leadEnd ? '' : 'hidden'}>aim ${fmtDur(F.seg.total)}</div></div></div>
+      <div class="fctl"><button class="btn" id="fl_pause" onclick="A.flowPause()">Pause</button>${F.seg.open ? '' : '<button class="btn" onclick="A.flowAdj(15)">+15</button>'}<button class="btn good" onclick="A.flowDone()">Done</button><button class="btn ghost" onclick="A.flowSkip()">Skip</button></div>${flowBackBtn()}`}
     ${nx ? `<div class="fnext small"><span class="muted">Next up</span> <b>${esc(exById(nx.exId).name)}</b></div>` : `<div class="fnext small muted">Last drill</div>`}
   </div>`;
 }

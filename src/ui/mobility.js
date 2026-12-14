@@ -122,38 +122,42 @@ A.mobSessionSheet = () => {
 };
 
 /* ---- Mobility screen ---- */
-function mobUI() { if (!UI.mob) UI.mob = { mode: mobDefaultMode('standalone'), forId: 'auto', targets: null, seed: 0 }; return UI.mob; }
+function mobUI() { if (!UI.mob) UI.mob = { mode: mobDefaultMode('standalone'), forId: 'auto', targets: null, seed: 0, built: false }; return UI.mob; }
 A.openMobility = (p = {}) => { const m = mobUI(); if (p.mode && MOB_MODES[p.mode]) m.mode = p.mode; go('mobility'); };
 function mobForExercises(m) {
   if (m.forId === 'rest') return { name: 'Rest day', exercises: [] };
   if (m.forId !== 'auto') { const t = routineById(m.forId); if (t) return { name: t.name, exercises: t.exercises }; m.forId = 'auto'; }
   const s = mobSession(); return { name: s.source === 'none' ? 'Rest day' : s.name, exercises: s.exercises, source: s.source };
 }
+// The flow shown for the picked mode: your own version of the mode when you pinned one ("My Standard"), unless you
+// asked for a built one this visit; otherwise built from the session and areas.
 function mobPreview() {
-  const m = mobUI(), sess = mobForExercises(m);
+  const m = mobUI(), sess = mobForExercises(m), my = !m.built && mobMyFlow(m.mode);
+  if (my) return { sess, my, flow: { ...mobFlowCopy(my), targets: (my.targets || []).slice() } };
   return { sess, flow: buildFlow({ mode: m.mode, context: 'standalone', exercises: sess.exercises, targets: m.targets, seed: dateKey(Date.now()) + ':' + m.seed }) };
 }
 function vMobility() {
-  const m = mobUI(), { sess, flow } = mobPreview(), auto = !m.targets;
+  const m = mobUI(), { sess, flow, my } = mobPreview(), auto = !m.targets, L = MOB_MODES[m.mode].label, myAny = mobMyFlow(m.mode);
   const routines = Object.values(S.templates).filter(t => !t.example && t.kind !== 'mobility').sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).slice(0, 12);
   const autoLabel = m.forId === 'auto' ? (sess.source === 'active' ? `Now: ${sess.name}` : sess.source === 'plan' ? `Today: ${sess.name}` : sess.source === 'done' ? `Done today: ${sess.name}` : 'Today: rest day') : 'Today';
   const todayMin = mobilityMinutesOn(dateKey(Date.now()));
-  const mine = mobSavedFlows(), presets = mobPresets();
-  const card = r => `<button class="card stack" style="text-align:left;gap:4px" onclick="A.mobFlowMenu('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · ${r.steps.length} drills${r.targets && r.targets.length ? ' · ' + esc(mobTargetsText(r.targets)) : ''}</div></button>`;
+  const mine = mobSavedFlows(), presets = mobPresetsView();
+  const card = r => { const pins = mobMyModesOf(r.id); return `<button class="card stack" style="text-align:left;gap:4px" onclick="A.mobFlowMenu('${r.id}')"><div class="row between"><b>${esc(r.name)}</b><span class="small muted tnum">${mobMin(r.estSec)}</span></div><div class="small muted">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · ${r.steps.length} drills${r.targets && r.targets.length ? ' · ' + esc(mobTargetsText(r.targets)) : ''}${r.edited ? ' · edited' : ''}${pins.length ? ` · my ${pins.map(k => MOB_MODES[k].label).join(', ')}` : ''}</div></button>`; };
   return `${topbar('Mobility', { back: UI.stack.length > 0, sub: todayMin ? `${todayMin} min logged today` : 'Time-adaptive warm-ups and recovery' })}
   ${mobTodayCard()}
   <div class="seg mobmodes">${MOB_MODE_ORDER.map(k => `<button class="${m.mode === k ? 'on' : ''}" onclick="A.mobMode('${k}')"><b>${MOB_MODES[k].label}</b><small>${MOB_MODES[k].span}</small></button>`).join('')}</div>
-  <div class="card stack" style="gap:10px">
+  ${my ? `<div class="card stack" style="gap:8px"><div class="row between"><b>My ${esc(L)}</b><span class="pill acc">Your own</span></div><div class="small muted">This mode runs your own flow, "${esc(my.name)}". Edit it below, or build one from today's session instead.</div><div class="row" style="gap:12px;flex-wrap:wrap"><button class="link" onclick="A.mobBuilt(true)">Build one from the session</button><button class="link" onclick="A.mobUnpin()">Stop using my ${esc(L)}</button></div></div>` : `<div class="card stack" style="gap:10px">
+    ${myAny ? `<div class="row between small"><span class="muted">Built for this visit</span><button class="link" onclick="A.mobBuilt(false)">Use my ${esc(L)}</button></div>` : ''}
     <div class="row between"><span class="small"><b>For</b></span><select class="f" style="width:auto;min-height:34px;max-width:65%" onchange="A.mobFor(this.value)">
       <option value="auto" ${m.forId === 'auto' ? 'selected' : ''}>${esc(autoLabel)}</option><option value="rest" ${m.forId === 'rest' ? 'selected' : ''}>Rest day / desk break</option>
       ${routines.map(t => `<option value="${t.id}" ${m.forId === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>
     <div class="row between"><span class="small muted">${auto ? 'Areas picked from the session' : 'Your areas'}</span>${auto ? '' : '<button class="link" onclick="A.mobAuto()">Use the session</button>'}</div>
     <div class="chips">${MOB_TARGETS.map(t => `<button class="chip ${flow.targets.includes(t) ? 'on' : ''}" onclick="A.mobTarget('${t}')">${MOB_TARGET_LABEL[t]}</button>`).join('')}</div>
-  </div>
+  </div>`}
   <div class="card stack" style="gap:8px">
-    <div class="row between"><div><b>${esc(flow.name)}</b><div class="small muted">${flow.steps.length} drills · about ${mobMin(flow.estSec)}</div></div><button class="btn xs soft" onclick="A.mobShuffle()">${I.swap} Shuffle</button></div>
+    <div class="row between"><div><b>${esc(flow.name)}</b><div class="small muted">${flow.steps.length} drills · about ${mobMin(flow.estSec)}</div></div><div class="row" style="gap:6px"><button class="btn xs soft" onclick="A.mobEditPreview()">${I.edit} Edit</button>${my ? '' : `<button class="btn xs soft" onclick="A.mobShuffle()">${I.swap} Shuffle</button>`}</div></div>
     <div class="list">${flow.steps.map((s, i) => `<div class="item"><span class="mobn">${i + 1}</span><div class="main"><div class="title">${esc(exById(s.exId).name)}</div><div class="sub">${esc(mobStepText(s))} · ${esc(mobTargetsText((mobDrill(s.exId) || { mob: { targets: [] } }).mob.targets))}</div></div><button class="iconbtn" onclick="A.openEx('${s.exId}')" aria-label="Exercise details">${I.chev}</button></div>`).join('') || '<div class="empty">No drills match. Pick another area.</div>'}</div>
-    <div class="row" style="gap:8px"><button class="btn soft block" onclick="A.mobSavePreview()">${I.copy} Save as flow</button><button class="btn primary block" onclick="A.mobStartPreview()">${I.play} Start</button></div>
+    <div class="row" style="gap:8px">${my ? '' : `<button class="btn soft block" onclick="A.mobSavePreview()">${I.copy} Save as flow</button>`}<button class="btn primary block" onclick="A.mobStartPreview()">${I.play} Start</button></div>
   </div>
   <div class="sechead"><h2>Saved flows</h2><button class="link" onclick="A.mobEdit()">+ New flow</button></div>
   ${mine.length ? `<div class="grid2">${mine.map(card).join('')}</div>` : '<div class="empty">Save a flow you like, or build your own.</div>'}
@@ -175,6 +179,15 @@ A.mobTarget = t => {
   if (!m.targets.length) m.targets = null; render();
 };
 A.mobStartPreview = () => mobRunStandalone(mobPreview().flow);
+A.mobBuilt = on => { mobUI().built = !!on; render(); };
+A.mobUnpin = () => { const m = mobUI(); if (mobSetMy(m.mode, null)) save('settings', 'main'); m.built = false; toast(`${MOB_MODES[m.mode].label} is built from your session again`); render(); };
+// Edit: your own version opens as itself; a built flow opens as a new flow you can start, save, or keep as your mode.
+A.mobEditPreview = () => {
+  const m = mobUI(), { flow, my } = mobPreview();
+  if (my) { A.mobEdit(my.id); return; }
+  UI.mobEdit = { id: null, ...mobFlowCopy(flow), name: m.mode === 'standard' && flow.name === 'Standard mobility' ? 'My Standard' : flow.name, pin: m.mode, fromMode: m.mode };
+  go('mobEdit');
+};
 A.mobSavePreview = async () => {
   const f = mobPreview().flow, name = await promptDlg('Name this flow', f.name); if (name === null) return;
   const id = saveMobFlow({ ...f, name: name || f.name }); save('mobilityRoutines', id); toast('Flow saved'); render();
@@ -184,56 +197,106 @@ A.mobGoalStart = id => {
   const g = S.dailyGoals[id]; if (!g) return; const mg = g.mobility || {};
   const f = goalMobFlow(g); if (f) { mobRunStandalone(mobFlowCopy(f)); return; }
   if (mg.flowId) toast(`The flow this goal used was deleted: building a ${MOB_MODES[mg.mode] ? MOB_MODES[mg.mode].label : 'Express'} flow instead`, 4000);
+  const my = mobMyFlow(MOB_MODES[mg.mode] ? mg.mode : 'express'); if (my && !(mg.targets && mg.targets.length)) { mobRunStandalone(mobFlowCopy(my)); return; }
   const sess = mobSession();
   mobRunStandalone(buildFlow({ mode: MOB_MODES[mg.mode] ? mg.mode : 'express', context: 'standalone', exercises: sess.exercises, targets: mg.targets, seed: dateKey(Date.now()) }));
 };
+// "Edit" on a mobility daily goal (Home and the Mobility tab): edits the drills Start runs. A goal on a saved or
+// ready-made flow edits that flow; a goal that builds a mode edits your own version of the mode if you have one,
+// else today's built flow, which is saved as the goal's own flow.
+A.mobGoalEdit = id => {
+  const g = S.dailyGoals[id]; if (!g) return; const mg = g.mobility || {}, f = goalMobFlow(g);
+  if (f) { A.mobEdit(f.id); return; }
+  const mode = MOB_MODES[mg.mode] ? mg.mode : 'express', my = mobMyFlow(mode);
+  if (my && !(mg.targets && mg.targets.length)) { A.mobEdit(my.id); return; }
+  const built = buildFlow({ mode, context: 'standalone', exercises: mobSession().exercises, targets: mg.targets, seed: dateKey(Date.now()) });
+  UI.mobEdit = { id: null, ...mobFlowCopy(built), name: g.title || built.name, goalId: id };
+  go('mobEdit');
+};
 A.mobFlowMenu = id => {
-  const r = mobFlowById(id); if (!r) return;
-  sheet(`<h2>${esc(r.name)}</h2><div class="small muted" style="margin-top:-6px">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · about ${mobMin(r.estSec)}${r.builtin ? ' · ready-made' : ''}</div>
+  const r = mobFlowById(id); if (!r) return; const preset = mobIsPreset(id), edited = mobPresetEdited(id);
+  sheet(`<h2>${esc(r.name)}</h2><div class="small muted" style="margin-top:-6px">${MOB_MODES[r.mode] ? MOB_MODES[r.mode].label : ''} · about ${mobMin(r.estSec)}${preset ? edited ? ' · ready-made, edited by you' : ' · ready-made' : ''}</div>
   <div class="stack" style="gap:6px">${r.steps.map(s => `<div class="row between small"><span>${esc(exById(s.exId).name)}</span><span class="muted">${esc(mobStepText(s))}</span></div>`).join('')}</div>
   <button class="btn primary block" onclick="A.closeLayer();A.mobStartFlow('${id}')">${I.play} Start</button>
-  <div class="menu"><button onclick="A.closeLayer();A.mobEdit('${id}')">${I.edit} ${r.builtin ? 'Copy & edit' : 'Edit flow'}</button>${r.builtin ? '' : `<button class="danger" onclick="A.closeLayer();A.mobDelete('${id}')">${I.trash} Delete flow</button>`}</div>`);
+  <div class="menu"><button onclick="A.closeLayer();A.mobEdit('${id}')">${I.edit} Edit flow</button>${preset ? `<button onclick="A.closeLayer();A.mobCopy('${id}')">${I.copy} Copy & edit</button>${edited ? `<button onclick="A.closeLayer();A.mobRestore('${id}')">${I.back} Restore the original</button>` : ''}` : `<button onclick="A.closeLayer();A.mobCopy('${id}')">${I.copy} Duplicate</button><button class="danger" onclick="A.closeLayer();A.mobDelete('${id}')">${I.trash} Delete flow</button>`}</div>`);
+};
+A.mobCopy = id => { const r = mobFlowById(id); if (!r) return; UI.mobEdit = { id: null, ...mobFlowCopy(r), name: r.name + ' (my copy)' }; go('mobEdit'); };
+A.mobRestore = async id => {
+  const r = S.mobilityRoutines[id], p = mobPresets().find(x => x.id === id); if (!r || !p) return;
+  if (!(await confirmDlg('Restore the original?', `Your changes to "${p.name}" are dropped and the ready-made version comes back.`, 'Restore'))) return;
+  r.archived = true; r.updatedAt = Date.now(); save('mobilityRoutines', id); toast(`${p.name} restored`); if (UI.view === 'mobEdit') { UI.mobEdit = null; back(); } else render();
 };
 A.mobStartFlow = id => { const r = mobFlowById(id); if (r) mobRunStandalone(mobFlowCopy(r)); };
 A.mobDelete = async id => {
   const r = S.mobilityRoutines[id]; if (!r) return;
   if (!(await confirmDlg('Delete flow?', `"${r.name}" will be removed. Sessions you already did stay in your history.`, 'Delete', true))) return;
-  r.archived = true; r.updatedAt = Date.now(); save('mobilityRoutines', id); render();
+  r.archived = true; r.updatedAt = Date.now(); save('mobilityRoutines', id);
+  let unpinned = false; mobMyModesOf(id).forEach(k => { if (mobSetMy(k, null)) unpinned = true; }); if (unpinned) save('settings', 'main');
+  render();
 };
 
 /* ---- Mobility editor ---- */
+// Edits a flow in place: your own flows, and ready-made ones too (stored as your version under the same id).
+// UI.mobEdit = { id, name, mode, context, targets, steps, pin? (keep as my <mode>), goalId? (attach to that goal) }
 A.mobEdit = (id = null) => {
   const r = id ? mobFlowById(id) : null;
-  UI.mobEdit = r ? { id: r.builtin ? null : r.id, ...mobFlowCopy(r), name: r.builtin ? r.name + ' (my copy)' : r.name } : { id: null, name: '', mode: 'standard', context: 'standalone', targets: [], steps: [] };
+  UI.mobEdit = r ? { id: r.id, ...mobFlowCopy(r), name: r.name, pin: mobMyModesOf(r.id)[0] || null } : { id: null, name: '', mode: 'standard', context: 'standalone', targets: [], steps: [] };
   go('mobEdit');
 };
 function vMobEdit() {
   const e = UI.mobEdit; if (!e) { UI.view = 'mobility'; return vMobility(); }
-  return `${topbar(e.id ? 'Edit flow' : 'New flow', { back: true, right: `<button class="btn primary sm" onclick="A.meSave()">Save</button>` })}
+  const preset = mobIsPreset(e.id), goal = e.goalId && S.dailyGoals[e.goalId];
+  return `${topbar(e.id ? 'Edit flow' : e.fromMode ? `Edit ${MOB_MODES[e.fromMode].label}` : 'New flow', { back: true, right: `<button class="btn primary sm" onclick="A.meSave()">Save</button>`, sub: preset ? 'Ready-made · your changes replace it, Restore brings it back' : goal ? `Saved as the flow "${goal.title}" starts` : '' })}
   <div class="field"><label class="lab">Name</label><input class="f" value="${esc(e.name)}" placeholder="e.g. Morning hips" oninput="UI.mobEdit.name=this.value"></div>
-  <div class="row" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Mode</label><select class="f" onchange="UI.mobEdit.mode=this.value">${MOB_MODE_ORDER.map(k => `<option value="${k}" ${e.mode === k ? 'selected' : ''}>${MOB_MODES[k].label}</option>`).join('')}</select></div>
+  <div class="row" style="gap:10px"><div class="field" style="flex:1"><label class="lab">Mode</label><select class="f" onchange="UI.mobEdit.mode=this.value;if(UI.mobEdit.pin)UI.mobEdit.pin=this.value;render()">${MOB_MODE_ORDER.map(k => `<option value="${k}" ${e.mode === k ? 'selected' : ''}>${MOB_MODES[k].label}</option>`).join('')}</select></div>
     <div class="field" style="flex:1"><label class="lab">Use it</label><select class="f" onchange="UI.mobEdit.context=this.value"><option value="standalone" ${e.context === 'standalone' ? 'selected' : ''}>On its own</option><option value="pre" ${e.context === 'pre' ? 'selected' : ''}>Before lifting</option><option value="post" ${e.context === 'post' ? 'selected' : ''}>After lifting</option></select></div></div>
   <div class="small muted">${e.steps.length} drills · about ${mobMin(flowEstSec(e.steps))}</div>
-  ${e.steps.map((s, i) => { const ex = exById(s.exId), byReps = mobByReps(s.exId); return `<div class="exblock"><div class="exhead"><span class="name">${esc(ex.name)}</span><button class="btn xs" onclick="A.meMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>${I.up}</button><button class="btn xs" onclick="A.meMove(${i},1)" ${i === e.steps.length - 1 ? 'disabled' : ''}>${I.down}</button><button class="btn xs danger" onclick="A.meDel(${i})">${I.trash}</button></div>
+  ${e.steps.map((s, i) => { const ex = exById(s.exId), byReps = mobByReps(s.exId); return `<div class="exblock"><div class="exhead"><span class="name">${esc(ex.name)}</span><button class="btn xs" onclick="A.meSwap(${i})" aria-label="Replace drill">${I.swap}</button><button class="btn xs" onclick="A.meMove(${i},-1)" ${i === 0 ? 'disabled' : ''}>${I.up}</button><button class="btn xs" onclick="A.meMove(${i},1)" ${i === e.steps.length - 1 ? 'disabled' : ''}>${I.down}</button><button class="btn xs danger" onclick="A.meDel(${i})">${I.trash}</button></div>
     <div class="row small" style="gap:8px;flex-wrap:wrap">${byReps ? `<span>Reps</span><input class="f" type="number" inputmode="numeric" style="width:70px;min-height:32px;padding:4px 8px" value="${s.reps || 10}" onchange="A.meSet(${i},'reps',this.value)">` : `<span>Seconds</span><input class="f" type="number" inputmode="numeric" style="width:76px;min-height:32px;padding:4px 8px" value="${s.sec}" onchange="A.meSet(${i},'sec',this.value)">`}
+      ${byReps ? `<span>Time box</span><input class="f" type="number" inputmode="numeric" style="width:70px;min-height:32px;padding:4px 8px" value="${s.sec}" onchange="A.meSet(${i},'sec',this.value)"><span class="muted">s</span>` : ''}
       <button class="btn xs ${s.sides === 2 ? 'good' : ''}" onclick="A.meSides(${i})">${s.sides === 2 ? 'Each side' : 'Once'}</button></div></div>`; }).join('')}
   <button class="btn soft block" onclick="A.meAdd()">${I.plus} Add drills</button>
-  ${e.id ? `<button class="btn danger block" onclick="A.meDelete()">${I.trash} Delete flow</button>` : ''}`;
+  <label class="row between card" style="gap:10px;cursor:pointer"><span>Use as my ${MOB_MODES[e.mode] ? MOB_MODES[e.mode].label : 'Standard'}<div class="small muted">The Mobility tab shows this flow for ${MOB_MODES[e.mode] ? MOB_MODES[e.mode].label : 'Standard'} instead of building one, and goals set to that mode run it</div></span><input type="checkbox" ${e.pin ? 'checked' : ''} onchange="UI.mobEdit.pin=this.checked?UI.mobEdit.mode:null" style="width:22px;height:22px"></label>
+  ${e.steps.length ? `<button class="btn primary block" onclick="A.meStart()">${I.play} ${e.id || e.goalId ? 'Save & start' : 'Start without saving'}</button>` : ''}
+  ${preset && mobPresetEdited(e.id) ? `<button class="btn block" onclick="A.mobRestore('${e.id}')">${I.back} Restore the original</button>` : ''}
+  ${e.id && !preset ? `<button class="btn danger block" onclick="A.meDelete()">${I.trash} Delete flow</button>` : ''}`;
 }
 A.meSet = (i, k, v) => { const s = UI.mobEdit.steps[i]; s[k] = Math.max(k === 'reps' ? 1 : 5, Math.round(+v || 0)); render(); };
 A.meSides = i => { const s = UI.mobEdit.steps[i]; s.sides = s.sides === 2 ? 1 : 2; render(); };
 A.meMove = (i, d) => { const xs = UI.mobEdit.steps, j = i + d; if (j < 0 || j >= xs.length) return; [xs[i], xs[j]] = [xs[j], xs[i]]; render(); };
 A.meDel = i => { UI.mobEdit.steps.splice(i, 1); render(); };
+A.meSwap = i => openPicker({ single: true, title: 'Replace with', near: UI.mobEdit.steps[i].exId, onPick: ids => {
+  const e = UI.mobEdit, old = e.steps[i], id = ids[0], d = mobDrill(id); if (!old || !id) return;
+  const st = d ? mobStep(d) : { exId: id, sec: old.sec || 45, sides: old.sides || 1 }; if (d) { st.sec = old.sec || st.sec; st.sides = d.mob.perSide ? 2 : old.sides || 1; }
+  if (mobByReps(id)) st.reps = old.reps || st.reps || 10; else delete st.reps;
+  e.steps[i] = st; render();
+} });
 A.meAdd = () => openPicker({ title: 'Add drills', onPick: ids => { ids.forEach(id => { const d = mobDrill(id); UI.mobEdit.steps.push(d ? mobStep(d) : { exId: id, sec: 45, sides: 1, ...(mobByReps(id) ? { reps: 10 } : {}) }); }); render(); } });
 A.meDelete = async () => { const id = UI.mobEdit && UI.mobEdit.id; if (!id) return; await A.mobDelete(id); if (S.mobilityRoutines[id] && S.mobilityRoutines[id].archived) { UI.mobEdit = null; back(); } };
-A.meSave = () => {
-  const e = UI.mobEdit; if (!e.name.trim()) { toast('Name your flow'); return; } if (!e.steps.length) { toast('Add at least one drill'); return; }
-  const id = saveMobFlow(e, e.id); save('mobilityRoutines', id); UI.mobEdit = null; toast('Flow saved'); back();
+// Saves the flow, keeps or drops it as "my <mode>", and attaches it to the goal it was opened from. Returns its id.
+function meCommit() {
+  const e = UI.mobEdit; if (!e) return null;
+  if (!e.name.trim()) { toast('Name your flow'); return null; } if (!e.steps.length) { toast('Add at least one drill'); return null; }
+  const id = saveMobFlow(e, e.id); save('mobilityRoutines', id);
+  const pinned = mobMyModesOf(id); let set = false;
+  if (e.pin) set = mobSetMy(e.mode, id); else pinned.forEach(k => { if (mobSetMy(k, null)) set = true; });
+  if (set) save('settings', 'main');
+  const g = e.goalId && S.dailyGoals[e.goalId];
+  if (g && g.kind === 'mobility') { const f = S.mobilityRoutines[id]; g.mobility = { ...(g.mobility || {}), flowId: id, mode: f.mode }; delete g.mobility.targets; g.updatedAt = Date.now(); save('dailyGoals', g.id); }
+  if (UI.mob && e.pin) UI.mob.built = false;
+  return id;
+}
+A.meSave = () => { const id = meCommit(); if (!id) return; UI.mobEdit = null; toast('Flow saved'); back(); };
+// Start: a saved flow (or one opened from a goal) is saved first; a flow opened from a mode runs as edited, unsaved.
+A.meStart = () => {
+  const e = UI.mobEdit; if (!e || !e.steps.length) return;
+  if (e.id || e.goalId || e.pin) { const id = meCommit(); if (!id) return; UI.mobEdit = null; back(); mobRunStandalone(mobFlowCopy(mobFlowById(id))); return; }
+  const flow = { ...mobFlowCopy({ ...e, targets: e.targets || [] }), name: e.name.trim() || 'Mobility' }; UI.mobEdit = null; back(); mobRunStandalone(flow);
 };
 
 /* ---- routine editor: MobilityAttach ---- */
 function mobAttachHTML(t) {
-  const flows = mobSavedFlows().concat(mobPresets());
+  const flows = mobSavedFlows().concat(mobPresetsView());
   const sel = ctx => {
     const own = t.mobility && Object.prototype.hasOwnProperty.call(t.mobility, ctx) ? t.mobility[ctx] : undefined;
     const set = (S.settings.mobility || {})[ctx], def = set === 'ask' ? 'ask first' : MOB_MODES[set] ? MOB_MODES[set].label : 'off';
@@ -260,6 +323,8 @@ function mobSettingsCard() {
     <div class="stack" style="gap:6px"><span>Mobility tab opens on<div class="small muted">Also changes when you pick a mode on the Mobility tab</div></span><div class="seg" style="width:auto;flex-wrap:wrap">${MOB_MODE_ORDER.map(k => `<button class="${mobDefaultMode('standalone') === k ? 'on' : ''}" onclick="A.mobScreenMode('${k}')">${MOB_MODES[k].label}</button>`).join('')}</div></div>
     <div class="stack" style="gap:6px"><span>Before lifting<div class="small muted">When a routine starts: ask, build that warm-up straight away, or nothing</div></span>${seg('pre', opts)}</div>
     <div class="stack" style="gap:6px"><span>After lifting<div class="small muted">Offered when you tap Finish</div></span>${seg('post', opts)}</div>
+    <div class="eyebrow" style="margin-top:4px">Countdown</div>
+    ${mobTimingBox()}
     <div class="row between"><span>Guided flows<div class="small muted">Move to the next drill on its own; off = tap Start for each</div></span><button class="btn xs ${s.guided !== false ? 'good' : ''}" onclick="A.mobSet('guided',${s.guided === false})">${s.guided !== false ? 'On' : 'Off'}</button></div>
     <div class="stack" style="gap:6px"><span>Drill-end sound<div class="small muted">When a drill or side ends, also with the phone locked · tap to hear it</div></span><div class="chips">${[['same', 'Same as rest'], ...REST_SOUNDS, ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.sound || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('sound','${k}')">${l}</button>`).join('')}</div></div>
     <div class="stack" style="gap:6px"><span>Drill-end vibration</span><div class="chips">${[['same', 'Same as rest'], ...VIBE_LABELS.filter(v => v[0] !== 'off'), ['off', 'Off']].map(([k, l]) => `<button class="chip ${(s.vibe || 'same') === k ? 'on' : ''}" onclick="A.mobAlertSet('vibe','${k}')">${l}</button>`).join('')}</div></div>

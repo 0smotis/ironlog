@@ -742,6 +742,14 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
 - `bulkSuperset` moves the chosen exercises next to each other at the first one's position, leaves interval-block members out, takes a free `ss` 1–3 and clears groups of one. No schema change: every action is the same write the single-item menus make.
 - Tests: `tests/bulk.test.mjs` (4; 110 total). Playwright smoke at 400×860 touch: 31 checks, incl. plain taps still open rows, holds inside inputs and scroll drags don't select.
 
+### Added 2026-12-14 — Mobility countdown, editable flows, examples as own routines, combine (Noah's request, outside the phase plan)
+
+- Settings (additive, deep-merged): `mobility.lead` (5), `mobility.switchLead` (5), `mobility.timer` ('count' | 'none'), optional `mobility.my: { [MobMode]: flowId }`.
+- A ready-made flow's edit is a `mobilityRoutines/{presetId}` document; archived = original restored. Rollback: the previous page lists it under Saved flows (no loss).
+- Seed `examples-own-1`: example routines become stored routines (same ids, `folder: ''`), all example ids added to `profile.hiddenEx`.
+- `combineRoutines` / `combineWorkouts` in `domain/bulk.js`; a combined workout may carry optional `combinedFrom: string[]`. No v1 field changed.
+- Details in HANDOFF §5 "Added 2026-12-14".
+
 ### Phase 4 — Goal audit and hybrid generator (two threads)
 
 **4A · Prescription editing, time-fit, intervals** (depends on 1B, 3)

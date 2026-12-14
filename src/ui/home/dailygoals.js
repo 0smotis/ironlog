@@ -42,7 +42,7 @@ function goalRowHTML(g, st) {
   }
   if (g.kind === 'mobility') {
     const prog = st.target ? `${fmtGoalNum(st.value)} / ${st.target} min` : st.value ? `${fmtGoalNum(st.value)} min logged` : 'Any mobility counts';
-    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog}${goalMobLabel(g) !== g.title ? ' · ' + esc(goalMobLabel(g)) : ''}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
+    return `<div class="row goalrow" style="gap:10px"><button class="dchk ${st.done ? 'on' : ''}" onclick="A.goalTap('${g.id}')" aria-label="${st.done ? 'Untick' : 'Tick off'}" ${st.auto ? 'disabled' : ''}>${st.done ? I.check : ''}</button><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${prog}${goalMobLabel(g) !== g.title ? ' · ' + esc(goalMobLabel(g)) : ''}${sub ? ' · ' + esc(sub) : ''}</div></div><button class="iconbtn" onclick="A.mobGoalEdit('${g.id}')" aria-label="Edit the exercises">${I.edit}</button>${st.done ? '<span class="pill good">Done</span>' : `<button class="btn sm primary" onclick="A.mobGoalStart('${g.id}')">${I.play} Start</button>`}</div>`;
   }
   if (g.kind === 'bodyweight') {
     return `<div class="row goalrow" style="gap:10px"><span class="dchk ${st.done ? 'on' : ''}">${st.done ? I.check : ''}</span><div style="flex:1;min-width:0"><b>${esc(g.title)}</b><div class="small muted">${st.auto ? `Logged ${fmtW(st.value)}` : 'Not logged yet'}${sub ? ' · ' + esc(sub) : ''}</div></div>${st.auto ? '' : `<button class="btn sm primary" onclick="A.quickWeight()">${I.scale} Log</button>`}</div>`;
@@ -120,7 +120,7 @@ A.goalFormKind = () => { const k = $('#gf_kind').value; $('#gf_count').hidden = 
 function goalFlowOptions(g) {
   const mg = g.mobility || { mode: 'express' }, cur = goalMobFlow(g), sel = cur ? 'flow:' + cur.id : MOB_MODES[mg.mode] ? mg.mode : 'express';
   const opt = (v, l) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${esc(l)}</option>`;
-  const mine = mobSavedFlows(), ready = mobPresets();
+  const mine = mobSavedFlows(), ready = mobPresetsView();
   return `<optgroup label="Built for the day">${MOB_MODE_ORDER.map(k => opt(k, `${MOB_MODES[k].label} · ${MOB_MODES[k].span}`)).join('')}</optgroup>`
     + (mine.length ? `<optgroup label="My saved flows">${mine.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>` : '')
     + `<optgroup label="Ready-made">${ready.map(r => opt('flow:' + r.id, `${r.name} · ${mobMin(r.estSec)}`)).join('')}</optgroup>`;

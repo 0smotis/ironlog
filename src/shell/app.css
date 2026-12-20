@@ -62,6 +62,8 @@ h3{font-size:17px;font-weight:600}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums;font-weight:600}
 .tnum{font-variant-numeric:tabular-nums}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+/* sets and exercises left undone, in History */
+.undone,.undone b,.undone .pill{color:var(--muted)!important} .card.undone{background:transparent;border-style:dashed} .row.undone .tnum{text-decoration:line-through}
 .muted{color:var(--muted)} .t2{color:var(--text2)} .small{font-size:13px}
 a{color:var(--accent-text)}
 

@@ -76,6 +76,8 @@ h3{font-size:17px;font-weight:600}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums;font-weight:600}
 .tnum{font-variant-numeric:tabular-nums}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+/* sets and exercises left undone, in History */
+.undone,.undone b,.undone .pill{color:var(--muted)!important} .card.undone{background:transparent;border-style:dashed} .row.undone .tnum{text-decoration:line-through}
 .muted{color:var(--muted)} .t2{color:var(--text2)} .small{font-size:13px}
 a{color:var(--accent-text)}
 
@@ -2780,6 +2782,51 @@ function completionOf(w) {
   return hit.size / total;
 }
 
+/* ---------- left undone: what was on the list at Finish but never ticked ---------- */
+// Finish keeps only done sets in w.exercises (its v1 meaning, which stats, PRs and records rely on). What it drops is
+// remembered beside them so History can show it greyed out:
+//   x.undone = [{ type, weight, reps, at }]   sets left undone in an exercise that has done sets; at = how many of the
+//                                             exercise's done sets come before it
+//   w.undone = [{ exId, at, sets: [{ type, weight, reps }] }]   exercises with no done set; at = how many of the
+//                                             workout's kept exercises come before it
+// Both are optional and nothing else reads them, so workouts saved before this simply have none. Saving an edited
+// workout keeps what was already recorded and adds whatever is unticked now.
+function undoneSet(s) { return { type: s.type || 'N', weight: s.weight ?? null, reps: s.reps ?? null }; }
+function dropUndone(w) {
+  // walks a list in its listed order, with the undone entries already recorded slotted back in where they were
+  const walk = (items, old, each) => { const o = (Array.isArray(old) ? old : []).slice().sort((a, b) => a.at - b.at); let k = 0; items.forEach((it, i) => { while (k < o.length && o[k].at <= i) each(o[k++], true); each(it, false); }); while (k < o.length) each(o[k++], true); };
+  const kept = [], gone = [];
+  walk(w.exercises, w.undone, (x, old) => {
+    if (old) { gone.push({ ...x, at: kept.length }); return; }
+    const done = [], und = [];
+    walk(x.sets || [], x.undone, (s, was) => { if (!was && s.done) done.push(s); else und.push({ ...undoneSet(s), at: done.length }); });
+    if (!done.length) { if (und.length) gone.push({ exId: x.exId, at: kept.length, sets: und.map(undoneSet) }); return; }
+    x.sets = done; if (und.length) x.undone = und; else delete x.undone;
+    kept.push(x);
+  });
+  w.exercises = kept;
+  if (gone.length) w.undone = gone; else delete w.undone;
+  return w;
+}
+// An exercise's sets in the order they were listed, done and undone together: [{ s, undone }]
+function setsWithUndone(x) {
+  const done = x.sets || [], und = (Array.isArray(x.undone) ? x.undone : []).slice().sort((a, b) => a.at - b.at), out = []; let k = 0;
+  for (let i = 0; i <= done.length; i++) {
+    while (k < und.length && (und[k].at <= i || i === done.length)) out.push({ s: und[k++], undone: true });
+    if (i < done.length) out.push({ s: done[i], undone: false });
+  }
+  return out;
+}
+// A workout's exercises in the order they were listed: [{ x, undone }] (an undone x is { exId, sets } with no done set)
+function exercisesWithUndone(w) {
+  const xs = w.exercises || [], und = (Array.isArray(w.undone) ? w.undone : []).slice().sort((a, b) => a.at - b.at), out = []; let k = 0;
+  for (let i = 0; i <= xs.length; i++) {
+    while (k < und.length && (und[k].at <= i || i === xs.length)) out.push({ x: und[k++], undone: true });
+    if (i < xs.length) out.push({ x: xs[i], undone: false });
+  }
+  return out;
+}
+
 // On Finish: store completion and a provisional status (the Phase 5 check-in can refine it to 'cutShort').
 function finishPlanFields(w) {
   const c = completionOf(w); if (c == null) return;
@@ -3696,6 +3743,10 @@ function combineWorkouts(list, { name, now = Date.now() } = {}) {
     notes: ws.map(w => String(w.notes || '').trim()).filter(Boolean).join('\n'), exercises, updatedAt: now,
     xp: ws.reduce((a, w) => a + (+w.xp || 0), 0), xpBonus: ws.reduce((a, w) => a + (+w.xpBonus || 0), 0), combinedFrom: ws.map(w => w.id),
   };
+  // exercises nobody got to (domain/plan.js) keep their place among the joined exercises
+  let off = 0; const undone = [];
+  ws.forEach(w => { (Array.isArray(w.undone) ? w.undone : []).forEach(u => undone.push({ ...JSON.parse(JSON.stringify(u)), at: off + Math.min(Math.max(0, +u.at || 0), w.exercises.length) })); off += w.exercises.length; });
+  if (undone.length) out.undone = undone;
   if (blocks.length) out.blocks = blocks;
   if (allMob) out.kind = 'mobility';
   else if (!kinds.includes('strength')) out.kind = 'conditioning';
@@ -5144,9 +5195,8 @@ A.finish = async (skipMob) => {
   if (!editing && UI.iv) ivStop(true);
   const anyDone = w.exercises.some(x => x.sets.some(s => s.done));
   if (!anyDone && !editing) { if (!(await confirmDlg('No completed sets', 'Finish anyway? The workout will be saved with no sets.', 'Finish'))) return; }
-  // drop incomplete sets and empty exercises
-  w.exercises.forEach(x => { x.sets = x.sets.filter(s => s.done); });
-  w.exercises = w.exercises.filter(x => x.sets.length);
+  // keep only done sets; what was left undone is remembered beside them for History (domain/plan.js)
+  dropUndone(w);
   finishPlanFields(w); // completion vs. the plan frozen at start (no-op for workouts without one)
   if (editing) {
     // recompute PRs and XP in chronological order
@@ -6807,7 +6857,7 @@ function workoutCard(w) {
   const st = workoutStats(w);
   return `<button class="card stack" style="text-align:left;gap:6px" onclick="A.openWorkout('${w.id}')"><div class="row between"><b style="font-size:16px">${esc(w.name)}</b><span class="small muted">${relDate(w.start)}</span></div>
   <div class="row small muted" style="gap:10px;flex-wrap:wrap"><span>${I.clock} ${fmtDurShort(st.duration)}</span>${workoutKind(w) === 'mobility' ? `<span class="pill good">${I.stretch} Mobility</span>` : `<span>${I.bell} ${fmtVol(st.volume)} ${unit()}</span>`}${st.prs ? `<span class="pill pr">${I.trophy} ${st.prs} PR</span>` : ''}<span class="pill acc">+${w.xp || 0} XP</span></div>
-  <div class="small" style="line-height:1.5">${w.exercises.map(x => { const ex = exById(x.exId); const best = x.sets.filter(s => s.type !== 'W').sort((a, b) => e1rm(effWeight(b, ex, w.start), b.reps) - e1rm(effWeight(a, ex, w.start), a.reps))[0]; return `<div class="row between"><span>${x.sets.length} × ${esc(ex.name)}</span><span class="muted tnum">${best ? setDisp(best, ex) : ''}</span></div>`; }).join('')}</div></button>`;
+  <div class="small" style="line-height:1.5">${exercisesWithUndone(w).map(({ x, undone }) => { const ex = exById(x.exId); if (undone) return `<div class="row between undone"><span>0/${x.sets.length} × ${esc(ex.name)}</span><span>Not done</span></div>`; const best = x.sets.filter(s => s.type !== 'W').sort((a, b) => e1rm(effWeight(b, ex, w.start), b.reps) - e1rm(effWeight(a, ex, w.start), a.reps))[0]; const left = (x.undone || []).length; return `<div class="row between"><span>${x.sets.length}${left ? `<span class="undone">/${x.sets.length + left}</span>` : ''} × ${esc(ex.name)}</span><span class="muted tnum">${best ? setDisp(best, ex) : ''}</span></div>`; }).join('')}</div></button>`;
 }
 function calendarHTML() {
   const now = new Date(); const m = UI.calMonth ? new Date(UI.calMonth) : new Date(now.getFullYear(), now.getMonth(), 1);
@@ -6822,13 +6872,15 @@ function calendarHTML() {
 }
 A.calNav = d => { const now = new Date(); const m = UI.calMonth ? new Date(UI.calMonth) : new Date(now.getFullYear(), now.getMonth(), 1); m.setMonth(m.getMonth() + d); UI.calMonth = m.getTime(); UI.calDay = null; render(); };
 A.calDay = k => { UI.calDay = k; render(); };
+// A set that was never done: what was written in for it, or a dash when nothing was.
+function undoneDisp(s, ex) { return s.weight == null && s.reps == null ? '—' : setDisp(s, ex); }
 A.openWorkout = id => go('workoutDetail', { id });
 function vWorkoutDetail() {
   const w = S.workouts[UI.params.id]; if (!w) { UI.view = 'history'; return vHistory(); } const st = workoutStats(w);
   return `${topbar(w.name, { back: true, sub: `${fmtDate(w.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · ${fmtTime(w.start)}`, right: `<button class="iconbtn" onclick="A.wdMenu('${w.id}')">${I.more}</button>` })}
   <div class="grid3"><div class="tile"><div class="v">${fmtDurShort(st.duration)}</div><div class="l">Duration</div></div><div class="tile"><div class="v">${fmtVol(st.volume)}</div><div class="l">Volume ${unit()}</div></div><div class="tile"><div class="v">${st.sets}</div><div class="l">Sets</div></div><div class="tile"><div class="v">${st.prs}</div><div class="l">PRs</div></div><div class="tile"><div class="v">${st.reps}</div><div class="l">Reps</div></div><div class="tile"><div class="v">+${w.xp || 0}</div><div class="l">XP</div></div></div>
   ${w.notes ? `<div class="card small">${esc(w.notes)}</div>` : ''}
-  ${w.exercises.map(x => { const ex = exById(x.exId); return `<div class="card stack" style="gap:6px"><button class="row between" style="text-align:left" onclick="A.openEx('${ex.id}')"><b style="color:var(--accent-text)">${esc(ex.name)}</b>${x.ss ? `<span class="pill info">SS ${x.ss}</span>` : ''}</button>${x.notes ? `<div class="small muted">${esc(x.notes)}</div>` : ''}${x.sets.map((s, j) => `<div class="row small" style="gap:8px"><span class="muted tnum" style="width:20px">${setLabel(s, j, x.sets)}</span><span class="tnum">${setDisp(s, ex)}</span>${s.rpe ? `<span class="muted">@${s.rpe}</span>` : ''}${s.pr && s.pr.length ? `<span class="pill pr">${I.trophy} ${s.pr.map(k => PR_LABEL[k]).join(', ')}</span>` : ''}</div>`).join('')}</div>`; }).join('')}
+  ${exercisesWithUndone(w).map(({ x, undone }) => { const ex = exById(x.exId), rows = undone ? x.sets.map(s => ({ s, undone: true })) : setsWithUndone(x), all = rows.map(r => r.s); return `<div class="card stack${undone ? ' undone' : ''}" style="gap:6px"><button class="row between" style="text-align:left" onclick="A.openEx('${ex.id}')"><b style="color:var(--accent-text)">${esc(ex.name)}</b>${undone ? '<span class="pill">Not done</span>' : x.ss ? `<span class="pill info">SS ${x.ss}</span>` : ''}</button>${x.notes ? `<div class="small muted">${esc(x.notes)}</div>` : ''}${rows.map((r, j) => { const s = r.s; return r.undone ? `<div class="row small undone" style="gap:8px"><span class="tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${undoneDisp(s, ex)}</span>${undone ? '' : '<span>not done</span>'}</div>` : `<div class="row small" style="gap:8px"><span class="muted tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${setDisp(s, ex)}</span>${s.rpe ? `<span class="muted">@${s.rpe}</span>` : ''}${s.pr && s.pr.length ? `<span class="pill pr">${I.trophy} ${s.pr.map(k => PR_LABEL[k]).join(', ')}</span>` : ''}</div>`; }).join('')}</div>`; }).join('')}
   <div class="row"><button class="btn block" onclick="A.repeatWorkout('${w.id}')">${I.copy} Repeat</button><button class="btn block" onclick="A.editWorkout('${w.id}')">${I.edit} Edit</button></div>`;
 }
 A.wdMenu = id => sheet(`<div class="menu"><button onclick="A.closeLayer();A.repeatWorkout('${id}')">${I.copy} Repeat this workout</button><button onclick="A.closeLayer();A.editWorkout('${id}')">${I.edit} Edit workout</button><button onclick="A.closeLayer();A.saveAsTemplate('${id}')">${I.note} Save as routine</button><button onclick="A.closeLayer();A.combineWorkoutWith('${id}')">${I.link} Combine with…</button><button class="danger" onclick="A.closeLayer();A.delWorkout('${id}')">${I.trash} Delete workout</button></div>`);

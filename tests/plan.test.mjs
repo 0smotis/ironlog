@@ -1,7 +1,7 @@
 import { routine } from './helpers.mjs';
 
 // What A.finish does to the sets before it stores the workout (ui/workout.js), then the plan fields.
-const FINISH = `w => { w.exercises.forEach(x => { x.sets = x.sets.filter(s => s.done); }); w.exercises = w.exercises.filter(x => x.sets.length); finishPlanFields(w); return w; }`;
+const FINISH = `w => { dropUndone(w); finishPlanFields(w); return w; }`;
 
 export default t => {
   const { assert } = t;
@@ -20,6 +20,54 @@ export default t => {
     ctx.run(`w.exercises[0].sets[1].weight = 999; w.exercises[0].sets.push({ type: 'N', weight: 1, reps: 1 })`);
     assert.equal(ctx.get('w.plan.exercises[0].sets[1].weight'), 100, 'plan is a copy');
     assert.equal(ctx.get('w.plan.exercises[0].sets.length'), 4);
+  });
+
+  t.test('undone: Finish keeps done sets only and remembers the rest, in place', ctx => {
+    setup(ctx);
+    ctx.run(`w = newWorkoutFromTemplate(S.templates.r1);
+      w.exercises[0].sets.forEach((s, j) => { s.done = j !== 2; });   // W, 1 done; 2nd working set skipped; 3rd done
+      w.exercises[2].sets[0].done = true;                             // pull-up: first only; bench: nothing
+      w.exercises[2].sets[2].weight = null; w.exercises[2].sets[2].reps = null;
+      w = finish(w)`);
+    const w = ctx.get('w');
+    assert.deepEqual(w.exercises.map(x => x.exId), ['b_squat-barbell', 'b_pull-up']);
+    assert.ok(w.exercises.every(x => x.sets.every(s => s.done)), 'w.exercises holds done sets only');
+    assert.deepEqual(w.exercises[0].undone, [{ type: 'N', weight: 100, reps: 8, at: 2 }]);
+    assert.deepEqual(w.exercises[1].undone.map(u => u.at), [1, 1]);
+    assert.deepEqual(w.undone, [{ exId: 'b_bench-press-barbell', at: 1, sets: [{ type: 'N', weight: 100, reps: 8 }, { type: 'N', weight: 100, reps: 8 }, { type: 'N', weight: 100, reps: 8 }] }]);
+    assert.deepEqual(ctx.get('setsWithUndone(w.exercises[0]).map(r => r.undone)'), [false, false, true, false]);
+    assert.deepEqual(ctx.get('exercisesWithUndone(w).map(r => [r.x.exId, r.undone])'), [['b_squat-barbell', false], ['b_bench-press-barbell', true], ['b_pull-up', false]]);
+    assert.equal(ctx.get('workoutStats(w).sets'), 4, 'stats count done sets only');
+  });
+
+  t.test('undone: a workout with everything done, or saved before this, has no undone fields', ctx => {
+    setup(ctx);
+    ctx.run(`w = newWorkoutFromTemplate(S.templates.r1); w.exercises.forEach(x => x.sets.forEach(s => { s.done = true; })); w = finish(w)`);
+    assert.equal(ctx.get(`'undone' in w || w.exercises.some(x => 'undone' in x)`), false);
+    assert.deepEqual(ctx.get('setsWithUndone({ sets: [{ done: true }, { done: true }] }).map(r => r.undone)'), [false, false]);
+    assert.deepEqual(ctx.get('exercisesWithUndone({ exercises: [{ exId: "a", sets: [] }] }).map(r => r.undone)'), [false]);
+  });
+
+  t.test('undone: saving an edit keeps what was recorded and adds what is unticked now', ctx => {
+    setup(ctx);
+    ctx.run(`w = newWorkoutFromTemplate(S.templates.r1); w.exercises.forEach((x, i) => x.sets.forEach((s, j) => { s.done = i !== 1 && j !== 1; })); w = finish(w);
+      w.exercises[1].sets[0].done = false;   // edit: untick pull-up's first set
+      w = dropUndone(w)`);
+    const w = ctx.get('w');
+    assert.deepEqual(w.exercises[0].undone.map(u => u.at), [1]);
+    assert.deepEqual(w.exercises[1].undone.map(u => u.at), [0, 0]);
+    assert.equal(w.exercises[1].sets.length, 1);
+    assert.deepEqual(w.undone.map(u => [u.exId, u.at]), [['b_bench-press-barbell', 1]]);
+    ctx.run(`w.exercises[0].sets.forEach(s => { s.done = false; }); w = dropUndone(w)`); // then untick all of squat
+    assert.deepEqual(ctx.get('w.undone.map(u => [u.exId, u.at, u.sets.length])'), [['b_squat-barbell', 0, 4], ['b_bench-press-barbell', 0, 3]]);
+    assert.deepEqual(ctx.get('w.exercises.map(x => x.exId)'), ['b_pull-up']);
+  });
+
+  t.test('undone: combining workouts keeps the exercises nobody got to', ctx => {
+    setup(ctx);
+    ctx.run(`var mk = (start, skip) => { const w = newWorkoutFromTemplate(S.templates.r1); w.start = start; w.exercises.forEach((x, i) => x.sets.forEach(s => { s.done = i !== skip; })); finish(w); w.end = start + 1000; return w; };
+      c = combineWorkouts([mk(1000, 0), mk(5000, 2)])`);
+    assert.deepEqual(ctx.get('exercisesWithUndone(c).map(r => r.undone)'), [true, false, false, false, false, true]);
   });
 
   t.test('plan: finishing with 2 planned sets undone gives the right completion', ctx => {

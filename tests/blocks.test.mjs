@@ -34,7 +34,7 @@ export default t => {
     assert.equal(ctx.get(`blockRoundsDone(b, w.exercises)`), 8);
     assert.equal(ctx.get(`(w.exercises[1].sets[7].doneAt - w.start) / 1000`), 230, 'last work ends at 3:50; the final rest takes it to 4:00');
     // finishing keeps the 8 sets; workout stats see them like any other sets
-    ctx.run(`w.exercises.forEach(x => { x.sets = x.sets.filter(s => s.done); }); w.exercises = w.exercises.filter(x => x.sets.length); w.end = w.start + 240000; finishPlanFields(w)`);
+    ctx.run(`dropUndone(w); w.end = w.start + 240000; finishPlanFields(w)`);
     assert.equal(ctx.get(`workoutStats(w).sets`), 8);
     assert.equal(ctx.get(`w.completion`), Math.round(8 / 11 * 1000) / 1000, 'the squat sets were not done');
   });

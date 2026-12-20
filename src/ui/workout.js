@@ -157,9 +157,8 @@ A.finish = async (skipMob) => {
   if (!editing && UI.iv) ivStop(true);
   const anyDone = w.exercises.some(x => x.sets.some(s => s.done));
   if (!anyDone && !editing) { if (!(await confirmDlg('No completed sets', 'Finish anyway? The workout will be saved with no sets.', 'Finish'))) return; }
-  // drop incomplete sets and empty exercises
-  w.exercises.forEach(x => { x.sets = x.sets.filter(s => s.done); });
-  w.exercises = w.exercises.filter(x => x.sets.length);
+  // keep only done sets; what was left undone is remembered beside them for History (domain/plan.js)
+  dropUndone(w);
   finishPlanFields(w); // completion vs. the plan frozen at start (no-op for workouts without one)
   if (editing) {
     // recompute PRs and XP in chronological order

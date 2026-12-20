@@ -70,6 +70,51 @@ function completionOf(w) {
   return hit.size / total;
 }
 
+/* ---------- left undone: what was on the list at Finish but never ticked ---------- */
+// Finish keeps only done sets in w.exercises (its v1 meaning, which stats, PRs and records rely on). What it drops is
+// remembered beside them so History can show it greyed out:
+//   x.undone = [{ type, weight, reps, at }]   sets left undone in an exercise that has done sets; at = how many of the
+//                                             exercise's done sets come before it
+//   w.undone = [{ exId, at, sets: [{ type, weight, reps }] }]   exercises with no done set; at = how many of the
+//                                             workout's kept exercises come before it
+// Both are optional and nothing else reads them, so workouts saved before this simply have none. Saving an edited
+// workout keeps what was already recorded and adds whatever is unticked now.
+function undoneSet(s) { return { type: s.type || 'N', weight: s.weight ?? null, reps: s.reps ?? null }; }
+function dropUndone(w) {
+  // walks a list in its listed order, with the undone entries already recorded slotted back in where they were
+  const walk = (items, old, each) => { const o = (Array.isArray(old) ? old : []).slice().sort((a, b) => a.at - b.at); let k = 0; items.forEach((it, i) => { while (k < o.length && o[k].at <= i) each(o[k++], true); each(it, false); }); while (k < o.length) each(o[k++], true); };
+  const kept = [], gone = [];
+  walk(w.exercises, w.undone, (x, old) => {
+    if (old) { gone.push({ ...x, at: kept.length }); return; }
+    const done = [], und = [];
+    walk(x.sets || [], x.undone, (s, was) => { if (!was && s.done) done.push(s); else und.push({ ...undoneSet(s), at: done.length }); });
+    if (!done.length) { if (und.length) gone.push({ exId: x.exId, at: kept.length, sets: und.map(undoneSet) }); return; }
+    x.sets = done; if (und.length) x.undone = und; else delete x.undone;
+    kept.push(x);
+  });
+  w.exercises = kept;
+  if (gone.length) w.undone = gone; else delete w.undone;
+  return w;
+}
+// An exercise's sets in the order they were listed, done and undone together: [{ s, undone }]
+function setsWithUndone(x) {
+  const done = x.sets || [], und = (Array.isArray(x.undone) ? x.undone : []).slice().sort((a, b) => a.at - b.at), out = []; let k = 0;
+  for (let i = 0; i <= done.length; i++) {
+    while (k < und.length && (und[k].at <= i || i === done.length)) out.push({ s: und[k++], undone: true });
+    if (i < done.length) out.push({ s: done[i], undone: false });
+  }
+  return out;
+}
+// A workout's exercises in the order they were listed: [{ x, undone }] (an undone x is { exId, sets } with no done set)
+function exercisesWithUndone(w) {
+  const xs = w.exercises || [], und = (Array.isArray(w.undone) ? w.undone : []).slice().sort((a, b) => a.at - b.at), out = []; let k = 0;
+  for (let i = 0; i <= xs.length; i++) {
+    while (k < und.length && (und[k].at <= i || i === xs.length)) out.push({ x: und[k++], undone: true });
+    if (i < xs.length) out.push({ x: xs[i], undone: false });
+  }
+  return out;
+}
+
 // On Finish: store completion and a provisional status (the Phase 5 check-in can refine it to 'cutShort').
 function finishPlanFields(w) {
   const c = completionOf(w); if (c == null) return;

@@ -138,7 +138,7 @@ Set = {
 }
 ```
 
-When a workout is finished, incomplete sets and empty exercises are dropped. PRs and XP are recomputed whenever a past workout is edited.
+When a workout is finished, incomplete sets and empty exercises are dropped from `exercises` (so it still holds done sets only) and remembered beside them, for History to show greyed out: `exercise.undone = [{ type, weight, reps, at }]` (`at` = done sets before it) and `workout.undone = [{ exId, at, sets }]` for exercises with no done set (`at` = kept exercises before it). Both are optional and only History reads them (`dropUndone`, `setsWithUndone`, `exercisesWithUndone` in `domain/plan.js`); workouts saved before 2026-12-20 have neither. PRs and XP are recomputed whenever a past workout is edited.
 
 ### 3.5 Routine (template)
 

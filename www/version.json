@@ -1,6 +1,6 @@
 {
-  "version": 202612201911,
-  "size": 10436626,
-  "sha256": "7a914f6cc89e0c6a79cbb158057b975ee39d3efcf0ed7bdfda4091dc9d97dca6",
-  "notes": "Exercise variations inside a family (Squat, Row, Curl…) show as clean rows instead of running together"
+  "version": 202612201913,
+  "size": 10441098,
+  "sha256": "9f1686c3ab1f4518032b4312113b0d416a5c5a8f48d6b7821f5f9979c9fb1bc1",
+  "notes": "History greys out the sets and exercises you left undone in a workout"
 }

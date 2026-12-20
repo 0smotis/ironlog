@@ -120,6 +120,10 @@ function combineWorkouts(list, { name, now = Date.now() } = {}) {
     notes: ws.map(w => String(w.notes || '').trim()).filter(Boolean).join('\n'), exercises, updatedAt: now,
     xp: ws.reduce((a, w) => a + (+w.xp || 0), 0), xpBonus: ws.reduce((a, w) => a + (+w.xpBonus || 0), 0), combinedFrom: ws.map(w => w.id),
   };
+  // exercises nobody got to (domain/plan.js) keep their place among the joined exercises
+  let off = 0; const undone = [];
+  ws.forEach(w => { (Array.isArray(w.undone) ? w.undone : []).forEach(u => undone.push({ ...JSON.parse(JSON.stringify(u)), at: off + Math.min(Math.max(0, +u.at || 0), w.exercises.length) })); off += w.exercises.length; });
+  if (undone.length) out.undone = undone;
   if (blocks.length) out.blocks = blocks;
   if (allMob) out.kind = 'mobility';
   else if (!kinds.includes('strength')) out.kind = 'conditioning';

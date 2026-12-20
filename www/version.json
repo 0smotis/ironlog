@@ -1,6 +1,6 @@
 {
-  "version": 202612140531,
-  "size": 10436581,
-  "sha256": "2efa892c235b88a5af9481a962f1a1fd0f968784a27a2bf999881fb1b924aea6",
-  "notes": "Mobility: set or turn off the countdown; edit Standard/Express/Deep, ready-made and daily flows; example routines become your own; combine routines and workouts"
+  "version": 202612201911,
+  "size": 10436626,
+  "sha256": "7a914f6cc89e0c6a79cbb158057b975ee39d3efcf0ed7bdfda4091dc9d97dca6",
+  "notes": "Exercise variations inside a family (Squat, Row, Curl…) show as clean rows instead of running together"
 }

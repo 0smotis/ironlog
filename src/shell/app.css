@@ -128,8 +128,8 @@ label.lab{display:block;font-size:12px;font-weight:600;color:var(--text2);margin
 .pill.info{background:var(--info-soft);color:var(--info)}
 .divider{height:1px;background:var(--line);margin:2px 0}
 .list{display:flex;flex-direction:column}
-.list > .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
-.list > .item:last-child{border-bottom:0}
+.list > .item,.famkids > .item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.list > .item:last-child,.famkids > .item:last-child{border-bottom:0}
 .item .main{flex:1;min-width:0}
 .item .title{font-weight:600}
 .item .sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

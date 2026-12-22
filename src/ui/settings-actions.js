@@ -43,12 +43,14 @@ A.doImport = async () => {
   if (obj && obj.type === 'patch') { closeLayer(); A.previewPatch(obj); return; }
   const data = obj.data || obj; if (!data.workouts && !data.settings) { toast('Not an IronLog backup'); return; }
   if (+obj.version > 2) { toast('This backup is from a newer IronLog. Update the app first.', 5000); return; }
-  if (!(await confirmDlg('Replace all data?', 'Everything currently stored will be overwritten by the backup.', 'Import', true))) return;
+  if (!(await confirmDlg('Replace all data?', 'Everything currently stored will be overwritten by the backup. You can undo this until you close the app.', 'Import', true))) return;
+  undoName('Replaced everything with a backup');
   // delete existing docs in db, then write imported
   MAP_COLLS.forEach(c => Object.keys(S[c] || {}).forEach(id => { if (!(data[c] && data[c][id])) dbWrite(c, id, null); }));
   // backup version 1 has no v2 collections: importing it clears them, like everything else; then it is migrated
   mergeState({ ...emptyExt(), ...data }); runMigrate('import');
   save('settings', 'main'); save('profile', 'main'); save('measurements', 'main'); save('active', 'main'); save('progression', 'main'); save('audit', 'main');
   MAP_COLLS.forEach(c => Object.keys(S[c]).forEach(id => save(c, id)));
+  undoScan();
   closeLayer(); applyTheme(); toast('Imported'); render();
 };

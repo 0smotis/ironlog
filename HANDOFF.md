@@ -1,6 +1,6 @@
 # IronLog — Handoff Note
 
-_Last updated: December 14, 2026 (mobility countdown/no-timer, editable mode and ready-made flows, examples as own routines, combine routines/workouts); earlier: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
+_Last updated: December 22, 2026 (undo and redo for every change); earlier: December 14, 2026 (mobility countdown/no-timer, editable mode and ready-made flows, examples as own routines, combine routines/workouts); earlier: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
 
 IronLog is Noah's personal workout tracker. It's modeled on the STRONG app, with more customization and more incentives: XP, streaks, goals, badges and figurines. Calisthenics and hybrid training are first-class, alongside barbell work.
 
@@ -39,7 +39,7 @@ ironlog/                                   ← repo root
 │   ├── manifest.json                      build order: which files go into which <style>/<script> block
 │   ├── shell/                             doctype wrapper, head, CSS, static DOM
 │   ├── assets/                            generated data: figurines, exercise art, sounds (never hand-edited)
-│   ├── core/                              util, state, store (persistence), migrate, derived (memoised selectors), units
+│   ├── core/                              util, state, store (persistence), migrate, derived (memoised selectors), undo (history), units
 │   ├── data/                              icons, exercise library, mobility drills + flows, chains, exercise meta, figures, videos, example routines
 │   ├── domain/                            exercise maths, stats, achievements, goals, plan, bodyweight, schedule, mobility builder, daily goals, interval blocks, time fit (no DOM)
 │   ├── platform/                          theme, audio, native bridge, errors, app updates
@@ -294,6 +294,15 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 - **Interval blocks:** in the routine editor, "New block" wraps exercises into a circuit, intervals, Tabata (8 × 20/10), EMOM or AMRAP. The workout shows the block with a Start button; the runner times every round (lead-in, work/rest ring, Pause / +15 / Done / Skip, next up, lock-screen alarm) and logs one set per exercise per round. EMOM never waits: a minute you don't tap is logged as missed and you can type the reps you got afterwards. AMRAP adds a round of sets each time you tap Round done. The summary lets you correct reps per round.
 - **Changes files** can now set `role`, `rx`, `kind`, `capMin` and `blocks` (see PATCH_GUIDE); old files work as before.
 
+### Undo and redo (added 2026-12-22)
+
+- **Where:** a ↶ arrow in the top bar of every screen (hidden when there is nothing to undo) takes back the last change, step by step, up to 100 steps; ↷ repeats it. Whatever deletes, removes or replaces something also shows a toast with **Undo**. Ctrl+Z / Ctrl+Shift+Z on a computer. The workout summary has "Finished by mistake? Undo and keep going".
+- **What it covers:** everything that is saved, including finish / cancel workout, delete, combine, changes files, import and erase. One tap is one step, however many documents it touches; typing in one box is one step.
+- **How it works:** `save(coll, id)` calls `undoRecord()` (`src/core/undo.js`), which compares the document with the last recorded copy. **A new action needs no undo code as long as it changes `S` and calls `save()`.** Code that replaces data wholesale (erase, import) calls `undoScan()`; `undoName('…')` names a step. Never call `dbWrite` from a screen (a test checks this). Step names are worked out from the change in `src/domain/undo-text.js`; buttons and toasts are in `src/ui/undo.js`.
+- **Editors:** the routine editor, flow editor and Plan my week have their own steps while open (`UNDO_DRAFTS`: drafts on `UI`), as does editing a past workout. Undo inside them doesn't reach further back than when they were opened. Saving folds those steps into one; leaving without saving can be undone, which reopens the editor with the edits.
+- **Runners:** the mobility flow keeps its Back button; interval blocks now have one too (`A.ivBack`, `UI.iv.hist`) for a mistaken Done, Round done or Skip. Skipping a rest and cancelling a timed-set timer offer Undo in the toast.
+- **Limits:** the history is in memory only, so it ends when the app closes or reloads (a page update reloads it). Not covered: the GitHub token, and view state such as filters or the month shown. No schema change.
+
 ### Multi-select
 
 - Press and hold a routine, workout, exercise, set, goal, measurement or saved flow to start selecting; tap more of the same kind; act on all of them from the bar at the bottom: delete, move routines to a folder, duplicate, superset or ungroup exercises, wrap them in an interval block, change set types, start a workout or a routine from library exercises. X or Escape ends it; right-click starts it on a computer. (`ui/select.js`, `domain/bulk.js`.)
@@ -360,7 +369,7 @@ The key is a PKCS12 file with alias `ironlog`. The values are in the private set
 
 ### Testing
 
-`node tools/test.mjs` runs the DOM-free tests in `tests/` (migration, persistence, plan/completion, selectors, exercise meta, build, schedule, daily goals, chart trends, mobility, time fit, interval blocks). Put a real exported backup in `tests/fixtures/private/` to run the migration tests on real data. For the UI, the test setup is Playwright with a mocked `window.Capacitor`. It uses `nativePromise` to record payloads and `addListener` to simulate banner taps. The Android Java is checked by compiling it against stubs, because the cloud workspace can't reach Google or Maven to build an APK. Real APK builds only happen in GitHub Actions.
+`node tools/test.mjs` runs the DOM-free tests in `tests/` (migration, persistence, plan/completion, selectors, exercise meta, build, schedule, daily goals, chart trends, mobility, time fit, interval blocks, undo). Put a real exported backup in `tests/fixtures/private/` to run the migration tests on real data. For the UI, the test setup is Playwright with a mocked `window.Capacitor`. It uses `nativePromise` to record payloads and `addListener` to simulate banner taps. The Android Java is checked by compiling it against stubs, because the cloud workspace can't reach Google or Maven to build an APK. Real APK builds only happen in GitHub Actions.
 
 ---
 

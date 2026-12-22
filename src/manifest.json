@@ -52,6 +52,7 @@
         "core/store.js",
         "core/migrate.js",
         "core/derived.js",
+        "core/undo.js",
         "core/units.js",
         "domain/exercise.js",
         "domain/stats.js",
@@ -65,6 +66,7 @@
         "domain/blocks.js",
         "domain/bulk.js",
         "domain/timefit.js",
+        "domain/undo-text.js",
         "platform/theme.js",
         "assets/sounds.js",
         "platform/audio.js",
@@ -104,6 +106,7 @@
         "ui/keepawake.js",
         "ui/select.js",
         "ui/combine.js",
+        "ui/undo.js",
         "boot.js"
       ]
     }

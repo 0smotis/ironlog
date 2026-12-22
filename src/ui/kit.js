@@ -32,6 +32,6 @@ function renderRegion(id, html) {
   if (UI.view === 'home') homeAfterRender();
 }
 function topbar(title, opts = {}) {
-  return `<div class="topbar">${opts.back ? `<button class="iconbtn" onclick="A.back()" aria-label="Back">${I.back}</button>` : ''}<h1>${esc(title)}${opts.sub ? `<div class="sub">${esc(opts.sub)}</div>` : ''}</h1>${opts.right || ''}</div>`;
+  return `<div class="topbar">${opts.back ? `<button class="iconbtn" onclick="A.back()" aria-label="Back">${I.back}</button>` : ''}<h1>${esc(title)}${opts.sub ? `<div class="sub">${esc(opts.sub)}</div>` : ''}</h1>${undoBtns()}${opts.right || ''}</div>`;
 }
 

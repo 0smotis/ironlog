@@ -7,7 +7,7 @@ A.planWeek = () => {
     ? { mode: 'rotation', map: {}, days: (sc.days || []).slice(), order: (sc.order || []).slice(), cursor: +sc.cursor || 0 }
     : { mode: 'weekday', map: { ...((sc && sc.map) || {}) }, days: [1, 3, 5], order: [], cursor: 0 };
   if (UI.weekplan.mode === 'weekday' && sc && sc.mode !== 'weekday') UI.weekplan.map = {};
-  sheet(`<h2>Plan my week</h2><p class="small muted" style="margin:0">Your plan shows on the Home calendar and as today's training in Daily goals. Past days always show what you logged.</p>
+  sheet(`<div class="row"><h2 style="flex:1">Plan my week</h2>${undoBtns()}</div><p class="small muted" style="margin:0">Your plan shows on the Home calendar and as today's training in Daily goals. Past days always show what you logged.</p>
     <div class="seg" id="wp_mode"></div><div class="stack" id="wp_body" style="gap:10px"></div>
     <button class="btn primary block" onclick="A.wpSave()">Save plan</button>
     ${p ? `<button class="btn ghost block" onclick="A.wpStop()">Turn off the plan</button>` : ''}`, { onClose: () => { UI.weekplan = null; } });

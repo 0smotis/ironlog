@@ -69,13 +69,10 @@ A.addExPic = id => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.style.display = 'none';
   inp.onchange = async () => {
     const files = [...(inp.files || [])]; inp.remove(); if (!files.length) return;
-    let n = 0;
-    for (const f of files) {
-      try {
-        const src = await picShrink(f), pid = uid();
-        S.exPics[pid] = { id: pid, exId: id, src, createdAt: Date.now() + n }; save('exPics', pid); n++;
-      } catch (e) { toast('Could not read ' + (f.name || 'that file')); }
-    }
+    const srcs = [];
+    for (const f of files) { try { srcs.push(await picShrink(f)); } catch (e) { toast('Could not read ' + (f.name || 'that file')); } }
+    const n = srcs.length; // stored together, so they're one undo step
+    srcs.forEach((src, k) => { const pid = uid(); S.exPics[pid] = { id: pid, exId: id, src, createdAt: Date.now() + k }; save('exPics', pid); });
     if (n) { toast(n === 1 ? 'Picture added' : n + ' pictures added'); render(); }
   };
   document.body.appendChild(inp); inp.click();

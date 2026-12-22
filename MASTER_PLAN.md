@@ -750,6 +750,13 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
 - `combineRoutines` / `combineWorkouts` in `domain/bulk.js`; a combined workout may carry optional `combinedFrom: string[]`. No v1 field changed.
 - Details in HANDOFF §5 "Added 2026-12-14".
 
+### Added 2026-12-22 — Undo and redo for every change (Noah's request, outside the phase plan)
+
+- `core/undo.js`: one history fed by `save()`; steps are before/after copies of the documents one tap changed. `domain/undo-text.js` names them, `ui/undo.js` has the buttons, toast and keys. No schema change; memory only.
+- The changes file's own undo list (`UI.patchUndo`, `A.undoPatch`) was replaced by it. Interval blocks got a Back button (`A.ivBack`).
+- Phase 5's "Next time" Undo per decision stays a separate thing: it takes back one automatic change, not the last tap.
+- Tests: `tests/undo.test.mjs` (9; 137 total). Details in HANDOFF §5 "Undo and redo".
+
 ### Phase 4 — Goal audit and hybrid generator (two threads)
 
 **4A · Prescription editing, time-fit, intervals** (depends on 1B, 3)

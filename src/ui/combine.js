@@ -40,6 +40,7 @@ function combineRoutinesDlg(ids) {
   o.querySelector('#cmb_yes').onclick = () => {
     const name = o.querySelector('#cmb_name').value, rm = !!(o.querySelector('#cmb_rm') || {}).checked;
     const t = combineRoutines(ts, { name }); if (!t) return;
+    undoName('Combined routines');
     S.templates[t.id] = t; save('templates', t.id);
     if (rm) ts.forEach(x => { if (S.templates[x.id]) { delete S.templates[x.id]; save('templates', x.id); } });
     o.remove(); checkAchievements(); render(); toast(`Combined into "${t.name}"`);
@@ -56,6 +57,7 @@ function combineWorkoutsDlg(ids) {
   o.querySelector('#cmw_no').onclick = () => o.remove();
   o.querySelector('#cmw_yes').onclick = () => {
     const w = combineWorkouts(ws, { name: o.querySelector('#cmw_name').value }); if (!w) return;
+    undoName('Combined workouts');
     ws.forEach(x => { if (x.id !== w.id) { delete S.workouts[x.id]; save('workouts', x.id); } });
     S.workouts[w.id] = w; recomputeWorkoutPRs(w); save('workouts', w.id);
     o.remove(); checkAchievements(); checkGoals(); toast(`Combined into "${w.name}"`);

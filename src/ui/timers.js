@@ -1,6 +1,6 @@
 /* ---- rest timer ---- */
-const RT = { end: 0, total: 0, t: null };
-function startRest(sec) { RT.lastTick = 0; RT.total = sec; RT.end = Date.now() + sec * 1000; clearInterval(RT.t); RT.t = setInterval(tickRest, 250); tickRest(); wnSync(); }
+const RT = { end: 0, total: 0, at: 0, t: null }; // at: when it was started, so undoing the set that started it stops it too
+function startRest(sec) { RT.lastTick = 0; RT.total = sec; RT.at = Date.now(); RT.end = RT.at + sec * 1000; clearInterval(RT.t); RT.t = setInterval(tickRest, 250); tickRest(); wnSync(); }
 function stopRest() { clearInterval(RT.t); RT.t = null; RT.end = 0; const el = $('#rest'); el.classList.add('hidden'); el.innerHTML = ''; wnSync(); }
 function tickRest() {
   const el = $('#rest'); const left = Math.max(0, RT.end - Date.now()); const s = Math.ceil(left / 1000);
@@ -15,7 +15,10 @@ function tickRest() {
   if (left <= 0) { const late = Date.now() - RT.end > 2000; stopRest(); if (!late) { beep(); toast('Rest over — next set!'); } }
 }
 A.restAdj = d => { RT.lastTick = 0; RT.end += d * 1000; RT.total = Math.max(1, RT.total + d); tickRest(); wnSync(); };
-A.restSkip = () => stopRest();
+A.restSkip = () => {
+  const { end, total } = RT; stopRest(); if (end - Date.now() < 3000) return;
+  toastAct(toast('Rest skipped'), 'Undo', () => { const left = Math.ceil((end - Date.now()) / 1000); if (RT.end || holdOn() || left < 1) return; startRest(left); RT.total = total; tickRest(); }, 4000);
+};
 A.restSheet = () => { const opts = [30, 45, 60, 90, 120, 150, 180, 240, 300]; sheet(`<h2>Rest timer</h2><div class="chips">${opts.map(o => `<button class="chip" onclick="A.closeLayer();primeAudio();startRest(${o})">${fmtDur(o)}</button>`).join('')}</div><p class="small muted" style="margin:0">Timers start automatically after each completed set (change in Settings). Tap an exercise's rest chip to set a per-exercise rest.</p>`); };
 
 /* ---------- hold timer: timed sets (planks, hangs, L-sits…) count down and log themselves ---------- */
@@ -111,5 +114,12 @@ A.holdPause = () => {
 };
 A.holdAdj = d => { if (!holdOn()) return; cdAdj(HT, d); if (HT.s) { HT.s.reps = HT.total; saveW(300); } tickHold(); WN.last = ''; wnSync(true); };
 A.holdDone = () => { if (holdOn()) holdFinish(false); };
-A.holdStop = () => { if (!holdOn()) return; holdClear(); render(); WN.last = ''; wnSync(true); };
+A.holdStop = () => {
+  if (!holdOn()) return; const { s, exId, name, total } = HT, left = holdLeft(); holdClear(); render(); WN.last = ''; wnSync(true);
+  // Undo brings the countdown back paused where it was, to resume when you're in position again
+  toastAct(toast('Timer cancelled'), 'Undo', () => {
+    if (holdOn() || s.done) return; Object.assign(HT, { s, exId, name, total, paused: { left: Math.min(left, total * 1000) } }); if (!holdFind()) { holdClear(); return; }
+    HT.t = setInterval(tickHold, 200); render(); tickHold(); WN.last = ''; wnSync(true);
+  }, 4000);
+};
 

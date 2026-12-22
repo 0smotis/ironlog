@@ -84,6 +84,7 @@ function dbWrite(coll, id, data) {
 /* save(coll, id) persists one document (or deletes it when data is null). Singleton docs use id 'main'. */
 function save(coll, id, opts = {}) {
   if (coll === 'active' && S.active && !opts.keepStamp) S.active.updatedAt = Date.now();
+  undoRecord(coll, id); // every change becomes an undo step here (core/undo.js)
   if (coll === 'active' && typeof wnSync === 'function') wnSync();
   if (['templates', 'workouts', 'dailyGoals', 'dailyLog', 'measurements'].includes(coll) && typeof dailySync === 'function') dailySync(); // phone reminders skip what's done
   if (DERIVED_COLLS.includes(coll)) derivedReset();
@@ -91,8 +92,8 @@ function save(coll, id, opts = {}) {
   if (!store.persist) { store.pending.set(key, [coll, id]); return; }
   snapshotLocal();
   const data = docData(coll, id);
+  clearTimeout(store.dbTimers[key]); // an older debounced write must not land after this one
   if (opts.debounce) {
-    clearTimeout(store.dbTimers[key]);
     store.dbTimers[key] = setTimeout(() => dbWrite(coll, id, data), opts.debounce);
   } else dbWrite(coll, id, data);
 }
@@ -151,15 +152,17 @@ async function initStore() {
   try { const raw = localStorage.getItem(LS_KEY); if (raw) mergeState(JSON.parse(raw)); } catch (e) { }
   try { const raw = localStorage.getItem(LS_EXT_KEY); if (raw) mergeState(JSON.parse(raw)); } catch (e) { }
   runMigrate('local'); // in memory only; what it changed is written once persistence opens
+  undoBaseline();
   applyTheme(); render(); wnActions(); wnSync(true); dailySync(true); dailyLaunch(); updReady();
   // Browser: the first render worked, so start saving. Android app: updReady() opens it after webReady (5 s fallback).
   if (!wnNative()) openPersist(); else store.persistTimer = setTimeout(openPersist, 5000);
-  try { const lp = await picLocalLoad(); if (Object.keys(lp).length) { S.exPics = { ...lp, ...(S.exPics || {}) }; if (['exercise', 'flow', 'iv'].includes(UI.view)) render(); } } catch (e) { }
+  try { const lp = await picLocalLoad(); if (Object.keys(lp).length) { S.exPics = { ...lp, ...(S.exPics || {}) }; undoAdopt('exPics'); if (['exercise', 'flow', 'iv'].includes(UI.view)) render(); } } catch (e) { }
   try {
     if (window.claude && typeof window.claude.use === 'function') {
       const db = await window.claude.use('db');
-      if (db) { store.db = db; await loadFromDb(); store.ready = true; applyTheme(); render(); }
+      if (db) { store.db = db; UNDO.on = false; await loadFromDb(); store.ready = true; undoBaseline(); applyTheme(); render(); }
     }
   } catch (e) { console.warn('db init failed', e); reportErr(e, 'cloud sync on startup'); }
+  if (!UNDO.on) undoBaseline(); // the cloud load failed half-way
 }
 

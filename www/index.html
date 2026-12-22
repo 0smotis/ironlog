@@ -88,6 +88,7 @@ a{color:var(--accent-text)}
 .topbar .sub{font-size:12px;color:var(--muted);font-weight:400;font-family:var(--body);letter-spacing:0}
 .iconbtn{width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--text2);background:var(--surface2);flex:none}
 .iconbtn:hover{color:var(--text)}
+.iconbtn[hidden]{display:none}
 .iconbtn svg{width:20px;height:20px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
@@ -212,6 +213,8 @@ label.lab{display:block;font-size:12px;font-weight:600;color:var(--text2);margin
 .menu .k{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;background:var(--surface2);color:var(--text2)}
 
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;z-index:60;box-shadow:var(--shadow);animation:up .2s;max-width:92vw;text-align:center}
+.toast.act{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 16px;left:12px;right:12px;margin:0 auto;transform:none;width:fit-content;max-width:none;text-align:left}
+.toast.act button{color:inherit;background:color-mix(in srgb,var(--bg) 18%,transparent);border-radius:8px;padding:9px 14px;font-weight:700;flex:none;margin:2px 0 2px 6px}
 
 /* rest timer */
 .resttimer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
@@ -327,6 +330,8 @@ span.piccell{cursor:default}
 body.has-wbar .screen{padding-bottom:150px}
 body.has-wbar .fab{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 body.has-wbar .toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+body:has(:is(#rest,#hold):not(.hidden)) .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+body:has(#hold:not(.hidden)):has(#rest:not(.hidden)) .toast{bottom:calc(206px + env(safe-area-inset-bottom,0px))}
 .dchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:var(--good-ink)}
 .dchk.on{background:var(--good);border-color:var(--good)}
 .dchk svg{width:15px;height:15px}
@@ -2223,6 +2228,7 @@ function dbWrite(coll, id, data) {
 /* save(coll, id) persists one document (or deletes it when data is null). Singleton docs use id 'main'. */
 function save(coll, id, opts = {}) {
   if (coll === 'active' && S.active && !opts.keepStamp) S.active.updatedAt = Date.now();
+  undoRecord(coll, id); // every change becomes an undo step here (core/undo.js)
   if (coll === 'active' && typeof wnSync === 'function') wnSync();
   if (['templates', 'workouts', 'dailyGoals', 'dailyLog', 'measurements'].includes(coll) && typeof dailySync === 'function') dailySync(); // phone reminders skip what's done
   if (DERIVED_COLLS.includes(coll)) derivedReset();
@@ -2230,8 +2236,8 @@ function save(coll, id, opts = {}) {
   if (!store.persist) { store.pending.set(key, [coll, id]); return; }
   snapshotLocal();
   const data = docData(coll, id);
+  clearTimeout(store.dbTimers[key]); // an older debounced write must not land after this one
   if (opts.debounce) {
-    clearTimeout(store.dbTimers[key]);
     store.dbTimers[key] = setTimeout(() => dbWrite(coll, id, data), opts.debounce);
   } else dbWrite(coll, id, data);
 }
@@ -2290,16 +2296,18 @@ async function initStore() {
   try { const raw = localStorage.getItem(LS_KEY); if (raw) mergeState(JSON.parse(raw)); } catch (e) { }
   try { const raw = localStorage.getItem(LS_EXT_KEY); if (raw) mergeState(JSON.parse(raw)); } catch (e) { }
   runMigrate('local'); // in memory only; what it changed is written once persistence opens
+  undoBaseline();
   applyTheme(); render(); wnActions(); wnSync(true); dailySync(true); dailyLaunch(); updReady();
   // Browser: the first render worked, so start saving. Android app: updReady() opens it after webReady (5 s fallback).
   if (!wnNative()) openPersist(); else store.persistTimer = setTimeout(openPersist, 5000);
-  try { const lp = await picLocalLoad(); if (Object.keys(lp).length) { S.exPics = { ...lp, ...(S.exPics || {}) }; if (['exercise', 'flow', 'iv'].includes(UI.view)) render(); } } catch (e) { }
+  try { const lp = await picLocalLoad(); if (Object.keys(lp).length) { S.exPics = { ...lp, ...(S.exPics || {}) }; undoAdopt('exPics'); if (['exercise', 'flow', 'iv'].includes(UI.view)) render(); } } catch (e) { }
   try {
     if (window.claude && typeof window.claude.use === 'function') {
       const db = await window.claude.use('db');
-      if (db) { store.db = db; await loadFromDb(); store.ready = true; applyTheme(); render(); }
+      if (db) { store.db = db; UNDO.on = false; await loadFromDb(); store.ready = true; undoBaseline(); applyTheme(); render(); }
     }
   } catch (e) { console.warn('db init failed', e); reportErr(e, 'cloud sync on startup'); }
+  if (!UNDO.on) undoBaseline(); // the cloud load failed half-way
 }
 
 /* ---------- schema migration (MASTER_PLAN §3.11) ---------- */
@@ -2489,6 +2497,158 @@ function weekBuckets() {
   });
   return (c.weeks = m);
 }
+
+/* ---------- undo / redo ---------- */
+// One history for every change. All persisted changes already go through save(coll, id), so that is where they are
+// noticed: UNDO.shadow holds each document as it was last recorded, and undoRecord() compares it with what is being
+// saved. Everything saved by one tap (one task) becomes one step, so finishing a workout (the workout, the plan, XP,
+// badges, goals) is taken back in one go. A new action needs no undo code of its own as long as it calls save().
+//
+// Edits that aren't saved yet live in a draft on UI (the routine editor, the flow editor, Plan my week). They are
+// compared after every tap instead and recorded as documents of the pseudo-collection '~'.
+//
+// Scope: while an editor is open (a draft, or a past workout being edited) undo only reaches back to when it was
+// opened. Saving folds the steps made in it into one ("Edited Push Day"); leaving without saving is a step too, and
+// undoing it reopens the editor as it was.
+//
+// Memory only: the history lasts until the app is closed or reloads. Screens, buttons and toasts: ui/undo.js.
+// What a step is called: domain/undo-text.js.
+const UNDO = { on: false, busy: false, shadow: new Map(), past: [], next: [], open: null, timer: null, scope: null, input: null, label: '', seq: 0, onStep: null };
+const UNDO_MAX = 100, UNDO_TYPING_MS = 4000;
+const UNDO_DRAFTS = { tmplEdit: 'template', mobEdit: 'mobEdit', weekplan: null }; // draft on UI → the screen it belongs to (null: a sheet)
+
+// Documents are kept as JSON. Pictures are big and never edited in place, so a shallow copy shares their data.
+function undoPack(coll, v) { return v == null ? null : coll === 'exPics' ? { ...v } : JSON.stringify(v); }
+function undoUnpack(coll, p) { return p == null ? null : coll === 'exPics' ? { ...p } : JSON.parse(p); }
+function undoSame(coll, a, b) {
+  if (a === b) return true; if (a == null || b == null) return false;
+  if (coll === 'exPics') return a.src === b.src && JSON.stringify({ ...a, src: 0 }) === JSON.stringify({ ...b, src: 0 });
+  if (coll === 'active') { const f = s => JSON.stringify({ ...JSON.parse(s), updatedAt: 0 }); return f(a) === f(b); } // every save stamps it
+  return false;
+}
+function undoDocs() { const out = []; COLLS.forEach(c => { if (SINGLETONS.includes(c)) out.push([c, 'main']); else Object.keys(S[c] || {}).forEach(id => out.push([c, id])); }); return out; }
+// Takes the data as it is now as the starting point and forgets the history (after loading, never after an edit).
+function undoBaseline() {
+  clearTimeout(UNDO.timer); UNDO.shadow.clear();
+  Object.assign(UNDO, { on: true, busy: false, past: [], next: [], open: null, timer: null, scope: null, label: '' });
+  undoDocs().forEach(([c, id]) => UNDO.shadow.set(c + '/' + id, undoPack(c, docData(c, id))));
+}
+// Documents that were loaded late (pictures from IndexedDB) and aren't anybody's change.
+function undoAdopt(coll) { if (UNDO.on) Object.keys(S[coll] || {}).forEach(id => { const k = coll + '/' + id; if (!UNDO.shadow.has(k)) UNDO.shadow.set(k, undoPack(coll, S[coll][id])); }); }
+
+function undoPut(coll, id, before, after) {
+  if (!UNDO.open) { UNDO.open = { docs: [], input: UNDO.input, at: Date.now(), resume: null }; clearTimeout(UNDO.timer); UNDO.timer = setTimeout(undoTick, 0); }
+  const d = UNDO.open.docs.find(x => x.coll === coll && x.id === id);
+  if (d) d.after = after; else UNDO.open.docs.push({ coll, id, before, after });
+}
+// Called by save() with the document already changed.
+function undoRecord(coll, id) {
+  if (!UNDO.on || UNDO.busy) return;
+  const k = coll + '/' + id, before = UNDO.shadow.get(k) ?? null, after = undoPack(coll, docData(coll, id));
+  UNDO.shadow.set(k, after);
+  if (!undoSame(coll, before, after)) undoPut(coll, id, before, after);
+}
+// For code that replaces the data wholesale (erase, import): records every document that differs.
+function undoScan() {
+  if (!UNDO.on || UNDO.busy) return;
+  const seen = new Set(); [...undoDocs(), ...[...UNDO.shadow.keys()].filter(k => k[0] !== '~').map(k => [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)])]
+    .forEach(([c, id]) => { const k = c + '/' + id; if (!seen.has(k)) { seen.add(k); undoRecord(c, id); } });
+}
+// Names the step being made, where the documents alone don't tell the story ("Imported a backup").
+function undoName(label) { UNDO.label = label; }
+
+/* ---- editors ---- */
+function undoScopeNow() {
+  if (UI.editingWorkoutId) return { key: 'w:' + UI.editingWorkoutId, workout: UI.editingWorkoutId };
+  for (const d in UNDO_DRAFTS) if (UI[d] && (!UNDO_DRAFTS[d] || UI.view === UNDO_DRAFTS[d])) return { key: '~' + d + ':' + (UI[d].id || ''), draft: d };
+  return null;
+}
+function undoFloor() { return UNDO.scope ? UNDO.scope.floor : 0; }
+// Several steps as one: first "before", last "after" of each document.
+function undoMerge(steps) {
+  const docs = [];
+  steps.forEach(s => s.docs.forEach(d => { const o = docs.find(x => x.coll === d.coll && x.id === d.id); if (o) o.after = d.after; else docs.push({ ...d }); }));
+  return { docs: docs.filter(d => !undoSame(d.coll, d.before, d.after)), at: Date.now(), input: null, resume: null };
+}
+function undoLeave(sc) {
+  const tail = UNDO.past.splice(sc.floor); UNDO.scope = null; UNDO.next = [];
+  if (sc.workout) {
+    if (!tail.length) return;
+    if (undoSame('workouts', UNDO.shadow.get('workouts/' + sc.workout) ?? null, sc.start)) { // discarded: undoing that reopens the edit
+      const last = tail[tail.length - 1]; last.resume = sc; UNDO.past.push(...tail); undoNotify(last); return;
+    }
+    const m = undoMerge(tail); if (m.docs.length) { UNDO.past.push(m); undoNotify(m); }
+    return;
+  }
+  const d = sc.draft, now = undoPack('~', UI[d] ?? null); UNDO.shadow.delete('~/' + d);
+  if (now != null && now !== sc.start) { // left with unsaved edits
+    UI[d] = null;
+    const st = { docs: [{ coll: '~', id: d, before: now, after: null }], at: Date.now(), input: null, resume: sc };
+    UNDO.past.push(...tail, st); undoNotify(st); return;
+  }
+  tail.forEach(s => { s.docs = s.docs.filter(x => x.coll !== '~'); }); UNDO.past.push(...tail.filter(s => s.docs.length));
+}
+function undoNotify(st) { st.label = st.label || UNDO.label; UNDO.last = st; }
+
+// Runs after every tap and after every task that saved something: closes the open step and keeps up with the editors.
+function undoTick() {
+  if (!UNDO.on || UNDO.busy) return;
+  clearTimeout(UNDO.timer); UNDO.timer = null; UNDO.last = null;
+  const cur = undoScopeNow(), prev = UNDO.scope, same = !!(cur && prev && cur.key === prev.key);
+  if (same && cur.draft) {
+    const k = '~/' + cur.draft, before = UNDO.shadow.get(k) ?? null, after = undoPack('~', UI[cur.draft]);
+    if (before !== after) { UNDO.shadow.set(k, after); undoPut('~', cur.draft, before, after); clearTimeout(UNDO.timer); UNDO.timer = null; }
+  }
+  const st = UNDO.open; UNDO.open = null;
+  if (st) { st.docs = st.docs.filter(d => !undoSame(d.coll, d.before, d.after)); if (st.docs.length) undoPush(st); }
+  if (prev && !same) undoLeave(prev);
+  if (cur && !same) {
+    const start = cur.draft ? undoPack('~', UI[cur.draft]) : UNDO.shadow.get('workouts/' + cur.workout) ?? null;
+    UNDO.scope = { ...cur, floor: UNDO.past.length, start }; UNDO.next = []; if (cur.draft) UNDO.shadow.set('~/' + cur.draft, start);
+  }
+  UNDO.label = ''; UNDO.input = null;
+  if (UNDO.onStep) UNDO.onStep(UNDO.last);
+}
+function undoPush(st) {
+  const top = UNDO.past.length > undoFloor() ? UNDO.past[UNDO.past.length - 1] : null;
+  UNDO.next = [];
+  // typing in one box is one step, not one per letter
+  if (top && st.input && top.input === st.input && st.at - top.at < UNDO_TYPING_MS && top.docs.length === st.docs.length && st.docs.every(d => top.docs.some(x => x.coll === d.coll && x.id === d.id))) {
+    st.docs.forEach(d => { top.docs.find(x => x.coll === d.coll && x.id === d.id).after = d.after; }); top.at = st.at; return;
+  }
+  UNDO.past.push(st); undoNotify(st);
+  if (UNDO.past.length > UNDO_MAX) {
+    UNDO.past.shift(); const down = sc => { if (sc) sc.floor = Math.max(0, sc.floor - 1); };
+    down(UNDO.scope); UNDO.past.forEach(s => { if (s.resume !== UNDO.scope) down(s.resume); });
+  }
+}
+
+/* ---- stepping back and forth ---- */
+function undoPeek() { return UNDO.past.length > undoFloor() ? UNDO.past[UNDO.past.length - 1] : null; }
+function redoPeek() { return UNDO.next.length ? UNDO.next[UNDO.next.length - 1] : null; }
+function undoApply(st, side) {
+  UNDO.busy = true;
+  try {
+    st.docs.forEach(({ coll, id, [side]: p }) => {
+      const v = undoUnpack(coll, p), k = coll + '/' + id;
+      if (coll === '~') { UI[id] = v; if (v) UNDO.shadow.set(k, p); else UNDO.shadow.delete(k); return; }
+      if (SINGLETONS.includes(coll)) S[coll] = v; else if (v) S[coll][id] = v; else delete S[coll][id];
+      UNDO.shadow.set(k, p);
+    });
+    // an entry that comes back goes back to its old place (the shadow map keeps the order), so lists don't reshuffle
+    new Set(st.docs.filter(d => MAP_COLLS.includes(d.coll) && (d.before == null || d.after == null) && d[side] != null).map(d => d.coll)).forEach(c => {
+      const o = {}; UNDO.shadow.forEach((p, k) => { if (p != null && k.startsWith(c + '/')) { const id = k.slice(c.length + 1); o[id] = S[c][id]; } }); S[c] = o;
+    });
+    st.docs.forEach(d => { if (d.coll !== '~') save(d.coll, d.id); });
+    if (st.docs.some(d => d.coll === 'active')) UNDO.shadow.set('active/main', undoPack('active', S.active));
+    const sc = st.resume;
+    if (sc && sc.workout) { UI.editingWorkoutId = side === 'before' ? sc.workout : null; UI._editBackup = side === 'before' ? undoUnpack('workouts', sc.start) : null; }
+    if (sc) UNDO.scope = side === 'before' ? sc : null;
+  } finally { UNDO.busy = false; }
+}
+// Take back (or repeat) the last step. Returns it, or null when there is nothing left in reach.
+function undoStep() { undoTick(); const st = undoPeek(); if (!st) return null; UNDO.past.pop(); undoApply(st, 'before'); UNDO.next.push(st); return st; }
+function redoStep() { undoTick(); const st = redoPeek(); if (!st) return null; UNDO.next.pop(); undoApply(st, 'after'); UNDO.past.push(st); return st; }
 /* ---------- units & formatting ---------- */
 const KG = 0.45359237;
 const unit = () => S.settings.units;
@@ -4023,6 +4183,90 @@ function timefitAfterFinish(w, t) {
   }
   return { changed: a.spare !== before };
 }
+
+/* ---------- what an undo step is called ---------- */
+// undoText(step) → { text, keep }. The text is worked out from the documents themselves, so a new action gets a
+// sensible name without registering one. keep: something was removed or replaced, worth offering Undo on the spot.
+const UNDO_NOUN = { workouts: 'workout', templates: 'routine', mobilityRoutines: 'flow', exercises: 'exercise', dailyGoals: 'daily goal', goals: 'goal', programs: 'weekly plan', exPics: 'picture' };
+const UNDO_SETTING = { units: 'weight units', theme: 'the theme', accent: 'the accent color', name: 'your name', bodyWeight: 'body weight', weeklyTarget: 'the weekly target', restDefault: 'the default rest', plates: 'your plates', barWeight: 'the bar weight', xp: 'XP rewards', mobility: 'mobility settings', myVideos: 'a form video', home: 'Home charts', effortMode: 'effort input', restSound: 'the rest sound', soundVolume: 'the volume', vibePattern: 'the vibration' };
+const undoQ = s => `“${s}”`;
+
+// Two versions of an exercise list (a workout, a routine, or a flow's steps)
+function undoListText(b, a) {
+  const nm = x => exById(x.exId).name, j = JSON.stringify, n = Math.abs(a.length - b.length);
+  if (n) {
+    const long = a.length < b.length ? b : a, short = long === b ? a : b, i = long.findIndex((x, k) => !short[k] || short[k].exId !== x.exId || short[k].slotId !== x.slotId);
+    return { text: `${long === b ? 'Removed' : 'Added'} ${n === 1 ? nm(long[Math.max(0, i)]) : n + ' exercises'}`, keep: long === b };
+  }
+  const i = b.findIndex((x, k) => j(x) !== j(a[k])); if (i < 0) return null;
+  const x = b[i], y = a[i], ids = l => l.map(z => z.exId).sort().join();
+  if (x.exId !== y.exId) return ids(a) === ids(b) ? { text: 'Moved ' + nm(x) } : { text: `Replaced ${nm(x)} with ${nm(y)}`, keep: true };
+  const xs = x.sets || [], ys = y.sets || [], done = l => l.filter(s => s.done).length;
+  if (ys.length < xs.length) return { text: `Removed ${xs.length - ys.length === 1 ? 'a set' : xs.length - ys.length + ' sets'} of ${nm(x)}`, keep: true };
+  if (ys.length > xs.length) return { text: `Added a set of ${nm(x)}` };
+  if (done(ys) !== done(xs)) return { text: `${done(ys) > done(xs) ? 'Completed' : 'Unticked'} a set of ${nm(x)}` };
+  if ((x.ss || 0) !== (y.ss || 0)) return { text: 'Changed a superset' };
+  return { text: 'Changed ' + nm(x) };
+}
+function undoText(st) {
+  if (st.label) return { text: st.label, keep: true };
+  const of = c => st.docs.filter(d => d.coll === c).map(d => ({ id: d.id, b: undoUnpack(c, d.before), a: undoUnpack(c, d.after) }));
+
+  const [dr] = of('~');
+  if (dr) {
+    if (dr.id === 'weekplan') return { text: 'Changed the week plan' };
+    const nm = (dr.b || dr.a || {}).name, what = dr.id === 'tmplEdit' ? 'routine' : 'flow';
+    if (!dr.a) return { text: `Left ${nm ? undoQ(nm) : 'the new ' + what} without saving`, keep: true };
+    const k = what === 'routine' ? 'exercises' : 'steps', nb = (dr.b.blocks || []).length, na = (dr.a.blocks || []).length;
+    if (nb !== na && dr.b[k].length === dr.a[k].length) return { text: `${na > nb ? 'Added' : 'Removed'} an interval block`, keep: na < nb };
+    return undoListText(dr.b[k] || [], dr.a[k] || []) || { text: `Edited the ${what}` };
+  }
+
+  const ws = of('workouts');
+  if (st.resume) return { text: `Discarded your changes to ${undoQ((ws[0] && ws[0].b || {}).name || 'the workout')}`, keep: true };
+  const [ac] = of('active');
+  if (ac) {
+    const { b, a } = ac;
+    if (b && ws.some(w => w.id === b.id && !w.b)) return { text: `Finished ${undoQ(b.name || 'Workout')}` };
+    if (!a) return { text: `Discarded ${undoQ(b.name || 'Workout')}`, keep: true };
+    if (!b) return { text: `Started ${undoQ(a.name || 'Workout')}` };
+    if (b.id !== a.id) return { text: `Discarded ${undoQ(b.name || 'Workout')} for a new workout`, keep: true };
+    return { text: 'Edited the workout', ...(undoListText(b.exercises || [], a.exercises || []) || {}), quiet: true };
+  }
+
+  for (const c in UNDO_NOUN) {
+    const ds = of(c); if (!ds.length) continue;
+    const gone = v => !v || !!v.archived, noun = UNDO_NOUN[c];
+    const name = v => v && (v.name || v.title || (c === 'goals' ? goalTitle(v) : ''));
+    const say = (verb, l) => l.length > 1 ? `${verb} ${l.length} ${noun}s` : (n => `${verb} ${n && c !== 'programs' ? undoQ(n) : (c === 'programs' ? 'the ' : 'a ') + noun}`)(name(l[0].a) || name(l[0].b));
+    const del = ds.filter(d => !gone(d.b) && gone(d.a)), add = ds.filter(d => gone(d.b) && !gone(d.a));
+    if (c === 'programs') return { text: say('Changed', ds.slice(0, 1)), keep: del.length > 0 && !add.length };
+    if (del.length) return { text: say('Deleted', del), keep: true };
+    if (add.length) return { text: say('Added', add) };
+    return { text: say('Changed', ds) };
+  }
+  const [me] = of('measurements');
+  if (me) { const n = ((me.a || {}).entries || []).length - ((me.b || {}).entries || []).length; return n < 0 ? { text: `Deleted ${n === -1 ? 'a measurement' : -n + ' measurements'}`, keep: true } : { text: n ? 'Logged a measurement' : 'Changed a measurement' }; }
+  const [dl] = of('dailyLog');
+  if (dl) {
+    const cb = (dl.b || {}).checks || {}, ca = (dl.a || {}).checks || {}, id = [...new Set([...Object.keys(ca), ...Object.keys(cb)])].find(k => JSON.stringify(ca[k]) !== JSON.stringify(cb[k])), g = S.dailyGoals[id];
+    return { text: `Updated ${g ? undoQ(g.title) : 'a daily goal'}` };
+  }
+  const [se] = of('settings');
+  if (se) {
+    const b = se.b || {}, a = se.a || {}, k = [...new Set([...Object.keys(a), ...Object.keys(b)])].find(x => JSON.stringify(a[x]) !== JSON.stringify(b[x]));
+    const less = k === 'myVideos' ? Object.keys(a[k] || {}).length < Object.keys(b[k] || {}).length : k === 'home' && a.home.slides.length < b.home.slides.length;
+    return { text: 'Changed ' + (UNDO_SETTING[k] || 'a setting'), keep: less };
+  }
+  const [pr] = of('profile');
+  if (pr) {
+    const b = pr.b || {}, a = pr.a || {}, diff = k => JSON.stringify(a[k]) !== JSON.stringify(b[k]);
+    if (diff('figs') && ((a.figs || {}).opened || 0) !== ((b.figs || {}).opened || 0)) return { text: 'Opened figurines' };
+    if (diff('hiddenEx')) return { text: 'Hid a routine', keep: true };
+    if (diff('folders')) return { text: 'Added a folder' };
+  }
+  return { text: 'Last change' };
+}
 /* ---------- theme ---------- */
 function applyTheme() {
   const r = document.documentElement; const t = S.settings.theme;
@@ -4104,7 +4348,7 @@ function renderRegion(id, html) {
   if (UI.view === 'home') homeAfterRender();
 }
 function topbar(title, opts = {}) {
-  return `<div class="topbar">${opts.back ? `<button class="iconbtn" onclick="A.back()" aria-label="Back">${I.back}</button>` : ''}<h1>${esc(title)}${opts.sub ? `<div class="sub">${esc(opts.sub)}</div>` : ''}</h1>${opts.right || ''}</div>`;
+  return `<div class="topbar">${opts.back ? `<button class="iconbtn" onclick="A.back()" aria-label="Back">${I.back}</button>` : ''}<h1>${esc(title)}${opts.sub ? `<div class="sub">${esc(opts.sub)}</div>` : ''}</h1>${undoBtns()}${opts.right || ''}</div>`;
 }
 
 /* ---------- figurines (Study Quest collection) ---------- */
@@ -4397,7 +4641,11 @@ window.addEventListener('error', e => reportErr(e.error || e.message, e.filename
 window.addEventListener('unhandledrejection', e => reportErr(e.reason, 'async'));
 
 /* ---------- toasts / sheets / dialogs ---------- */
-function toast(msg, ms = 2200) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms); }
+// One at a time (they share a spot). toast.last is this task's toast, so an undo step made by the same tap can put its Undo on it (ui/undo.js).
+function toast(msg, ms = 2200) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $$('#toasts .toast').forEach(x => x.remove()); $('#toasts').appendChild(t);
+  t._t = setTimeout(() => t.remove(), ms); toast.last = t; setTimeout(() => { if (toast.last === t) toast.last = null; }, 50); return t;
+}
 function openLayer(html, { center = false, onClose } = {}) {
   const o = document.createElement('div'); o.className = 'overlay' + (center ? ' center' : ''); o.innerHTML = html;
   o.addEventListener('click', e => { if (e.target === o) closeLayer(); });
@@ -4894,7 +5142,7 @@ A.planWeek = () => {
     ? { mode: 'rotation', map: {}, days: (sc.days || []).slice(), order: (sc.order || []).slice(), cursor: +sc.cursor || 0 }
     : { mode: 'weekday', map: { ...((sc && sc.map) || {}) }, days: [1, 3, 5], order: [], cursor: 0 };
   if (UI.weekplan.mode === 'weekday' && sc && sc.mode !== 'weekday') UI.weekplan.map = {};
-  sheet(`<h2>Plan my week</h2><p class="small muted" style="margin:0">Your plan shows on the Home calendar and as today's training in Daily goals. Past days always show what you logged.</p>
+  sheet(`<div class="row"><h2 style="flex:1">Plan my week</h2>${undoBtns()}</div><p class="small muted" style="margin:0">Your plan shows on the Home calendar and as today's training in Daily goals. Past days always show what you logged.</p>
     <div class="seg" id="wp_mode"></div><div class="stack" id="wp_body" style="gap:10px"></div>
     <button class="btn primary block" onclick="A.wpSave()">Save plan</button>
     ${p ? `<button class="btn ghost block" onclick="A.wpStop()">Turn off the plan</button>` : ''}`, { onClose: () => { UI.weekplan = null; } });
@@ -5061,7 +5309,7 @@ function vWorkout() {
   return `<div class="wtop">
     <button class="iconbtn" onclick="A.leaveWorkout()" aria-label="Minimize">${I.down}</button>
     <div style="flex:1;min-width:0"><span class="clock" id="wclock">${editing ? fmtDur(st.duration) : fmtDur((Date.now() - w.start) / 1000)}</span> <span class="small muted tnum">· ${fmtVol(st.volume)} ${unit()} · ${st.sets} sets${st.prs ? ` · ${st.prs} PR` : ''}</span></div>
-    <button class="iconbtn" onclick="A.restSheet()" aria-label="Rest timer">${I.timer}</button>
+    ${undoBtns(false)}<button class="iconbtn" onclick="A.restSheet()" aria-label="Rest timer">${I.timer}</button>
     <button class="btn good sm" onclick="A.finish()">${editing ? 'Save' : 'Finish'}</button>
   </div>
   ${capMeterHTML(w)}
@@ -5241,6 +5489,7 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   ${goalsDone.length ? `<div class="stack" style="gap:6px"><div class="eyebrow">Goals reached (+${S.settings.xp.goal} XP each)</div>${goalsDone.map(g => `<div class="summary-pr">${I.target}<span>${esc(goalTitle(g))}</span></div>`).join('')}</div>` : ''}
   ${figPending() ? `<button class="btn primary block" onclick="A.closeLayer();A.openFigs()">Open ${figPending()} new figurine${figPending() > 1 ? 's' : ''}</button>` : ''}
   <div class="small muted">${st.thisWeek}/${st.target} workouts this week · ${st.current} week streak</div>
+  <button class="link" onclick="A.undo()">Finished by mistake? Undo and keep going</button>
   <div class="row">${workoutKind(w) === 'mobility' ? `<button class="btn ghost block" onclick="A.closeLayer();A.mobSaveFromWorkout('${w.id}')">Save as flow</button>` : `<button class="btn ghost block" onclick="A.closeLayer();A.saveAsTemplate('${w.id}')">Save as routine</button>`}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
   if (prs.length || fresh.length || lv.level > lvBefore.level) confetti();
   if (lv.level > lvBefore.level) sfx.levelup(); else if (fresh.length) sfx.sparkle(); else sfx.finish();
@@ -5252,8 +5501,8 @@ A.saveAsTemplate = async id => {
 };
 
 /* ---- rest timer ---- */
-const RT = { end: 0, total: 0, t: null };
-function startRest(sec) { RT.lastTick = 0; RT.total = sec; RT.end = Date.now() + sec * 1000; clearInterval(RT.t); RT.t = setInterval(tickRest, 250); tickRest(); wnSync(); }
+const RT = { end: 0, total: 0, at: 0, t: null }; // at: when it was started, so undoing the set that started it stops it too
+function startRest(sec) { RT.lastTick = 0; RT.total = sec; RT.at = Date.now(); RT.end = RT.at + sec * 1000; clearInterval(RT.t); RT.t = setInterval(tickRest, 250); tickRest(); wnSync(); }
 function stopRest() { clearInterval(RT.t); RT.t = null; RT.end = 0; const el = $('#rest'); el.classList.add('hidden'); el.innerHTML = ''; wnSync(); }
 function tickRest() {
   const el = $('#rest'); const left = Math.max(0, RT.end - Date.now()); const s = Math.ceil(left / 1000);
@@ -5268,7 +5517,10 @@ function tickRest() {
   if (left <= 0) { const late = Date.now() - RT.end > 2000; stopRest(); if (!late) { beep(); toast('Rest over — next set!'); } }
 }
 A.restAdj = d => { RT.lastTick = 0; RT.end += d * 1000; RT.total = Math.max(1, RT.total + d); tickRest(); wnSync(); };
-A.restSkip = () => stopRest();
+A.restSkip = () => {
+  const { end, total } = RT; stopRest(); if (end - Date.now() < 3000) return;
+  toastAct(toast('Rest skipped'), 'Undo', () => { const left = Math.ceil((end - Date.now()) / 1000); if (RT.end || holdOn() || left < 1) return; startRest(left); RT.total = total; tickRest(); }, 4000);
+};
 A.restSheet = () => { const opts = [30, 45, 60, 90, 120, 150, 180, 240, 300]; sheet(`<h2>Rest timer</h2><div class="chips">${opts.map(o => `<button class="chip" onclick="A.closeLayer();primeAudio();startRest(${o})">${fmtDur(o)}</button>`).join('')}</div><p class="small muted" style="margin:0">Timers start automatically after each completed set (change in Settings). Tap an exercise's rest chip to set a per-exercise rest.</p>`); };
 
 /* ---------- hold timer: timed sets (planks, hangs, L-sits…) count down and log themselves ---------- */
@@ -5364,7 +5616,14 @@ A.holdPause = () => {
 };
 A.holdAdj = d => { if (!holdOn()) return; cdAdj(HT, d); if (HT.s) { HT.s.reps = HT.total; saveW(300); } tickHold(); WN.last = ''; wnSync(true); };
 A.holdDone = () => { if (holdOn()) holdFinish(false); };
-A.holdStop = () => { if (!holdOn()) return; holdClear(); render(); WN.last = ''; wnSync(true); };
+A.holdStop = () => {
+  if (!holdOn()) return; const { s, exId, name, total } = HT, left = holdLeft(); holdClear(); render(); WN.last = ''; wnSync(true);
+  // Undo brings the countdown back paused where it was, to resume when you're in position again
+  toastAct(toast('Timer cancelled'), 'Undo', () => {
+    if (holdOn() || s.done) return; Object.assign(HT, { s, exId, name, total, paused: { left: Math.min(left, total * 1000) } }); if (!holdFind()) { holdClear(); return; }
+    HT.t = setInterval(tickHold, 200); render(); tickHold(); WN.last = ''; wnSync(true);
+  }, 4000);
+};
 
 /* ---------- sequence timer (MASTER_PLAN §5 FlowRunner) ---------- */
 // The countdown core here is shared: the single-set hold timer (ui/timers.js) runs one segment through it, and the
@@ -6176,7 +6435,7 @@ function ivPill(w, x) { const b = blockOf(x.slotId, w.blocks); return b ? ` <spa
 
 /* ---------- runner ---------- */
 // UI.iv = { wid, bid, title, segs, idx, seg (countdown), phase ('run' | 'open' | 'done'), openAt, t, startAt, endAt,
-//           emomTapped: { [r]: true }, missed: [{ slotId, r }] }
+//           emomTapped: { [r]: true }, missed: [{ slotId, r }], hist (steps Back can take back, see ivRemember) }
 function ivW() { const I_ = UI.iv; return I_ && S.active && S.active.id === I_.wid && !UI.editingWorkoutId ? S.active : null; }
 function ivB() { const w = ivW(); return w ? normBlock((w.blocks || []).find(b => b.id === UI.iv.bid) || {}) : null; }
 function ivX(slotId) { const w = ivW(); return w ? w.exercises.find(x => x.slotId === slotId) || null : null; }
@@ -6200,7 +6459,7 @@ A.ivStart = bid => {
   if (RT.end) stopRest();
   if (typeof flowOn === 'function' && flowOn()) flowStop(true);
   primeAudio(); ivStop(true);
-  UI.iv = { wid: w.id, bid, title: blockLabel(b), segs, idx, seg: {}, phase: 'run', openAt: 0, t: null, startAt: Date.now(), endAt: 0, emomTapped: {}, missed: [] };
+  UI.iv = { wid: w.id, bid, title: blockLabel(b), segs, idx, seg: {}, phase: 'run', openAt: 0, t: null, startAt: Date.now(), endAt: 0, emomTapped: {}, missed: [], hist: [] };
   ivBegin(Date.now(), FLOW_LEAD);
   go('iv');
 };
@@ -6244,7 +6503,7 @@ function ivTick() {
   while (I_.phase === 'run' && !I_.seg.paused && Date.now() >= I_.seg.end && guard++ < 500) {
     const sg = I_.segs[I_.idx], end = I_.seg.end, late = Date.now() - end > 1500;
     if (!late && appOnScreen()) { if (sg.t === 'rest' || sg.t === 'emom') { sfx.set(); vibe('short'); } else { beep(); } }
-    ivLog(sg, end, true); ivNext(end);
+    ivRemember(sg.t === 'rest'); ivLog(sg, end, true); ivNext(end);
     if (!UI.iv || UI.iv.phase !== 'run') return;
   }
   const r = cdStep(I_.seg); ivPaint(r);
@@ -6283,12 +6542,29 @@ A.ivAdj = d => { const I_ = UI.iv; if (!I_ || I_.phase !== 'run') return; cdAdj(
 A.ivDone = () => {
   const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; const now = Date.now(), sg = I_.segs[I_.idx];
   if (I_.phase === 'run' && cdLeading(I_.seg)) { I_.seg.leadEnd = now; I_.seg.startAt = now; I_.seg.end = now + I_.seg.total * 1000; ivTick(); WN.last = ''; wnSync(true); return; }
-  if (sg.t === 'emom') { if (I_.emomTapped[sg.r]) return; const w = ivW(); I_.emomTapped[sg.r] = true; sg.slotIds.forEach(id => { const x = ivX(id); if (x && x.sets[sg.r] && !x.sets[sg.r].done) blockMarkSet(w, x, sg.r, now); }); saveW(300); sfx.set(); ivRender(); return; }
-  if (sg.t === 'amrap') { amrapRound(ivW(), ivB(), now); saveW(300); sfx.set(); vibe('short'); ivRender(); return; }
+  if (sg.t === 'emom') { if (I_.emomTapped[sg.r]) return; ivRemember(); const w = ivW(); I_.emomTapped[sg.r] = true; sg.slotIds.forEach(id => { const x = ivX(id); if (x && x.sets[sg.r] && !x.sets[sg.r].done) blockMarkSet(w, x, sg.r, now); }); saveW(300); sfx.set(); ivRender(); return; }
+  if (sg.t === 'amrap') { ivRemember(); amrapRound(ivW(), ivB(), now); saveW(300); sfx.set(); vibe('short'); ivRender(); return; }
   if (I_.phase === 'run' && I_.seg.paused) cdPause(I_.seg, now);
-  ivLog(sg, now, false); if (sg.t !== 'rest' && appOnScreen()) sfx.set(); ivNext(now);
+  ivRemember(); ivLog(sg, now, false); if (sg.t !== 'rest' && appOnScreen()) sfx.set(); ivNext(now);
 };
-A.ivSkip = () => { const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; clearInterval(I_.t); const sg = I_.segs[I_.idx]; if (sg.t === 'emom') ivLog(sg, Date.now(), true); ivNext(Date.now()); };
+A.ivSkip = () => { const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; clearInterval(I_.t); ivRemember(); const sg = I_.segs[I_.idx]; if (sg.t === 'emom') ivLog(sg, Date.now(), true); ivNext(Date.now()); };
+// Back: every segment the runner leaves (and every round tapped) is remembered with the block's sets as they were, so a
+// Done, Round done or Skip tapped by mistake can be taken back one at a time. auto: a rest that simply ran out is
+// passed over on the way back. Lives as long as the runner.
+function ivRemember(auto = false) {
+  const I_ = UI.iv, w = ivW(); if (!w) return;
+  I_.hist.push({ idx: I_.idx, auto, tapped: { ...I_.emomTapped }, missed: I_.missed.slice(), sets: JSON.stringify(blockSlots(ivB(), w.exercises).map(x => [x.slotId, x.sets])) });
+  if (I_.hist.length > 60) I_.hist.shift();
+}
+A.ivBack = () => {
+  const I_ = UI.iv; if (!I_ || !ivW()) return;
+  let h; do h = I_.hist.pop(); while (h && h.auto); if (!h) { toast('Nothing to go back to'); ivRender(); return; }
+  JSON.parse(h.sets).forEach(([id, sets]) => { const x = ivX(id); if (x) x.sets = sets; });
+  I_.emomTapped = h.tapped; I_.missed = h.missed; saveW(300);
+  if (h.idx === I_.idx && I_.phase !== 'done') { ivRender(); return; } // a round tapped in this segment: the clock runs on
+  I_.idx = h.idx; I_.endAt = 0; primeAudio(); ivBegin(Date.now(), FLOW_LEAD);
+};
+function ivBackBtn(label = 'Back') { return UI.iv && UI.iv.hist.some(h => !h.auto) ? `<button class="btn ghost sm fback" onclick="A.ivBack()">${I.back} ${label}</button>` : ''; }
 A.ivMin = () => { UI.stack = []; go(S.active ? 'workout' : 'home', {}, false); };
 A.ivOpen = () => { if (UI.iv && ivW()) go('iv'); };
 A.ivEnd = async () => {
@@ -6356,7 +6632,7 @@ function vIv() {
     ${tgt ? `<div class="row" style="justify-content:center"><span class="pill acc">${esc(tgt)}</span></div>` : ''}
     ${list}
     <div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="iv_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="iv_ph">Get ready</div><div class="ft" id="iv_t">${I_.phase === 'open' ? '0:00' : FLOW_LEAD}</div></div></div>
-    <div class="fctl"><button class="btn" id="iv_pause" onclick="A.ivPause()" ${I_.phase === 'open' ? 'disabled' : ''}>Pause</button><button class="btn" onclick="A.ivAdj(15)" ${I_.phase === 'open' ? 'disabled' : ''}>+15</button><button class="btn good" onclick="A.ivDone()">${doneLabel}</button><button class="btn ghost" onclick="A.ivSkip()">Skip</button></div>
+    <div class="fctl"><button class="btn" id="iv_pause" onclick="A.ivPause()" ${I_.phase === 'open' ? 'disabled' : ''}>Pause</button><button class="btn" onclick="A.ivAdj(15)" ${I_.phase === 'open' ? 'disabled' : ''}>+15</button><button class="btn good" onclick="A.ivDone()">${doneLabel}</button><button class="btn ghost" onclick="A.ivSkip()">Skip</button></div>${ivBackBtn()}
     ${nextSeg ? `<div class="fnext small"><span class="muted">Next up</span> <b>${esc(nextSeg.t === 'emom' ? `Minute ${nextSeg.r + 1}` : exById((ivX(nextSeg.slotId) || {}).exId || '').name)}</b></div>` : `<div class="fnext small muted">Last one</div>`}
   </div>`;
 }
@@ -6374,6 +6650,7 @@ function ivDoneHTML(I_, w, b) {
     <div class="grid2"><div class="tile"><div class="v">${blockRoundsDone(b, w.exercises)}</div><div class="l">Rounds</div></div><div class="tile"><div class="v">${mins}<small>min</small></div><div class="l">Time</div></div></div>
     <div class="card stack" style="gap:10px"><div class="eyebrow">${I_.missed.length ? 'Reps per round · fill in the missed rounds with what you got' : 'Reps per round · fix any that were different'}</div>${table}</div>
     <button class="btn primary block" style="min-height:52px" onclick="A.ivClose()">Back to the workout</button>
+    ${ivBackBtn('Go back into the block')}
   </div>`;
 }
 /* ---- plate calculator ---- */
@@ -6812,13 +7089,10 @@ A.addExPic = id => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.style.display = 'none';
   inp.onchange = async () => {
     const files = [...(inp.files || [])]; inp.remove(); if (!files.length) return;
-    let n = 0;
-    for (const f of files) {
-      try {
-        const src = await picShrink(f), pid = uid();
-        S.exPics[pid] = { id: pid, exId: id, src, createdAt: Date.now() + n }; save('exPics', pid); n++;
-      } catch (e) { toast('Could not read ' + (f.name || 'that file')); }
-    }
+    const srcs = [];
+    for (const f of files) { try { srcs.push(await picShrink(f)); } catch (e) { toast('Could not read ' + (f.name || 'that file')); } }
+    const n = srcs.length; // stored together, so they're one undo step
+    srcs.forEach((src, k) => { const pid = uid(); S.exPics[pid] = { id: pid, exId: id, src, createdAt: Date.now() + k }; save('exPics', pid); });
     if (n) { toast(n === 1 ? 'Picture added' : n + ' pictures added'); render(); }
   };
   document.body.appendChild(inp); inp.click();
@@ -7091,13 +7365,15 @@ A.doImport = async () => {
   if (obj && obj.type === 'patch') { closeLayer(); A.previewPatch(obj); return; }
   const data = obj.data || obj; if (!data.workouts && !data.settings) { toast('Not an IronLog backup'); return; }
   if (+obj.version > 2) { toast('This backup is from a newer IronLog. Update the app first.', 5000); return; }
-  if (!(await confirmDlg('Replace all data?', 'Everything currently stored will be overwritten by the backup.', 'Import', true))) return;
+  if (!(await confirmDlg('Replace all data?', 'Everything currently stored will be overwritten by the backup. You can undo this until you close the app.', 'Import', true))) return;
+  undoName('Replaced everything with a backup');
   // delete existing docs in db, then write imported
   MAP_COLLS.forEach(c => Object.keys(S[c] || {}).forEach(id => { if (!(data[c] && data[c][id])) dbWrite(c, id, null); }));
   // backup version 1 has no v2 collections: importing it clears them, like everything else; then it is migrated
   mergeState({ ...emptyExt(), ...data }); runMigrate('import');
   save('settings', 'main'); save('profile', 'main'); save('measurements', 'main'); save('active', 'main'); save('progression', 'main'); save('audit', 'main');
   MAP_COLLS.forEach(c => Object.keys(S[c]).forEach(id => save(c, id)));
+  undoScan();
   closeLayer(); applyTheme(); toast('Imported'); render();
 };
 /* ====================== CHANGES FILE (merge import) ======================
@@ -7217,8 +7493,8 @@ function planPatch(obj) {
         const cap = r.capMin != null ? patchNum(r.capMin) * 60 : r.capSec != null ? patchNum(r.capSec) : undefined;
         const kind = ['strength', 'conditioning', 'mobility'].includes(r.kind) ? r.kind : undefined; if (r.kind != null && !kind) b.warns.push(`kind “${r.kind}” ignored`);
         const extra = [bl.blocks.length ? `${bl.blocks.length} block${bl.blocks.length > 1 ? 's' : ''}` : '', cap > 0 ? `${Math.round(cap / 60)}-min cap` : '', kind && kind !== 'strength' ? kind : ''].filter(Boolean).join(', ');
-        add(`${tag} ${t ? 'Update' : 'Create'} routine “${r.name || t.name}” · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets${r.daily ? ` · daily${r.remindAt ? `, reminder ${fmtClock(r.remindAt)}` : ''}` : ''}${extra ? ` · ${extra}` : ''}`, b.warns.length ? 'warn' : 'ok', b.warns, U => {
-          const id = t ? t.id : uid(); U('templates', id);
+        add(`${tag} ${t ? 'Update' : 'Create'} routine “${r.name || t.name}” · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets${r.daily ? ` · daily${r.remindAt ? `, reminder ${fmtClock(r.remindAt)}` : ''}` : ''}${extra ? ` · ${extra}` : ''}`, b.warns.length ? 'warn' : 'ok', b.warns, () => {
+          const id = t ? t.id : uid();
           const prev = t || {}; const nt = { ...prev, id, name: r.name || prev.name || 'Routine', folder: r.folder ?? prev.folder ?? '', example: false, exercises: b.exercises, createdAt: prev.createdAt || Date.now(), updatedAt: Date.now(), ...(r.daily != null ? { daily: !!r.daily } : {}), ...(r.remindAt != null ? { remindAt: /^\d{2}:\d{2}$/.test(r.remindAt) ? r.remindAt : '' } : {}) };
           if (kind) nt.kind = kind;
           if (r.blocks !== undefined) { if (bl.blocks.length) nt.blocks = bl.blocks; else delete nt.blocks; }
@@ -7233,9 +7509,9 @@ function planPatch(obj) {
         const found = patchFindRoutines(op.match); const err = one(found, 'routines');
         if (err) return add(`${tag} Delete routine “${op.match}”`, 'error', [err]);
         const t = found[0];
-        add(`${tag} Delete routine “${t.name}”`, 'ok', t.example && !S.templates[t.id] ? ['built-in routine — it will be hidden'] : [], U => {
-          if (S.templates[t.id]) { U('templates', t.id); delete S.templates[t.id]; dbWrite('templates', t.id, null); }
-          if (t.example) { U('profile', 'main'); S.profile.hiddenEx = [...new Set([...(S.profile.hiddenEx || []), t.id])]; save('profile', 'main'); }
+        add(`${tag} Delete routine “${t.name}”`, 'ok', t.example && !S.templates[t.id] ? ['built-in routine — it will be hidden'] : [], () => {
+          if (S.templates[t.id]) { delete S.templates[t.id]; save('templates', t.id); }
+          if (t.example) { S.profile.hiddenEx = [...new Set([...(S.profile.hiddenEx || []), t.id])]; save('profile', 'main'); }
         });
       } else if (op.op === 'addWorkout') {
         const w0 = op.workout || {}; const start = patchWhen(w0.date, w0.time);
@@ -7243,10 +7519,10 @@ function planPatch(obj) {
         const b = patchBuildExercises(w0.exercises, u, created, true, start); if (b.error) return add(`${tag} Log workout “${w0.name}”`, 'error', [b.error]);
         const dupe = patchFindWorkouts({ date: w0.date, name: w0.name }).filter(w => (w.name || '').toLowerCase() === (w0.name || '').toLowerCase());
         const notes = [...b.warns]; if (dupe.length) notes.push('a workout with this name already exists that day — this adds another');
-        add(`${tag} Log workout “${w0.name || 'Workout'}” on ${fmtDate(start)} · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets`, notes.length ? 'warn' : 'ok', notes, U => {
+        add(`${tag} Log workout “${w0.name || 'Workout'}” on ${fmtDate(start)} · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets`, notes.length ? 'warn' : 'ok', notes, () => {
           const w = { id: uid(), name: w0.name || 'Workout', templateId: null, start, end: start + (patchNum(w0.durationMin) || 55) * 60000, notes: w0.notes || '', exercises: b.exercises };
           if (['conditioning', 'mobility'].includes(w0.kind)) w.kind = w0.kind;
-          U('workouts', w.id); recomputeWorkoutPRs(w); w.xp = xpFor(w).base; w.xpBonus = 0; S.workouts[w.id] = w; save('workouts', w.id);
+          recomputeWorkoutPRs(w); w.xp = xpFor(w).base; w.xpBonus = 0; S.workouts[w.id] = w; save('workouts', w.id);
         });
       } else if (op.op === 'editWorkout') {
         const found = patchFindWorkouts(op.match); const err = one(found, 'logged workouts');
@@ -7271,8 +7547,7 @@ function planPatch(obj) {
         if (st.date || st.time) parts.push(`move to ${st.date || dateKey(w.start)} ${st.time || ''}`.trim());
         if (st.durationMin != null) parts.push(`duration ${st.durationMin} min`);
         if (!parts.length) return add(`${tag} Edit ${patchWDesc(w)}`, 'error', ['nothing to change']);
-        add(`${tag} Edit ${patchWDesc(w)}: ${parts.join('; ')}`, notes.length ? 'warn' : 'ok', notes, U => {
-          U('workouts', w.id);
+        add(`${tag} Edit ${patchWDesc(w)}: ${parts.join('; ')}`, notes.length ? 'warn' : 'ok', notes, () => {
           if (newEx) w.exercises = newEx;
           removals.sort((a, b) => b.i - a.i).forEach(({ i, idx }) => { const x = w.exercises[i]; idx.sort((a, b) => b - a).forEach(n => x.sets.splice(n - 1, 1)); if (!x.sets.length) w.exercises.splice(i, 1); });
           if (st.name != null) w.name = String(st.name);
@@ -7286,7 +7561,7 @@ function planPatch(obj) {
         const found = patchFindWorkouts(op.match); const err = one(found, 'logged workouts');
         if (err) return add(`${tag} Delete workout ${JSON.stringify(op.match)}`, 'error', [err]);
         const w = found[0];
-        add(`${tag} Delete workout ${patchWDesc(w)}`, 'ok', [], U => { U('workouts', w.id); delete S.workouts[w.id]; dbWrite('workouts', w.id, null); });
+        add(`${tag} Delete workout ${patchWDesc(w)}`, 'ok', [], () => { delete S.workouts[w.id]; save('workouts', w.id); });
       } else add(`${tag} Unknown op “${op.op}”`, 'error', ['skipped']);
     } catch (e) { add(`${tag} ${op.op || 'op'}`, 'error', ['could not read: ' + e.message]); }
   });
@@ -7313,23 +7588,15 @@ A.previewPatch = (objIn) => {
 };
 A.applyPatch = () => {
   const plan = UI.patchPlan; if (!plan) return;
-  const undo = [];
-  const U = (coll, id) => { const k = coll + '/' + id; if (undo.some(x => x.k === k)) return; const v = coll === 'profile' ? S.profile : S[coll][id]; undo.push({ k, coll, id, prev: v == null ? null : JSON.parse(JSON.stringify(v)) }); };
-  plan.created.forEach(ex => { U('exercises', ex.id); S.exercises[ex.id] = ex; save('exercises', ex.id); });
+  undoTick(); undoName('Applied a changes file');
+  plan.created.forEach(ex => { S.exercises[ex.id] = ex; save('exercises', ex.id); });
   let n = 0, failed = [];
-  plan.items.forEach(i => { if (i.status === 'error' || !i.run) return; try { i.run(U); n++; } catch (e) { failed.push(i.desc + ': ' + e.message); reportErr(e, 'apply changes'); } });
+  plan.items.forEach(i => { if (i.status === 'error' || !i.run) return; try { i.run(); n++; } catch (e) { failed.push(i.desc + ': ' + e.message); reportErr(e, 'apply changes'); } });
   runMigrate('patch');
-  UI.patchUndo = undo; UI.patchPlan = null; closeLayer(); checkGoals(); checkAchievements(); render();
+  UI.patchPlan = null; closeLayer(); checkGoals(); checkAchievements(); render();
+  const changed = !!UNDO.open;
   sheet(`<h2>${n} change${n === 1 ? '' : 's'} applied</h2>${failed.length ? `<div class="small muted">${failed.map(esc).join('<br>')}</div>` : ''}<p class="small muted" style="margin:0">Changed your mind? Undo works until you close the app.</p>
-    <div class="row" style="gap:10px"><button class="btn ghost block" onclick="A.undoPatch()">Undo</button><button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
-};
-A.undoPatch = () => {
-  const undo = UI.patchUndo; if (!undo) return;
-  undo.slice().reverse().forEach(({ coll, id, prev }) => {
-    if (coll === 'profile') { S.profile = prev; save('profile', 'main'); return; }
-    if (prev == null) { delete S[coll][id]; dbWrite(coll, id, null); } else { S[coll][id] = prev; save(coll, id); }
-  });
-  UI.patchUndo = null; closeLayer(); render(); toast('Changes undone');
+    <div class="row" style="gap:10px">${changed ? '<button class="btn ghost block" onclick="A.undo()">Undo</button>' : ''}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
 };
 A.claudeContext = () => {
   const hidden = S.profile.hiddenEx || [];
@@ -7358,12 +7625,13 @@ ${[...usedNames].sort().join(' · ')}`;
 };
 
 A.resetAll = async () => {
-  if (!(await confirmDlg('Erase everything?', 'All workouts, routines, goals, measurements and XP will be deleted. Export first if you want a backup.', 'Erase all', true))) return;
+  if (!(await confirmDlg('Erase everything?', 'All workouts, routines, goals, measurements and XP will be deleted. You can undo this until you close the app. Export first if you want a backup.', 'Erase all', true))) return;
   MAP_COLLS.forEach(c => Object.keys(S[c]).forEach(id => dbWrite(c, id, null)));
   S.exercises = {}; S.templates = {}; S.workouts = {}; S.goals = {}; S.measurements = { entries: [] }; S.profile = { achievements: {}, folders: [], schemaVersion: SCHEMA_VERSION }; S.active = null; S.settings = mergeSettings({});
   Object.assign(S, emptyExt()); derivedReset();
   save('settings', 'main'); save('profile', 'main'); save('measurements', 'main'); save('active', 'main'); save('progression', 'main'); save('audit', 'main');
   try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_EXT_KEY); } catch (e) { }
+  undoName('Erased all data'); undoScan();
   applyTheme(); toast('All data erased'); UI.stack = []; go('home', {}, false);
 };
 
@@ -7739,6 +8007,7 @@ function combineRoutinesDlg(ids) {
   o.querySelector('#cmb_yes').onclick = () => {
     const name = o.querySelector('#cmb_name').value, rm = !!(o.querySelector('#cmb_rm') || {}).checked;
     const t = combineRoutines(ts, { name }); if (!t) return;
+    undoName('Combined routines');
     S.templates[t.id] = t; save('templates', t.id);
     if (rm) ts.forEach(x => { if (S.templates[x.id]) { delete S.templates[x.id]; save('templates', x.id); } });
     o.remove(); checkAchievements(); render(); toast(`Combined into "${t.name}"`);
@@ -7755,12 +8024,81 @@ function combineWorkoutsDlg(ids) {
   o.querySelector('#cmw_no').onclick = () => o.remove();
   o.querySelector('#cmw_yes').onclick = () => {
     const w = combineWorkouts(ws, { name: o.querySelector('#cmw_name').value }); if (!w) return;
+    undoName('Combined workouts');
     ws.forEach(x => { if (x.id !== w.id) { delete S.workouts[x.id]; save('workouts', x.id); } });
     S.workouts[w.id] = w; recomputeWorkoutPRs(w); save('workouts', w.id);
     o.remove(); checkAchievements(); checkGoals(); toast(`Combined into "${w.name}"`);
     if (UI.view === 'workoutDetail') go('workoutDetail', { id: w.id }, false); else render();
   };
 }
+
+/* ---------- undo / redo: buttons, toast and keys (the history itself is core/undo.js) ---------- */
+// The arrow in every screen's top bar takes back the last change; after that a second arrow repeats it. Whatever
+// removes or replaces something also offers Undo in a toast. The runners (mobility flow, interval block) step back
+// with their own Back button, because their clock has to follow.
+I.undo = '<svg class="i" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg>';
+I.redo = '<svg class="i" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5"/></svg>';
+const undoTip = (verb, st) => st ? `${verb}: ${undoText(st).text}` : verb;
+function undoBtns(redo = true) {
+  const u = undoPeek(), r = redoPeek();
+  return `<button class="iconbtn" data-undo="undo" onclick="A.undo()" ${u ? '' : 'hidden'} aria-label="${esc(undoTip('Undo', u))}" title="${esc(undoTip('Undo', u))}">${I.undo}</button>${redo ? `<button class="iconbtn" data-undo="redo" onclick="A.redo()" ${r ? '' : 'hidden'} aria-label="${esc(undoTip('Redo', r))}" title="${esc(undoTip('Redo', r))}">${I.redo}</button>` : ''}`;
+}
+function undoPaint() {
+  $$('[data-undo]').forEach(b => { const re = b.dataset.undo === 'redo', st = re ? redoPeek() : undoPeek(), tip = undoTip(re ? 'Redo' : 'Undo', st); b.hidden = !st; b.title = tip; b.setAttribute('aria-label', tip); });
+}
+// Puts a button on a toast and keeps it up long enough to use.
+function toastAct(t, label, fn, ms = 6000) {
+  clearTimeout(t._t); t.classList.add('act');
+  const b = document.createElement('button'); b.textContent = label; b.onclick = () => { t.remove(); fn(); }; t.appendChild(b);
+  t._t = setTimeout(() => t.remove(), ms);
+}
+UNDO.onStep = st => {
+  undoPaint(); if (!st) return;
+  $$('#toasts .toast.act').forEach(t => t.remove()); // its Undo would now take back something else
+  st.rest = RT.end && RT.at >= st.at - 50 ? RT.at : 0; // the rest timer this step started
+  const { text, keep, quiet } = undoText(st), said = toast.last;
+  if (said && said.isConnected && !quiet) toastAct(said, 'Undo', A.undo, st.label ? 10000 : 6000);
+  else if (keep) toastAct(toast(text), 'Undo', A.undo, st.label ? 10000 : 6000);
+};
+
+function undoRun(dir) {
+  if (UI.view === 'flow' || UI.view === 'iv') { if (dir === 'undo') (UI.view === 'flow' ? A.flowBack : A.ivBack)(); return; }
+  undoTick();
+  const peek = dir === 'undo' ? undoPeek() : redoPeek();
+  if (!peek) { undoPaint(); toast(dir === 'undo' ? 'Nothing to undo' : 'Nothing to redo'); return; }
+  const { text } = undoText(peek), inSheet = peek.docs.some(d => d.coll === '~' && !UNDO_DRAFTS[d.id]);
+  if (!inSheet) while ($('#layer').lastElementChild) closeLayer();
+  const was = S.active && S.active.id, hold = holdFind();
+  const st = dir === 'undo' ? undoStep() : redoStep(); if (!st) return;
+  const now = S.active && S.active.id, moved = was !== now;
+  if (moved) { if (UI.flow) flowStop(true); if (UI.iv) ivStop(true); if (holdOn()) holdClear(); }
+  else if (hold && holdOn()) { // the running hold timer points at a set object: hand it the restored one
+    const x = S.active.exercises[hold.i], s = x && x.exId === HT.exId ? x.sets[hold.j] : null;
+    if (s && !s.done) HT.s = s; else holdClear();
+  }
+  if (RT.end && ((moved && !UI.editingWorkoutId) || (dir === 'undo' && st.rest && st.rest === RT.at))) stopRest();
+  applyTheme();
+  const sc = st.resume, open = sc && (dir === 'undo') ? (sc.workout ? 'workout' : UNDO_DRAFTS[sc.draft]) : null;
+  if (inSheet) wpDraw();
+  else if (open) go(open);
+  else if (sc) { UI.stack = []; if (sc.workout) go('workoutDetail', { id: sc.workout }, false); else go(sc.draft === 'mobEdit' ? 'mobility' : 'home', {}, false); }
+  else if (moved && !UI.editingWorkoutId && !UNDO.scope) { UI.stack = []; go(now ? 'workout' : UI.view === 'workout' ? 'home' : UI.view, now || UI.view === 'workout' ? {} : UI.params, false); }
+  else render();
+  undoPaint(); WN.last = ''; wnSync(true); dailySync(true);
+  const back = dir === 'undo';
+  toastAct(toast(`${back ? 'Undone' : 'Redone'}: ${text}`), back ? 'Redo' : 'Undo', back ? A.redo : A.undo, 5000);
+}
+A.undo = () => undoRun('undo');
+A.redo = () => undoRun('redo');
+
+// Drafts change without saving anything, so look after every tap and edit. "input" also marks typing, which is
+// recorded per box instead of per letter.
+['click', 'change', 'input', 'keydown'].forEach(ev => window.addEventListener(ev, e => { if (ev === 'input') UNDO.input = e.target; clearTimeout(undoRun.t); undoRun.t = setTimeout(undoTick, 0); }, true));
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z' && e.key.toLowerCase() !== 'y') return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; // the box's own undo
+  e.preventDefault(); undoRun(e.shiftKey || e.key.toLowerCase() === 'y' ? 'redo' : 'undo');
+});
 /* ---- boot ---- */
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#layer').lastElementChild) closeLayer(); });
 initStore();

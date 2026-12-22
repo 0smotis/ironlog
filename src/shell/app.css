@@ -74,6 +74,7 @@ a{color:var(--accent-text)}
 .topbar .sub{font-size:12px;color:var(--muted);font-weight:400;font-family:var(--body);letter-spacing:0}
 .iconbtn{width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--text2);background:var(--surface2);flex:none}
 .iconbtn:hover{color:var(--text)}
+.iconbtn[hidden]{display:none}
 .iconbtn svg{width:20px;height:20px}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
@@ -198,6 +199,8 @@ label.lab{display:block;font-size:12px;font-weight:600;color:var(--text2);margin
 .menu .k{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;background:var(--surface2);color:var(--text2)}
 
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;z-index:60;box-shadow:var(--shadow);animation:up .2s;max-width:92vw;text-align:center}
+.toast.act{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 16px;left:12px;right:12px;margin:0 auto;transform:none;width:fit-content;max-width:none;text-align:left}
+.toast.act button{color:inherit;background:color-mix(in srgb,var(--bg) 18%,transparent);border-radius:8px;padding:9px 14px;font-weight:700;flex:none;margin:2px 0 2px 6px}
 
 /* rest timer */
 .resttimer{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
@@ -313,6 +316,8 @@ span.piccell{cursor:default}
 body.has-wbar .screen{padding-bottom:150px}
 body.has-wbar .fab{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 body.has-wbar .toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+body:has(:is(#rest,#hold):not(.hidden)) .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+body:has(#hold:not(.hidden)):has(#rest:not(.hidden)) .toast{bottom:calc(206px + env(safe-area-inset-bottom,0px))}
 .dchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:var(--good-ink)}
 .dchk.on{background:var(--good);border-color:var(--good)}
 .dchk svg{width:15px;height:15px}

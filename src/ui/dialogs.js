@@ -1,5 +1,9 @@
 /* ---------- toasts / sheets / dialogs ---------- */
-function toast(msg, ms = 2200) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms); }
+// One at a time (they share a spot). toast.last is this task's toast, so an undo step made by the same tap can put its Undo on it (ui/undo.js).
+function toast(msg, ms = 2200) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $$('#toasts .toast').forEach(x => x.remove()); $('#toasts').appendChild(t);
+  t._t = setTimeout(() => t.remove(), ms); toast.last = t; setTimeout(() => { if (toast.last === t) toast.last = null; }, 50); return t;
+}
 function openLayer(html, { center = false, onClose } = {}) {
   const o = document.createElement('div'); o.className = 'overlay' + (center ? ' center' : ''); o.innerHTML = html;
   o.addEventListener('click', e => { if (e.target === o) closeLayer(); });

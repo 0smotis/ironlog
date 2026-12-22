@@ -1,6 +1,6 @@
 {
-  "version": 202612201913,
-  "size": 10441098,
-  "sha256": "9f1686c3ab1f4518032b4312113b0d416a5c5a8f48d6b7821f5f9979c9fb1bc1",
-  "notes": "History greys out the sets and exercises you left undone in a workout"
+  "version": 202612222141,
+  "size": 10465736,
+  "sha256": "dc7a887e9063d10977d215fb8187997a0331ff6306bf11c1d93e044757da28de",
+  "notes": "Undo and redo for every change: arrow at the top of each screen"
 }

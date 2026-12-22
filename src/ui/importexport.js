@@ -115,8 +115,8 @@ function planPatch(obj) {
         const cap = r.capMin != null ? patchNum(r.capMin) * 60 : r.capSec != null ? patchNum(r.capSec) : undefined;
         const kind = ['strength', 'conditioning', 'mobility'].includes(r.kind) ? r.kind : undefined; if (r.kind != null && !kind) b.warns.push(`kind “${r.kind}” ignored`);
         const extra = [bl.blocks.length ? `${bl.blocks.length} block${bl.blocks.length > 1 ? 's' : ''}` : '', cap > 0 ? `${Math.round(cap / 60)}-min cap` : '', kind && kind !== 'strength' ? kind : ''].filter(Boolean).join(', ');
-        add(`${tag} ${t ? 'Update' : 'Create'} routine “${r.name || t.name}” · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets${r.daily ? ` · daily${r.remindAt ? `, reminder ${fmtClock(r.remindAt)}` : ''}` : ''}${extra ? ` · ${extra}` : ''}`, b.warns.length ? 'warn' : 'ok', b.warns, U => {
-          const id = t ? t.id : uid(); U('templates', id);
+        add(`${tag} ${t ? 'Update' : 'Create'} routine “${r.name || t.name}” · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets${r.daily ? ` · daily${r.remindAt ? `, reminder ${fmtClock(r.remindAt)}` : ''}` : ''}${extra ? ` · ${extra}` : ''}`, b.warns.length ? 'warn' : 'ok', b.warns, () => {
+          const id = t ? t.id : uid();
           const prev = t || {}; const nt = { ...prev, id, name: r.name || prev.name || 'Routine', folder: r.folder ?? prev.folder ?? '', example: false, exercises: b.exercises, createdAt: prev.createdAt || Date.now(), updatedAt: Date.now(), ...(r.daily != null ? { daily: !!r.daily } : {}), ...(r.remindAt != null ? { remindAt: /^\d{2}:\d{2}$/.test(r.remindAt) ? r.remindAt : '' } : {}) };
           if (kind) nt.kind = kind;
           if (r.blocks !== undefined) { if (bl.blocks.length) nt.blocks = bl.blocks; else delete nt.blocks; }
@@ -131,9 +131,9 @@ function planPatch(obj) {
         const found = patchFindRoutines(op.match); const err = one(found, 'routines');
         if (err) return add(`${tag} Delete routine “${op.match}”`, 'error', [err]);
         const t = found[0];
-        add(`${tag} Delete routine “${t.name}”`, 'ok', t.example && !S.templates[t.id] ? ['built-in routine — it will be hidden'] : [], U => {
-          if (S.templates[t.id]) { U('templates', t.id); delete S.templates[t.id]; dbWrite('templates', t.id, null); }
-          if (t.example) { U('profile', 'main'); S.profile.hiddenEx = [...new Set([...(S.profile.hiddenEx || []), t.id])]; save('profile', 'main'); }
+        add(`${tag} Delete routine “${t.name}”`, 'ok', t.example && !S.templates[t.id] ? ['built-in routine — it will be hidden'] : [], () => {
+          if (S.templates[t.id]) { delete S.templates[t.id]; save('templates', t.id); }
+          if (t.example) { S.profile.hiddenEx = [...new Set([...(S.profile.hiddenEx || []), t.id])]; save('profile', 'main'); }
         });
       } else if (op.op === 'addWorkout') {
         const w0 = op.workout || {}; const start = patchWhen(w0.date, w0.time);
@@ -141,10 +141,10 @@ function planPatch(obj) {
         const b = patchBuildExercises(w0.exercises, u, created, true, start); if (b.error) return add(`${tag} Log workout “${w0.name}”`, 'error', [b.error]);
         const dupe = patchFindWorkouts({ date: w0.date, name: w0.name }).filter(w => (w.name || '').toLowerCase() === (w0.name || '').toLowerCase());
         const notes = [...b.warns]; if (dupe.length) notes.push('a workout with this name already exists that day — this adds another');
-        add(`${tag} Log workout “${w0.name || 'Workout'}” on ${fmtDate(start)} · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets`, notes.length ? 'warn' : 'ok', notes, U => {
+        add(`${tag} Log workout “${w0.name || 'Workout'}” on ${fmtDate(start)} · ${b.exercises.length} exercises, ${patchCount(b.exercises)} sets`, notes.length ? 'warn' : 'ok', notes, () => {
           const w = { id: uid(), name: w0.name || 'Workout', templateId: null, start, end: start + (patchNum(w0.durationMin) || 55) * 60000, notes: w0.notes || '', exercises: b.exercises };
           if (['conditioning', 'mobility'].includes(w0.kind)) w.kind = w0.kind;
-          U('workouts', w.id); recomputeWorkoutPRs(w); w.xp = xpFor(w).base; w.xpBonus = 0; S.workouts[w.id] = w; save('workouts', w.id);
+          recomputeWorkoutPRs(w); w.xp = xpFor(w).base; w.xpBonus = 0; S.workouts[w.id] = w; save('workouts', w.id);
         });
       } else if (op.op === 'editWorkout') {
         const found = patchFindWorkouts(op.match); const err = one(found, 'logged workouts');
@@ -169,8 +169,7 @@ function planPatch(obj) {
         if (st.date || st.time) parts.push(`move to ${st.date || dateKey(w.start)} ${st.time || ''}`.trim());
         if (st.durationMin != null) parts.push(`duration ${st.durationMin} min`);
         if (!parts.length) return add(`${tag} Edit ${patchWDesc(w)}`, 'error', ['nothing to change']);
-        add(`${tag} Edit ${patchWDesc(w)}: ${parts.join('; ')}`, notes.length ? 'warn' : 'ok', notes, U => {
-          U('workouts', w.id);
+        add(`${tag} Edit ${patchWDesc(w)}: ${parts.join('; ')}`, notes.length ? 'warn' : 'ok', notes, () => {
           if (newEx) w.exercises = newEx;
           removals.sort((a, b) => b.i - a.i).forEach(({ i, idx }) => { const x = w.exercises[i]; idx.sort((a, b) => b - a).forEach(n => x.sets.splice(n - 1, 1)); if (!x.sets.length) w.exercises.splice(i, 1); });
           if (st.name != null) w.name = String(st.name);
@@ -184,7 +183,7 @@ function planPatch(obj) {
         const found = patchFindWorkouts(op.match); const err = one(found, 'logged workouts');
         if (err) return add(`${tag} Delete workout ${JSON.stringify(op.match)}`, 'error', [err]);
         const w = found[0];
-        add(`${tag} Delete workout ${patchWDesc(w)}`, 'ok', [], U => { U('workouts', w.id); delete S.workouts[w.id]; dbWrite('workouts', w.id, null); });
+        add(`${tag} Delete workout ${patchWDesc(w)}`, 'ok', [], () => { delete S.workouts[w.id]; save('workouts', w.id); });
       } else add(`${tag} Unknown op “${op.op}”`, 'error', ['skipped']);
     } catch (e) { add(`${tag} ${op.op || 'op'}`, 'error', ['could not read: ' + e.message]); }
   });
@@ -211,23 +210,15 @@ A.previewPatch = (objIn) => {
 };
 A.applyPatch = () => {
   const plan = UI.patchPlan; if (!plan) return;
-  const undo = [];
-  const U = (coll, id) => { const k = coll + '/' + id; if (undo.some(x => x.k === k)) return; const v = coll === 'profile' ? S.profile : S[coll][id]; undo.push({ k, coll, id, prev: v == null ? null : JSON.parse(JSON.stringify(v)) }); };
-  plan.created.forEach(ex => { U('exercises', ex.id); S.exercises[ex.id] = ex; save('exercises', ex.id); });
+  undoTick(); undoName('Applied a changes file');
+  plan.created.forEach(ex => { S.exercises[ex.id] = ex; save('exercises', ex.id); });
   let n = 0, failed = [];
-  plan.items.forEach(i => { if (i.status === 'error' || !i.run) return; try { i.run(U); n++; } catch (e) { failed.push(i.desc + ': ' + e.message); reportErr(e, 'apply changes'); } });
+  plan.items.forEach(i => { if (i.status === 'error' || !i.run) return; try { i.run(); n++; } catch (e) { failed.push(i.desc + ': ' + e.message); reportErr(e, 'apply changes'); } });
   runMigrate('patch');
-  UI.patchUndo = undo; UI.patchPlan = null; closeLayer(); checkGoals(); checkAchievements(); render();
+  UI.patchPlan = null; closeLayer(); checkGoals(); checkAchievements(); render();
+  const changed = !!UNDO.open;
   sheet(`<h2>${n} change${n === 1 ? '' : 's'} applied</h2>${failed.length ? `<div class="small muted">${failed.map(esc).join('<br>')}</div>` : ''}<p class="small muted" style="margin:0">Changed your mind? Undo works until you close the app.</p>
-    <div class="row" style="gap:10px"><button class="btn ghost block" onclick="A.undoPatch()">Undo</button><button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
-};
-A.undoPatch = () => {
-  const undo = UI.patchUndo; if (!undo) return;
-  undo.slice().reverse().forEach(({ coll, id, prev }) => {
-    if (coll === 'profile') { S.profile = prev; save('profile', 'main'); return; }
-    if (prev == null) { delete S[coll][id]; dbWrite(coll, id, null); } else { S[coll][id] = prev; save(coll, id); }
-  });
-  UI.patchUndo = null; closeLayer(); render(); toast('Changes undone');
+    <div class="row" style="gap:10px">${changed ? '<button class="btn ghost block" onclick="A.undo()">Undo</button>' : ''}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
 };
 A.claudeContext = () => {
   const hidden = S.profile.hiddenEx || [];
@@ -256,12 +247,13 @@ ${[...usedNames].sort().join(' · ')}`;
 };
 
 A.resetAll = async () => {
-  if (!(await confirmDlg('Erase everything?', 'All workouts, routines, goals, measurements and XP will be deleted. Export first if you want a backup.', 'Erase all', true))) return;
+  if (!(await confirmDlg('Erase everything?', 'All workouts, routines, goals, measurements and XP will be deleted. You can undo this until you close the app. Export first if you want a backup.', 'Erase all', true))) return;
   MAP_COLLS.forEach(c => Object.keys(S[c]).forEach(id => dbWrite(c, id, null)));
   S.exercises = {}; S.templates = {}; S.workouts = {}; S.goals = {}; S.measurements = { entries: [] }; S.profile = { achievements: {}, folders: [], schemaVersion: SCHEMA_VERSION }; S.active = null; S.settings = mergeSettings({});
   Object.assign(S, emptyExt()); derivedReset();
   save('settings', 'main'); save('profile', 'main'); save('measurements', 'main'); save('active', 'main'); save('progression', 'main'); save('audit', 'main');
   try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_EXT_KEY); } catch (e) { }
+  undoName('Erased all data'); undoScan();
   applyTheme(); toast('All data erased'); UI.stack = []; go('home', {}, false);
 };
 

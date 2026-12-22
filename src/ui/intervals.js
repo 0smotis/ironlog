@@ -81,7 +81,7 @@ function ivPill(w, x) { const b = blockOf(x.slotId, w.blocks); return b ? ` <spa
 
 /* ---------- runner ---------- */
 // UI.iv = { wid, bid, title, segs, idx, seg (countdown), phase ('run' | 'open' | 'done'), openAt, t, startAt, endAt,
-//           emomTapped: { [r]: true }, missed: [{ slotId, r }] }
+//           emomTapped: { [r]: true }, missed: [{ slotId, r }], hist (steps Back can take back, see ivRemember) }
 function ivW() { const I_ = UI.iv; return I_ && S.active && S.active.id === I_.wid && !UI.editingWorkoutId ? S.active : null; }
 function ivB() { const w = ivW(); return w ? normBlock((w.blocks || []).find(b => b.id === UI.iv.bid) || {}) : null; }
 function ivX(slotId) { const w = ivW(); return w ? w.exercises.find(x => x.slotId === slotId) || null : null; }
@@ -105,7 +105,7 @@ A.ivStart = bid => {
   if (RT.end) stopRest();
   if (typeof flowOn === 'function' && flowOn()) flowStop(true);
   primeAudio(); ivStop(true);
-  UI.iv = { wid: w.id, bid, title: blockLabel(b), segs, idx, seg: {}, phase: 'run', openAt: 0, t: null, startAt: Date.now(), endAt: 0, emomTapped: {}, missed: [] };
+  UI.iv = { wid: w.id, bid, title: blockLabel(b), segs, idx, seg: {}, phase: 'run', openAt: 0, t: null, startAt: Date.now(), endAt: 0, emomTapped: {}, missed: [], hist: [] };
   ivBegin(Date.now(), FLOW_LEAD);
   go('iv');
 };
@@ -149,7 +149,7 @@ function ivTick() {
   while (I_.phase === 'run' && !I_.seg.paused && Date.now() >= I_.seg.end && guard++ < 500) {
     const sg = I_.segs[I_.idx], end = I_.seg.end, late = Date.now() - end > 1500;
     if (!late && appOnScreen()) { if (sg.t === 'rest' || sg.t === 'emom') { sfx.set(); vibe('short'); } else { beep(); } }
-    ivLog(sg, end, true); ivNext(end);
+    ivRemember(sg.t === 'rest'); ivLog(sg, end, true); ivNext(end);
     if (!UI.iv || UI.iv.phase !== 'run') return;
   }
   const r = cdStep(I_.seg); ivPaint(r);
@@ -188,12 +188,29 @@ A.ivAdj = d => { const I_ = UI.iv; if (!I_ || I_.phase !== 'run') return; cdAdj(
 A.ivDone = () => {
   const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; const now = Date.now(), sg = I_.segs[I_.idx];
   if (I_.phase === 'run' && cdLeading(I_.seg)) { I_.seg.leadEnd = now; I_.seg.startAt = now; I_.seg.end = now + I_.seg.total * 1000; ivTick(); WN.last = ''; wnSync(true); return; }
-  if (sg.t === 'emom') { if (I_.emomTapped[sg.r]) return; const w = ivW(); I_.emomTapped[sg.r] = true; sg.slotIds.forEach(id => { const x = ivX(id); if (x && x.sets[sg.r] && !x.sets[sg.r].done) blockMarkSet(w, x, sg.r, now); }); saveW(300); sfx.set(); ivRender(); return; }
-  if (sg.t === 'amrap') { amrapRound(ivW(), ivB(), now); saveW(300); sfx.set(); vibe('short'); ivRender(); return; }
+  if (sg.t === 'emom') { if (I_.emomTapped[sg.r]) return; ivRemember(); const w = ivW(); I_.emomTapped[sg.r] = true; sg.slotIds.forEach(id => { const x = ivX(id); if (x && x.sets[sg.r] && !x.sets[sg.r].done) blockMarkSet(w, x, sg.r, now); }); saveW(300); sfx.set(); ivRender(); return; }
+  if (sg.t === 'amrap') { ivRemember(); amrapRound(ivW(), ivB(), now); saveW(300); sfx.set(); vibe('short'); ivRender(); return; }
   if (I_.phase === 'run' && I_.seg.paused) cdPause(I_.seg, now);
-  ivLog(sg, now, false); if (sg.t !== 'rest' && appOnScreen()) sfx.set(); ivNext(now);
+  ivRemember(); ivLog(sg, now, false); if (sg.t !== 'rest' && appOnScreen()) sfx.set(); ivNext(now);
 };
-A.ivSkip = () => { const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; clearInterval(I_.t); const sg = I_.segs[I_.idx]; if (sg.t === 'emom') ivLog(sg, Date.now(), true); ivNext(Date.now()); };
+A.ivSkip = () => { const I_ = UI.iv; if (!I_ || I_.phase === 'done') return; clearInterval(I_.t); ivRemember(); const sg = I_.segs[I_.idx]; if (sg.t === 'emom') ivLog(sg, Date.now(), true); ivNext(Date.now()); };
+// Back: every segment the runner leaves (and every round tapped) is remembered with the block's sets as they were, so a
+// Done, Round done or Skip tapped by mistake can be taken back one at a time. auto: a rest that simply ran out is
+// passed over on the way back. Lives as long as the runner.
+function ivRemember(auto = false) {
+  const I_ = UI.iv, w = ivW(); if (!w) return;
+  I_.hist.push({ idx: I_.idx, auto, tapped: { ...I_.emomTapped }, missed: I_.missed.slice(), sets: JSON.stringify(blockSlots(ivB(), w.exercises).map(x => [x.slotId, x.sets])) });
+  if (I_.hist.length > 60) I_.hist.shift();
+}
+A.ivBack = () => {
+  const I_ = UI.iv; if (!I_ || !ivW()) return;
+  let h; do h = I_.hist.pop(); while (h && h.auto); if (!h) { toast('Nothing to go back to'); ivRender(); return; }
+  JSON.parse(h.sets).forEach(([id, sets]) => { const x = ivX(id); if (x) x.sets = sets; });
+  I_.emomTapped = h.tapped; I_.missed = h.missed; saveW(300);
+  if (h.idx === I_.idx && I_.phase !== 'done') { ivRender(); return; } // a round tapped in this segment: the clock runs on
+  I_.idx = h.idx; I_.endAt = 0; primeAudio(); ivBegin(Date.now(), FLOW_LEAD);
+};
+function ivBackBtn(label = 'Back') { return UI.iv && UI.iv.hist.some(h => !h.auto) ? `<button class="btn ghost sm fback" onclick="A.ivBack()">${I.back} ${label}</button>` : ''; }
 A.ivMin = () => { UI.stack = []; go(S.active ? 'workout' : 'home', {}, false); };
 A.ivOpen = () => { if (UI.iv && ivW()) go('iv'); };
 A.ivEnd = async () => {
@@ -261,7 +278,7 @@ function vIv() {
     ${tgt ? `<div class="row" style="justify-content:center"><span class="pill acc">${esc(tgt)}</span></div>` : ''}
     ${list}
     <div class="fclock"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="88"/><circle class="fg" id="iv_ring" cx="100" cy="100" r="88" stroke-dasharray="${FL_C}" stroke-dashoffset="${FL_C}"/></svg><div class="in"><div class="fph" id="iv_ph">Get ready</div><div class="ft" id="iv_t">${I_.phase === 'open' ? '0:00' : FLOW_LEAD}</div></div></div>
-    <div class="fctl"><button class="btn" id="iv_pause" onclick="A.ivPause()" ${I_.phase === 'open' ? 'disabled' : ''}>Pause</button><button class="btn" onclick="A.ivAdj(15)" ${I_.phase === 'open' ? 'disabled' : ''}>+15</button><button class="btn good" onclick="A.ivDone()">${doneLabel}</button><button class="btn ghost" onclick="A.ivSkip()">Skip</button></div>
+    <div class="fctl"><button class="btn" id="iv_pause" onclick="A.ivPause()" ${I_.phase === 'open' ? 'disabled' : ''}>Pause</button><button class="btn" onclick="A.ivAdj(15)" ${I_.phase === 'open' ? 'disabled' : ''}>+15</button><button class="btn good" onclick="A.ivDone()">${doneLabel}</button><button class="btn ghost" onclick="A.ivSkip()">Skip</button></div>${ivBackBtn()}
     ${nextSeg ? `<div class="fnext small"><span class="muted">Next up</span> <b>${esc(nextSeg.t === 'emom' ? `Minute ${nextSeg.r + 1}` : exById((ivX(nextSeg.slotId) || {}).exId || '').name)}</b></div>` : `<div class="fnext small muted">Last one</div>`}
   </div>`;
 }
@@ -279,5 +296,6 @@ function ivDoneHTML(I_, w, b) {
     <div class="grid2"><div class="tile"><div class="v">${blockRoundsDone(b, w.exercises)}</div><div class="l">Rounds</div></div><div class="tile"><div class="v">${mins}<small>min</small></div><div class="l">Time</div></div></div>
     <div class="card stack" style="gap:10px"><div class="eyebrow">${I_.missed.length ? 'Reps per round · fill in the missed rounds with what you got' : 'Reps per round · fix any that were different'}</div>${table}</div>
     <button class="btn primary block" style="min-height:52px" onclick="A.ivClose()">Back to the workout</button>
+    ${ivBackBtn('Go back into the block')}
   </div>`;
 }

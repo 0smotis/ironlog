@@ -23,7 +23,7 @@ function vWorkout() {
   return `<div class="wtop">
     <button class="iconbtn" onclick="A.leaveWorkout()" aria-label="Minimize">${I.down}</button>
     <div style="flex:1;min-width:0"><span class="clock" id="wclock">${editing ? fmtDur(st.duration) : fmtDur((Date.now() - w.start) / 1000)}</span> <span class="small muted tnum">· ${fmtVol(st.volume)} ${unit()} · ${st.sets} sets${st.prs ? ` · ${st.prs} PR` : ''}</span></div>
-    <button class="iconbtn" onclick="A.restSheet()" aria-label="Rest timer">${I.timer}</button>
+    ${undoBtns(false)}<button class="iconbtn" onclick="A.restSheet()" aria-label="Rest timer">${I.timer}</button>
     <button class="btn good sm" onclick="A.finish()">${editing ? 'Save' : 'Finish'}</button>
   </div>
   ${capMeterHTML(w)}
@@ -203,6 +203,7 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   ${goalsDone.length ? `<div class="stack" style="gap:6px"><div class="eyebrow">Goals reached (+${S.settings.xp.goal} XP each)</div>${goalsDone.map(g => `<div class="summary-pr">${I.target}<span>${esc(goalTitle(g))}</span></div>`).join('')}</div>` : ''}
   ${figPending() ? `<button class="btn primary block" onclick="A.closeLayer();A.openFigs()">Open ${figPending()} new figurine${figPending() > 1 ? 's' : ''}</button>` : ''}
   <div class="small muted">${st.thisWeek}/${st.target} workouts this week · ${st.current} week streak</div>
+  <button class="link" onclick="A.undo()">Finished by mistake? Undo and keep going</button>
   <div class="row">${workoutKind(w) === 'mobility' ? `<button class="btn ghost block" onclick="A.closeLayer();A.mobSaveFromWorkout('${w.id}')">Save as flow</button>` : `<button class="btn ghost block" onclick="A.closeLayer();A.saveAsTemplate('${w.id}')">Save as routine</button>`}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
   if (prs.length || fresh.length || lv.level > lvBefore.level) confetti();
   if (lv.level > lvBefore.level) sfx.levelup(); else if (fresh.length) sfx.sparkle(); else sfx.finish();

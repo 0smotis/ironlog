@@ -460,3 +460,22 @@ body.selecting .wbar{display:none}
 .selact:disabled{opacity:.35}
 .selact:not(:disabled):active{background:var(--surface2)}
 @keyframes selin{from{transform:translateY(-100%)}to{transform:none}}
+/* session review (Phase 5A): card, finding rows, pills, set markers */
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill svg{width:12px;height:12px}
+.rvcard.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.rvcard.good{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.rvf{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35}
+.rvf > i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;margin-top:5px}
+.rvf.s3 > i{background:var(--warn)} .rvf.s2 > i{background:var(--gold)} .rvf.s1 > i{background:var(--good)}
+.rvf .pill{margin-left:2px}
+.rvopts button{min-height:48px;font-weight:600}
+.setmark{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.setmark.short,.setmark.light{background:var(--warn-soft);color:var(--warn)}
+.setmark.up{background:var(--good-soft);color:var(--good)}
+.exblock .lastnote{display:flex;align-items:center;gap:6px;color:var(--warn)}
+.exblock .lastnote svg{width:14px;height:14px;flex:none}
+.nextrow{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35}
+.nextrow .nt{flex:1;min-width:0}
+.nextrow.off .nt{color:var(--muted);text-decoration:line-through}
+.pill.auto{background:var(--info-soft);color:var(--info)}

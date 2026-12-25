@@ -42,7 +42,7 @@ function exBlock(x, i, w, rpe) {
   const cols = colsFor(ex.type); const hold = ex.type === 'dur' && !UI.editingWorkoutId;
   return `<div class="exblock ${x.ss ? 'ss' + x.ss : ''}" id="exb${i}">
     <div class="exhead"><button class="name" onclick="A.openEx('${x.exId}')">${esc(ex.name)}${x.ss ? ` <span class="pill info">Superset ${x.ss}</span>` : ''}${x.role === 'prep' && workoutKind(w) !== 'mobility' ? ' <span class="pill good">Warm-up</span>' : x.role === 'mobility' && workoutKind(w) !== 'mobility' ? ' <span class="pill good">Cool-down</span>' : ''}${ivPill(w, x)}</button>${exVideoBtn(x.exId, true)}<button class="iconbtn" onclick="A.exMenu(${i})" aria-label="Exercise options">${I.more}</button></div>
-    ${targetHintHTML(w, x)}
+    ${targetHintHTML(w, x)}${lastTimeNoteHTML(w, x)}
     <textarea class="exnote" placeholder="Notes for this exercise" oninput="A.exField(${i},'notes',this.value)">${esc(x.notes)}</textarea>
     <div class="rest-inline">${I.timer} Rest <button class="btn xs" onclick="A.exRest(${i})">${x.restSec ? fmtDur(x.restSec) : 'off'}</button>${rec.max1rm ? `<span style="margin-left:auto">Best 1RM ${fmtW(Math.round(rec.max1rm))}</span>` : ''}</div>
     <div class="sets ${rpe ? '' : 'norpe'}" style="grid-template-columns:40px 1fr ${cols.map(() => '66px').join(' ')} ${rpe ? '44px' : ''} ${hold ? '44px ' : ''}44px">
@@ -159,12 +159,13 @@ A.finish = async (skipMob) => {
   if (!anyDone && !editing) { if (!(await confirmDlg('No completed sets', 'Finish anyway? The workout will be saved with no sets.', 'Finish'))) return; }
   // keep only done sets; what was left undone is remembered beside them for History (domain/plan.js)
   dropUndone(w);
-  finishPlanFields(w); // completion vs. the plan frozen at start (no-op for workouts without one)
+  if (!editing) w.end = Date.now(); // set before the review, which looks at how long the session took
+  finishPlanFields(w); // completion and the session review vs. the plan frozen at start (no-op for workouts without one)
   if (editing) {
     // recompute PRs and XP in chronological order
     recomputeWorkoutPRs(w); w.xp = xpFor(w).base; UI.editingWorkoutId = null; UI._editBackup = null; save('workouts', w.id); checkAchievements(); checkGoals(); toast('Workout updated'); go('workoutDetail', { id: w.id }, false); return;
   }
-  w.end = Date.now(); stopRest();
+  stopRest();
   const xp = xpFor(w); let bonus = 0;
   const stBefore = streakInfo();
   S.workouts[w.id] = w; S.active = null;
@@ -182,6 +183,7 @@ A.finish = async (skipMob) => {
   }
   UI.stack = []; go('home', {}, false);
   showSummary(w, xp, bonus, fresh, goalsDone, stAfter);
+  reviewAfterFinish(w); // questions about what was flagged, over the summary (ui/review.js)
 };
 function recomputeWorkoutPRs(w) {
   const recs = {}; const flat = [];
@@ -194,6 +196,7 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   w.exercises.forEach(x => x.sets.forEach(s => { if (s.pr && s.pr.length) prs.push(`${exById(x.exId).name}: ${setDisp(s, exById(x.exId))} — ${s.pr.map(k => PR_LABEL[k]).join(', ')}`); }));
   const lv = levelInfo(totalXP()); const lvBefore = levelInfo(totalXP() - w.xp);
   modal(`<div class="eyebrow">Workout complete</div><h1>${esc(w.name)}</h1>
+  ${reviewCardHTML(w)}
   <div class="xpbig">+${w.xp.toLocaleString()} XP</div>
   <div class="small muted">${[`${xp.workout} for finishing`, xp.sets || workoutKind(w) !== 'mobility' ? `${xp.sets} for ${xp.setCount ?? workoutStats(w).sets} sets` : '', xp.mobility ? `${xp.mobility} for mobility` : '', xp.reps ? `${xp.reps} for ${xp.repCount} reps` : '', xp.minutes ? `${xp.minutes} for ${xp.minCount} min` : '', xp.volume ? `${xp.volume} for volume` : '', xp.prs ? `${xp.prs} for PRs` : '', bonus ? `${bonus} week-${st.current} streak bonus` : ''].filter(Boolean).join(' + ')}</div>
   ${lv.level > lvBefore.level ? `<div class="card accent"><b>Level up!</b> You're now level ${lv.level} — ${esc(lv.title)}</div>` : `<div class="bar"><i style="width:${Math.round(lv.pct * 100)}%"></i></div><div class="small muted">Level ${lv.level} · ${(lv.next - lv.xp).toLocaleString()} XP to next</div>`}
@@ -203,11 +206,13 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   ${goalsDone.length ? `<div class="stack" style="gap:6px"><div class="eyebrow">Goals reached (+${S.settings.xp.goal} XP each)</div>${goalsDone.map(g => `<div class="summary-pr">${I.target}<span>${esc(goalTitle(g))}</span></div>`).join('')}</div>` : ''}
   ${figPending() ? `<button class="btn primary block" onclick="A.closeLayer();A.openFigs()">Open ${figPending()} new figurine${figPending() > 1 ? 's' : ''}</button>` : ''}
   <div class="small muted">${st.thisWeek}/${st.target} workouts this week · ${st.current} week streak</div>
-  <button class="link" onclick="A.undo()">Finished by mistake? Undo and keep going</button>
+  <button class="link" onclick="A.undoFinish('${w.id}')">Finished by mistake? Undo and keep going</button>
   <div class="row">${workoutKind(w) === 'mobility' ? `<button class="btn ghost block" onclick="A.closeLayer();A.mobSaveFromWorkout('${w.id}')">Save as flow</button>` : `<button class="btn ghost block" onclick="A.closeLayer();A.saveAsTemplate('${w.id}')">Save as routine</button>`}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
   if (prs.length || fresh.length || lv.level > lvBefore.level) confetti();
   if (lv.level > lvBefore.level) sfx.levelup(); else if (fresh.length) sfx.sparkle(); else sfx.finish();
 }
+// Takes the finish back even after review questions were answered (each answer is an undo step of its own).
+A.undoFinish = id => { let n = 0; do { A.undo(); } while (S.workouts[id] && !S.active && undoPeek() && ++n < 12); };
 A.saveAsTemplate = async id => {
   const w = S.workouts[id] || S.active; if (!w) return; const name = await promptDlg('Routine name', w.name); if (!name) return;
   const t = { id: uid(), name, folder: '', createdAt: Date.now(), updatedAt: Date.now(), exercises: w.exercises.map(x => ({ exId: x.exId, notes: x.notes, restSec: x.restSec, ss: x.ss || 0, sets: x.sets.map(s => ({ type: s.type, weight: s.weight, reps: s.reps })) })) };

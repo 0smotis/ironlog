@@ -49,6 +49,9 @@ function undoText(st) {
     return { text: 'Edited the workout', ...(undoListText(b.exercises || [], a.exercises || []) || {}), quiet: true };
   }
 
+  // an answer to a session review question (a routine edit made from one is named by the action itself)
+  if (ws.length === 1 && ws[0].b && ws[0].a && ws[0].a.review && JSON.stringify((ws[0].b.review || {}).answers || []) !== JSON.stringify(ws[0].a.review.answers || [])) return { text: 'Answered session review' };
+
   for (const c in UNDO_NOUN) {
     const ds = of(c); if (!ds.length) continue;
     const gone = v => !v || !!v.archived, noun = UNDO_NOUN[c];

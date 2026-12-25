@@ -18,3 +18,30 @@ export function routine(id, exIds, n = 3) {
 }
 
 export const strip = v => JSON.parse(JSON.stringify(v));
+
+// Session review tests (evaluate, review, autoreg): helpers that run inside a test context.
+//   mkRoutine(id, spec, extra)   spec: [{ ex, sets: [[weight, reps, type?]…], role?, rx?, rest?, ss? }]
+//   runW(id, logs, opts)         starts the routine, logs it and finishes it the way A.finish does.
+//       logs[i]: undefined or 'ok' = that exercise done exactly as planned · null = not touched ·
+//                [[weight, reps, rpe?, type?] | null per planned set] (null = that set not done)
+//       opts: { start, gap (seconds between ticks, default 150), end, mut(w) before finishing, keep: false = not stored }
+export const REVIEW_KIT = `
+var T0 = Date.now() - 2 * 3600e3;
+function mkRoutine(id, spec, extra) {
+  const t = { id, name: 'R ' + id, folder: '', createdAt: 1, updatedAt: 1, exercises: spec.map(s => { const x = { exId: s.ex, notes: '', restSec: s.rest ?? 90, ss: s.ss || 0, sets: s.sets.map(a => ({ type: a[2] || 'N', weight: a[0], reps: a[1] })) }; if (s.role) x.role = s.role; if (s.rx) x.rx = s.rx; return x; }) };
+  Object.assign(t, extra || {}); S.templates[id] = t; ensureSlots(t.exercises); return t;
+}
+function runW(id, logs, o) {
+  o = o || {}; const w = newWorkoutFromTemplate(typeof id === 'string' ? S.templates[id] : id); w.start = o.start ?? T0; let t = w.start;
+  w.exercises.forEach((x, i) => { const L = logs ? logs[i] : undefined; x.sets.forEach((s, j) => {
+    const l = L === undefined || L === 'ok' ? [s.weight, s.reps] : L === null ? null : L[j]; if (!l) return;
+    s.weight = l[0]; s.reps = l[1]; if (l[2] != null) s.rpe = l[2]; if (l[3]) s.type = l[3];
+    s.done = true; t += (o.gap ?? 150) * 1000; s.doneAt = t; }); });
+  if (o.mut) o.mut(w);
+  dropUndone(w); w.end = o.end ?? Math.max(t, w.start + 1000); finishPlanFields(w);
+  if (o.keep !== false) { S.workouts[w.id] = w; derivedReset(); }
+  return w;
+}
+function fOf(w, code, i) { const id = i == null ? null : w.plan.exercises[i].slotId; return (w.review.findings || []).find(f => f.code === code && (id == null ? true : f.slotId === id)) || null; }
+function codes(w) { return w.review.findings.map(f => f.code).sort(); }
+`;

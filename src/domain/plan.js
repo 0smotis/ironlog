@@ -115,9 +115,12 @@ function exercisesWithUndone(w) {
   return out;
 }
 
-// On Finish: store completion and a provisional status (the Phase 5 check-in can refine it to 'cutShort').
+// On Finish, and when an edited workout is saved: store completion, the status and the session review.
+// The review (domain/review.js) compares the workout with its plan and keeps the answers already given; status is
+// 'cutShort' once the review knows why the session stopped early, otherwise 'completed' or 'partial'.
 function finishPlanFields(w) {
   const c = completionOf(w); if (c == null) return;
   w.completion = Math.round(c * 1000) / 1000;
-  if (w.status !== 'cutShort') w.status = c >= 1 ? 'completed' : 'partial';
+  w.status = c >= 1 ? 'completed' : 'partial';
+  reviewRefresh(w);
 }

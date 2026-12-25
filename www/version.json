@@ -1,6 +1,6 @@
 {
-  "version": 202612222141,
-  "size": 10465736,
-  "sha256": "dc7a887e9063d10977d215fb8187997a0331ff6306bf11c1d93e044757da28de",
-  "notes": "Undo and redo for every change: arrow at the top of each screen"
+  "version": 202612250423,
+  "size": 10537598,
+  "sha256": "866c64b1b44b36f127995f426b4c7b2441d61d9c39109580a40a24abebceb954",
+  "notes": "Session review: the app checks each workout against its plan, flags what came up short, and asks only about that"
 }

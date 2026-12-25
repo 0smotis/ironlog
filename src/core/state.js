@@ -25,5 +25,6 @@ const S = { settings: mergeSettings({}), exercises: {}, templates: {}, workouts:
   dailyGoals: {}, dailyLog: {}, mobilityRoutines: {}, programs: {}, liftStates: {}, audit: null, progression: defaultProgression(),
   exPics: {} }; // your own exercise pictures: exPics/{id} = { id, exId, src (data URL), cap?, createdAt } — kept in IndexedDB, not localStorage
 const UI = { view: 'home', stack: [], params: {}, exFilter: { q: '', bp: '', cat: '' }, histMode: 'list', calMonth: null, progTab: 'overview', tmplEdit: null, picker: null, editingWorkoutId: null,
-  home: { slide: 0, calCursor: null, daySheet: null } }; // home: carousel slide in view, calendar week/month shown, open day sheet
+  home: { slide: 0, calCursor: null, daySheet: null }, // home: carousel slide in view, calendar week/month shown, open day sheet
+  review: null }; // the open session review sheet: { wid, q, step, … } (ui/review.js)
 

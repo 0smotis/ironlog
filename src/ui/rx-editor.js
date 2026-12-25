@@ -14,7 +14,8 @@ function effortText(rpe) { return effortRir() ? `RIR ${+(10 - rpe).toFixed(1)}` 
 function trainingCard() {
   const s = S.settings, opt = (v, l) => `<button class="${(s.effortMode || 'rpe') === v ? 'on' : ''}" onclick="A.set('effortMode','${v}')">${l}</button>`;
   return `<div class="card stack" style="gap:12px"><div class="eyebrow">Training</div>
-    <div class="row between"><span>Effort input<div class="small muted">RPE 1–10, or reps in reserve (RIR = 10 − RPE). Saved as RPE either way, so old logs still compare.</div></span><div class="seg" style="width:auto">${opt('rpe', 'RPE')}${opt('rir', 'RIR')}</div></div></div>`;
+    <div class="row between"><span>Effort input<div class="small muted">RPE 1–10, or reps in reserve (RIR = 10 − RPE). Saved as RPE either way, so old logs still compare.</div></span><div class="seg" style="width:auto">${opt('rpe', 'RPE')}${opt('rir', 'RIR')}</div></div>
+    ${reviewSettingsRow()}</div>`;
 }
 
 /* ---- prescription schemes ---- */

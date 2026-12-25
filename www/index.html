@@ -474,6 +474,25 @@ body.selecting .wbar{display:none}
 .selact:disabled{opacity:.35}
 .selact:not(:disabled):active{background:var(--surface2)}
 @keyframes selin{from{transform:translateY(-100%)}to{transform:none}}
+/* session review (Phase 5A): card, finding rows, pills, set markers */
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill svg{width:12px;height:12px}
+.rvcard.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.rvcard.good{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.rvf{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35}
+.rvf > i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;margin-top:5px}
+.rvf.s3 > i{background:var(--warn)} .rvf.s2 > i{background:var(--gold)} .rvf.s1 > i{background:var(--good)}
+.rvf .pill{margin-left:2px}
+.rvopts button{min-height:48px;font-weight:600}
+.setmark{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.setmark.short,.setmark.light{background:var(--warn-soft);color:var(--warn)}
+.setmark.up{background:var(--good-soft);color:var(--good)}
+.exblock .lastnote{display:flex;align-items:center;gap:6px;color:var(--warn)}
+.exblock .lastnote svg{width:14px;height:14px;flex:none}
+.nextrow{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35}
+.nextrow .nt{flex:1;min-width:0}
+.nextrow.off .nt{color:var(--muted);text-decoration:line-through}
+.pill.auto{background:var(--info-soft);color:var(--info)}
 </style>
 <div id="app">
   <main id="screen" class="screen" aria-live="polite"></main>
@@ -2140,7 +2159,8 @@ const S = { settings: mergeSettings({}), exercises: {}, templates: {}, workouts:
   dailyGoals: {}, dailyLog: {}, mobilityRoutines: {}, programs: {}, liftStates: {}, audit: null, progression: defaultProgression(),
   exPics: {} }; // your own exercise pictures: exPics/{id} = { id, exId, src (data URL), cap?, createdAt } — kept in IndexedDB, not localStorage
 const UI = { view: 'home', stack: [], params: {}, exFilter: { q: '', bp: '', cat: '' }, histMode: 'list', calMonth: null, progTab: 'overview', tmplEdit: null, picker: null, editingWorkoutId: null,
-  home: { slide: 0, calCursor: null, daySheet: null } }; // home: carousel slide in view, calendar week/month shown, open day sheet
+  home: { slide: 0, calCursor: null, daySheet: null }, // home: carousel slide in view, calendar week/month shown, open day sheet
+  review: null }; // the open session review sheet: { wid, q, step, … } (ui/review.js)
 
 /* ---------- persistence ---------- */
 // persist: false until the first render has finished (and, in the Android app, webReady has been called).
@@ -2553,6 +2573,13 @@ function undoScan() {
   if (!UNDO.on || UNDO.busy) return;
   const seen = new Set(); [...undoDocs(), ...[...UNDO.shadow.keys()].filter(k => k[0] !== '~').map(k => [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)])]
     .forEach(([c, id]) => { const k = c + '/' + id; if (!seen.has(k)) { seen.add(k); undoRecord(c, id); } });
+}
+// For bookkeeping that isn't the lifter's change (a sheet was shown or closed): saved like anything else, but it is
+// not an undo step of its own.
+function saveQuiet(coll, id) {
+  const was = UNDO.busy; UNDO.busy = true;
+  try { save(coll, id); } finally { UNDO.busy = was; }
+  if (UNDO.on && !was) UNDO.shadow.set(coll + '/' + id, undoPack(coll, docData(coll, id)));
 }
 // Names the step being made, where the documents alone don't tell the story ("Imported a backup").
 function undoName(label) { UNDO.label = label; }
@@ -2987,11 +3014,14 @@ function exercisesWithUndone(w) {
   return out;
 }
 
-// On Finish: store completion and a provisional status (the Phase 5 check-in can refine it to 'cutShort').
+// On Finish, and when an edited workout is saved: store completion, the status and the session review.
+// The review (domain/review.js) compares the workout with its plan and keeps the answers already given; status is
+// 'cutShort' once the review knows why the session stopped early, otherwise 'completed' or 'partial'.
 function finishPlanFields(w) {
   const c = completionOf(w); if (c == null) return;
   w.completion = Math.round(c * 1000) / 1000;
-  if (w.status !== 'cutShort') w.status = c >= 1 ? 'completed' : 'partial';
+  w.status = c >= 1 ? 'completed' : 'partial';
+  reviewRefresh(w);
 }
 /* ---------- bodyweight log ---------- */
 // The bodyweight log is the 'weight' entries in S.measurements (MASTER_PLAN AD-8): these are selectors, nothing is stored twice.
@@ -4183,6 +4213,736 @@ function timefitAfterFinish(w, t) {
   }
   return { changed: a.spare !== before };
 }
+/* ---------- session review, part 1: evaluate → flag (MASTER_PLAN §3.12, §4.6.1–4.6.4, §4.6.8; Phase 5A) ---------- */
+// evaluate(w) compares a finished workout with the plan frozen on it when it started: sets done, reps (or seconds)
+// against the planned floor, weight against the planned weight, effort against the target, time against the cap.
+// It returns { rev, verdict, work, findings } and changes nothing; domain/review.js stores it on the workout as
+// w.review, picks the questions and turns the answers into causes. Everything here is DOM-free.
+//
+//   work     plan adherence 0..1: mean over the planned working sets of min(done, floor) ÷ floor (0 for a set not done)
+//   verdict  'above' | 'onPlan' | 'below' | 'wellBelow'
+//   Finding  { key: `${code}:${slotId | 'session'}`, code, sev: 1 note · 2 watch · 3 flag, slotId?, exId? (the lift
+//              actually done), n?, ev?: Evidence[], cause?, src?, block? (the interval block a finding sums up) }
+//   n        { sets: [done, planned], reps: [done, planned], load: [done, planned] (as entered, lbs), basis: 'plan' | 'last',
+//              q: 'sec' | 'dist' (reps holds seconds or miles), at: weight the short reps were done at,
+//              slots: [short, started], sec: [took, limit], rpe: last-set effort, runs: sessions in a row }
+// Only working sets count: warm-ups (W) and drop sets (D) are left out, as everywhere else.
+const EV_REV = 1;
+// Thresholds, under stable keys; progression.overrides can replace any of them (like EST_RULES in domain/timefit.js).
+const EV_RULES = {
+  'ev.wellBelow': 0.6, 'ev.below': 0.9,             // verdict: work ≤ 0.60 well below, < 0.90 below
+  'ev.half': 0.5, 'ev.halfMin': 3,                  // repsHalf: ≤ 50 % of the planned reps and at least 3 reps short
+  'ev.minorReps': 2, 'ev.minorTimed': 0.1,          // a minor miss: one set, 1–2 reps; timed sets up to 10 %
+  'ev.loadTol': 0.05, 'ev.loadFlag': 0.1,           // a weight difference counts from 5 % (and one loadable step); flag at 10 %
+  'ev.overReps': 2, 'ev.overTimed': 0.2,            // above: every set ≥ ceiling + 2 reps (timed: + 20 %)
+  'ev.grindOver': 1, 'ev.grindRpe': 9.5, 'ev.easyUnder': 2, 'ev.lowRpe': 7,
+  'ev.fade': 0.7, 'ev.repeatN': 3,
+  'ev.compWatch': 0.8, 'ev.compFlag': 0.5, 'ev.sysSlots': 3,
+  'ev.capHit': 0.95, 'ev.overEst': 1.15, 'ev.restLong': 1.5, 'ev.restShort': 0.6, 'ev.breakSec': 900, 'ev.burstSec': 5,
+  'ev.layoffDays': 14, 'ev.bwUp': 0.03, 'ev.painDays': 14,
+  'ev.maxQ': 3, 'ev.askDays': 7, 'ev.muteDays': 30, 'ev.maxFindings': 12, 'ev.dailyAsk': 0.5,
+};
+function evRule(k) { const o = S.progression && S.progression.overrides, v = o && o[k]; return typeof v === 'number' && isFinite(v) ? v : EV_RULES[k]; }
+
+// Codes that make a slot's shortfall; the order findings of equal weight are listed in.
+const EV_SHORT = ['skipped', 'setsShort', 'repsShort', 'repsHalf', 'loadDown'];
+const EV_CODES = ['cutShort', 'systemic', 'lowCompletion', 'repeatSkip', 'repeatShort', 'skipped', 'repsHalf', 'repsShort', 'setsShort', 'loadDown', 'swapped', 'grind', 'overTime', 'above', 'easy', 'strongDay'];
+const EV_ROLE_ORDER = { main: 0, secondary: 1, skill: 2, accessory: 3, conditioning: 4, prep: 5, mobility: 5 };
+const EV_LOADED = ['wr', 'bww', 'abw'];
+
+function evMedian(a) { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+function evRound(v) { return Math.round(v * 100) / 100; }
+// The weight a set really moves: bodyweight lifts add (or, when assisted, subtract) what was entered.
+function evEff(type, weight, at) { return effWeight({ weight }, { type }, at); }
+function evRpe(s) { return s.type === 'F' ? 10 : s.rpe != null && s.rpe !== '' && isFinite(+s.rpe) ? +s.rpe : null; }
+function evPlanSlot(w, slotId) { return w && w.plan && slotId ? (w.plan.exercises || []).find(p => p.slotId === slotId) || null : null; }
+// Smallest change in weight that can actually be loaded for a lift (lbs).
+function evStep(exId) {
+  const m = exMeta(exId), inc = S.settings.increments || {}, plates = (S.settings.plates || []).filter(p => +p > 0);
+  const pair = plates.length ? 2 * Math.min(...plates) : 5;
+  if (m.load === 'barbell') return pair;
+  if (m.load === 'dumbbell' || m.load === 'kettlebell') return +inc.dumbbell > 0 ? +inc.dumbbell : 5;
+  if (m.load === 'machine' || m.load === 'cable') return +inc.machine > 0 ? +inc.machine : 5;
+  return Math.min(pair, 5);
+}
+// The done sets of one slot: byP = planned-set index → the set logged for it; extra = working sets added on top.
+function evDone(w, slotId) {
+  const out = { x: null, byP: new Map(), extra: 0 };
+  (w.exercises || []).forEach(x => {
+    if (!slotId || x.slotId !== slotId) return; if (!out.x) out.x = x;
+    (x.sets || []).forEach(s => { if (!s.done) return; if (s.p != null && !out.byP.has(s.p)) out.byP.set(s.p, s); else if (isWorkingSet(s)) out.extra++; });
+  });
+  return out;
+}
+function evSlotDoneN(w, px) { const d = evDone(w, px.slotId); let n = 0; (px.sets || []).forEach((s, i) => { if (isWorkingSet(s) && d.byP.has(i)) n++; }); return n; }
+
+// What each planned set asks for: [{ i, working, q: 'reps' | 'sec' | 'dist' | null, floor, ceil, load, basis }].
+// Rep ranges (a target with repMin < repMax) score against the bottom of the range, so anything inside it is on plan;
+// otherwise floor = ceiling = the planned reps (blank: rx.repMin; neither: the set is scored on being done).
+// load is the planned weight as entered; blank falls back to the same working set the last time the lift was done.
+function evTargets(px, last) {
+  const type = exById(px.exId).type, rx = px.rx || null;
+  const zone = rx && rx.scheme === 'dup' && px.zone && Array.isArray(rx.zones) ? rx.zones.find(z => z.key === px.zone) : null;
+  const src = zone || (rx && rx.scheme && rx.scheme !== 'none' && rx.scheme !== 'dup' ? rx : null);
+  const lo = src ? +src.repMin || 0 : 0, hi = src ? +src.repMax || 0 : 0, ranged = lo > 0 && hi > lo;
+  let k = -1;
+  return (px.sets || []).map((s, i) => {
+    const working = isWorkingSet(s), t = { i, working, q: null, floor: null, ceil: null, load: null, basis: null };
+    if (!working) return t; k++;
+    if (type === 'dd' && +s.weight > 0) { t.q = 'dist'; t.floor = t.ceil = +s.weight; return t; }
+    const planned = +s.reps > 0 ? +s.reps : 0;
+    t.q = type === 'dur' || type === 'dd' ? 'sec' : 'reps';
+    if (ranged) { t.floor = planned ? Math.min(lo, planned) : lo; t.ceil = Math.max(hi, planned); }
+    else if (planned) t.floor = t.ceil = planned;
+    else if (lo > 0) t.floor = t.ceil = lo;
+    else t.q = null;
+    if (EV_LOADED.includes(type)) {
+      if (s.weight != null && s.weight !== '') { t.load = +s.weight; t.basis = 'plan'; }
+      else { const ls = last && last[k]; if (ls && ls.weight != null) { t.load = +ls.weight; t.basis = 'last'; } }
+    }
+    return t;
+  });
+}
+// Is the done weight lighter (−1) or heavier (+1) than planned by enough to count: 5 % and one loadable step.
+function evLoadCmp(type, exId, planned, done, at) {
+  const P = evEff(type, planned, at), D = evEff(type, done, at), need = Math.max(evRule('ev.loadTol') * Math.abs(P), evStep(exId) * 0.999);
+  return { dir: P - D >= need ? -1 : D - P >= need ? 1 : 0, rel: P > 0 ? (P - D) / P : 0 };
+}
+
+// The earlier sessions that planned a lift (newest first, at most repeatN − 1), re-evaluated: was it short at
+// severity 3, and was that explained by an answer that doesn't count against the lift. Memoised in core/derived.
+function evTrend(exId, before, excludeId) {
+  const c = derivedCache(), m = c.evTrend || (c.evTrend = new Map()), k = exId + '|' + before + '|' + excludeId;
+  if (m.has(k)) return m.get(k);
+  const out = [], want = evRule('ev.repeatN') - 1;
+  for (const pw of derivedSorted()) {
+    if (out.length >= want) break;
+    if (pw.start >= before || pw.id === excludeId || !pw.plan) continue;
+    const ids = (pw.plan.exercises || []).filter(p => p.exId === exId).map(p => p.slotId); if (!ids.length) continue;
+    const r = evaluate(pw, { shallow: true }); if (!r) continue;
+    const fs = r.findings.filter(f => ids.includes(f.slotId) && f.code !== 'skipped' && EV_SHORT.includes(f.code)), stored = (pw.review && pw.review.findings) || [];
+    out.push({ id: pw.id, at: pw.start, short: fs.some(f => f.sev >= 3), explained: fs.some(f => { const s = stored.find(x => x.key === f.key); return !!s && ['time', 'equipment', 'onPurpose'].includes(s.cause); }) });
+  }
+  m.set(k, out); return out;
+}
+// Earlier runs of the same routine that planned this slot, newest first.
+function evPriorRuns(w, slotId, n) {
+  const out = []; if (!w.templateId) return out;
+  for (const pw of derivedSorted()) {
+    if (out.length >= n) break;
+    if (pw.start >= w.start || pw.id === w.id || pw.templateId !== w.templateId) continue;
+    const px = evPlanSlot(pw, slotId); if (px) out.push({ w: pw, px });
+  }
+  return out;
+}
+
+function evaluate(w, ctx = {}) {
+  if (!w || !w.plan || !Array.isArray(w.plan.exercises) || !w.plan.exercises.length) return null;
+  const pxs = w.plan.exercises, blocks = w.plan.blocks || w.blocks || [], roles = slotRoles(pxs, blocks);
+  const at = w.start, end = w.end || Date.now(), deep = !ctx.shallow, deload = !!w.plan.deload;
+  const mobility = workoutKind(w) === 'mobility', setsOnly = !!w.daily || mobility, repeatN = evRule('ev.repeatN');
+
+  /* ---- timing: when each set was ticked ---- */
+  let doneN = 0; const stamps = [];
+  (w.exercises || []).forEach(x => (x.sets || []).forEach(s => { if (!s.done) return; doneN++; if (+s.doneAt > 0) stamps.push(+s.doneAt); }));
+  stamps.sort((a, b) => a - b);
+  const gaps = stamps.slice(1).map((t, i) => (t - stamps[i]) / 1000);
+  // ticked in a burst (or no times at all): nothing can be said about rest or the cap
+  const noTiming = stamps.length < 2 || stamps.length < doneN * 0.8 || gaps.filter(g => g < evRule('ev.burstSec')).length * 2 >= gaps.length;
+
+  /* ---- every planned slot against what was logged for it ---- */
+  const slots = pxs.map((px, i) => {
+    const role = roles[i], block = blockOf(px.slotId, blocks), d = evDone(w, px.slotId);
+    const exId = d.x ? d.x.exId : px.exId, swapped = !!d.x && d.x.exId !== px.exId, type = exById(px.exId).type;
+    const mode = block && block.kind === 'amrap' ? 'none' : setsOnly || block || swapped || role === 'prep' || role === 'mobility' ? 'sets' : 'full';
+    const hist = exHistory(px.exId, at, w.id), last = hist.length ? hist[0] : null;
+    const sl = { px, i, role, block, slotId: px.slotId, exId, swapped, mode, type, x: d.x, extra: d.extra, last, rows: [], planned: 0, done: 0, f: [], ev: [] };
+    evTargets(px, last ? last.sets.filter(isWorkingSet) : null).forEach(t => {
+      if (!t.working) return; sl.planned++;
+      const s = d.byP.get(t.i) || null; if (s) sl.done++;
+      let score = s ? 1 : 0, got = null, short = 0;
+      if (s && mode === 'full' && t.q && t.floor > 0) { got = t.q === 'dist' ? +s.weight || 0 : +s.reps || 0; score = Math.min(got, t.floor) / t.floor; short = Math.max(0, t.floor - got); }
+      sl.rows.push({ t, s, score, got, short });
+    });
+    sl.work = sl.planned ? sl.rows.reduce((a, r) => a + r.score, 0) / sl.planned : null;
+    return sl;
+  });
+
+  // The planned working sets in the order a session runs them: supersets and blocks go round by round.
+  const seq = [];
+  for (let i = 0; i < slots.length; i++) {
+    const a = slots[i]; let j = i;
+    const same = k => a.block ? slots[k].block === a.block : !!a.px.ss && !slots[k].block && slots[k].px.ss === a.px.ss;
+    while (j + 1 < slots.length && same(j + 1)) j++;
+    const g = slots.slice(i, j + 1).filter(s => s.mode !== 'none'), rounds = Math.max(0, ...g.map(s => s.rows.length));
+    for (let r = 0; r < rounds; r++) g.forEach(s => { if (s.rows[r]) seq.push(s.rows[r]); });
+    i = j;
+  }
+  let lastDone = -1; seq.forEach((r, k) => { if (r.s) lastDone = k; });
+  const total = seq.length, firstUndone = seq.findIndex(r => !r.s), doneAll = seq.filter(r => r.s).length;
+  const tail = firstUndone >= 0 && firstUndone > lastDone; // everything left undone sits at the end
+  const work = total ? seq.reduce((a, r) => a + r.score, 0) / total : null, comp = total ? doneAll / total : null;
+
+  const findings = [];
+  const add = (sl, code, sev, n, more) => {
+    const f = { key: code + ':' + (sl ? sl.slotId : 'session'), code, sev };
+    if (sl) { f.slotId = sl.slotId; f.exId = sl.exId; sl.f.push(f); }
+    if (n) f.n = n; if (more) Object.assign(f, more);
+    findings.push(f); return f;
+  };
+  // seconds of rest before each set of a slot after its first: the gap between ticks minus the set's own work
+  const rests = sl => {
+    if (noTiming || !sl.x || sl.px.ss || sl.block) return [];
+    const ts = (sl.x.sets || []).filter(s => s.done && +s.doneAt > 0).sort((p, q) => p.doneAt - q.doneAt), out = [];
+    for (let k = 1; k < ts.length; k++) { const g = (ts[k].doneAt - ts[k - 1].doneAt) / 1000; if (g <= evRule('ev.breakSec')) out.push(Math.max(0, g - tfSetWork(ts[k], sl.x))); }
+    return out;
+  };
+  // joints named in a pain answer lately
+  const sore = new Set();
+  if (deep) for (const pw of derivedSorted()) {
+    if (pw.start >= at || pw.id === w.id) continue; if (at - pw.start > evRule('ev.painDays') * DAY) break;
+    ((pw.review && pw.review.answers) || []).forEach(a => (a.joints || []).forEach(j => sore.add(j.area)));
+    ((pw.checkin && pw.checkin.joints) || []).forEach(j => sore.add(j.area));
+  }
+
+  /* ---- interval blocks: rounds done ÷ rounds planned, one finding for the block (AMRAP is never short) ---- */
+  const seenBlocks = new Set();
+  slots.forEach(sl => {
+    const b = sl.block; if (!b || sl.mode === 'none' || seenBlocks.has(b)) return; seenBlocks.add(b);
+    const mine = slots.filter(s => s.block === b), planned = mine.reduce((a, s) => a + s.planned, 0), done = mine.reduce((a, s) => a + s.done, 0);
+    if (!planned || mobility) return;
+    if (!done) add(sl, 'skipped', 2, { sets: [0, planned] }, { block: b.id });
+    else if (done < planned) add(sl, 'setsShort', done * 2 <= planned ? 3 : 2, { sets: [done, planned] }, { block: b.id });
+  });
+
+  /* ---- per slot ---- */
+  slots.forEach(sl => {
+    if (sl.mode === 'none' || sl.block || !sl.planned || mobility) return;
+    const low = sl.role === 'prep' || sl.role === 'mobility';
+    if (!sl.done) add(sl, 'skipped', low ? 1 : !setsOnly && ['main', 'secondary', 'skill'].includes(sl.role) ? 3 : 2);
+    else {
+      if (sl.swapped) { let again = false; if (deep) { const pr = evPriorRuns(w, sl.slotId, 1)[0]; if (pr) { const x = evDone(pr.w, sl.slotId).x; again = !!x && x.exId !== pr.px.exId; } } add(sl, 'swapped', again ? 2 : 1); }
+      if (sl.done < sl.planned && !setsOnly) add(sl, 'setsShort', low ? 1 : sl.done * 2 <= sl.planned ? 3 : 2, { sets: [sl.done, sl.planned] });
+    }
+    if (sl.mode === 'full' && sl.done) {
+      const did = sl.rows.filter(r => r.s), scored = did.filter(r => r.got != null), shortSets = scored.filter(r => r.short > 0), q = scored.length ? scored[0].t.q : null;
+      /* weight */
+      const cmp = did.filter(r => r.t.load != null && r.s.weight != null && r.s.weight !== '').map(r => ({ r, ...evLoadCmp(sl.type, sl.exId, r.t.load, +r.s.weight, at) }));
+      const lighter = cmp.filter(c => c.dir < 0), heavier = cmp.filter(c => c.dir > 0);
+      let loadDown = null;
+      if (lighter.length && lighter.length * 2 >= did.length) {
+        const rel = lighter.reduce((a, c) => a + c.rel, 0) / lighter.length, c0 = lighter[0];
+        loadDown = add(sl, 'loadDown', rel >= evRule('ev.loadFlag') ? 3 : 2, { load: [+c0.r.s.weight, c0.r.t.load], basis: c0.r.t.basis });
+      }
+      /* reps or seconds */
+      if (shortSets.length) {
+        const floorSum = scored.reduce((a, r) => a + r.t.floor, 0), gotSum = scored.reduce((a, r) => a + Math.min(r.got, r.t.floor), 0), shortSum = floorSum - gotSum;
+        const n = { reps: [evRound(gotSum), evRound(floorSum)] }; if (q !== 'reps') n.q = q;
+        if (EV_LOADED.includes(sl.type) && shortSets[0].s.weight != null) n.at = +shortSets[0].s.weight;
+        const half = gotSum <= evRule('ev.half') * floorSum && (q !== 'reps' || shortSum >= evRule('ev.halfMin'));
+        const minor = q === 'reps' ? shortSets.length === 1 && shortSum <= evRule('ev.minorReps') : shortSum <= evRule('ev.minorTimed') * floorSum;
+        add(sl, half ? 'repsHalf' : 'repsShort', half || !minor ? 3 : 2, n);
+        /* what the log already says about why */
+        const first = sl.rows[0], lastDid = scored[scored.length - 1];
+        if (first.s && first.short > 0) sl.ev.push('firstSetMiss');
+        else if (first.s && first.got != null && scored.length > 1 && lastDid.got <= evRule('ev.fade') * lastDid.t.floor) sl.ev.push('fade');
+        if (shortSets.some(r => (evRpe(r.s) ?? 0) >= evRule('ev.grindRpe'))) sl.ev.push('toFailure');
+        if (shortSets.some(r => r.s.type !== 'F' && r.s.rpe != null && r.s.rpe !== '' && +r.s.rpe <= evRule('ev.lowRpe'))) sl.ev.push('lowRpe');
+        if (sl.ev.includes('fade')) { const med = evMedian(rests(sl)), planned = +sl.px.restSec || 0; if (med != null && planned > 0 && med <= evRule('ev.restShort') * planned) sl.ev.push('restShort'); }
+        if (['bw', 'bww', 'abw'].includes(sl.type) && sl.last) { const b0 = bodyWeightAt(sl.last.workout.start), b1 = bodyWeightAt(at); if (b0 > 0 && (b1 - b0) / b0 >= evRule('ev.bwUp')) sl.ev.push('bwUp'); }
+      }
+      /* everything made: was it a grind, easy, or more than planned */
+      if (sl.done === sl.planned && !shortSets.length && !loadDown) {
+        const rp = did.map(r => evRpe(r.s)).filter(v => v != null), lastRpe = evRpe(did[did.length - 1].s), target = sl.px.rx && +sl.px.rx.targetRpe > 0 ? +sl.px.rx.targetRpe : null;
+        if (lastRpe != null && (lastRpe >= evRule('ev.grindRpe') || (target != null && lastRpe >= target + evRule('ev.grindOver')))) add(sl, 'grind', 2, { rpe: lastRpe });
+        else if (target != null && rp.length && Math.max(...rp) <= target - evRule('ev.easyUnder')) add(sl, 'easy', 1, { rpe: Math.max(...rp) });
+        if (!deload) {
+          const over = scored.length === did.length && scored.length > 0 && scored.every(r => r.t.q === 'reps' ? r.got >= r.t.ceil + evRule('ev.overReps') : r.got >= r.t.ceil * (1 + evRule('ev.overTimed')));
+          if (over) { const n = { reps: [evRound(scored.reduce((a, r) => a + r.got, 0)), evRound(scored.reduce((a, r) => a + r.t.ceil, 0))], sets: [sl.done, sl.planned] }; if (q !== 'reps') n.q = q; add(sl, 'above', 1, n); }
+          else if (heavier.length && heavier.length * 2 >= did.length) add(sl, 'above', 1, { load: [+heavier[0].r.s.weight, heavier[0].r.t.load], basis: heavier[0].r.t.basis });
+          else if (sl.extra > 0) add(sl, 'above', 1, { sets: [sl.done + sl.extra, sl.planned] });
+        }
+      }
+    }
+    /* context for any shortfall on the slot */
+    if (sl.f.some(f => EV_SHORT.includes(f.code)) && !low && !setsOnly) {
+      if (sl.last && at - sl.last.workout.start > evRule('ev.layoffDays') * DAY) sl.ev.push('layoff');
+      if ((exMeta(sl.exId).movers || []).some(m => sore.has(m))) sl.ev.push('jointHold');
+    }
+  });
+
+  /* ---- the session as a whole ---- */
+  const cap = +w.plan.capSec || 0, est = +w.plan.estSec || 0, dur = (end - at) / 1000;
+  const capHit = !noTiming && cap > 0 && (stamps[stamps.length - 1] - at) / 1000 >= evRule('ev.capHit') * cap;
+  const isShort = f => !!f.slotId && EV_SHORT.includes(f.code);
+  const skippedN = findings.filter(f => f.code === 'skipped').length;
+  let cut = null;
+  if (!mobility && tail && skippedN) { cut = add(null, 'cutShort', 3, { sets: [doneAll, total] }); cut.ev = ['tail']; if (capHit) { cut.ev.push('capHit'); cut.cause = 'time'; cut.src = 'evidence'; } }
+  else if (comp != null && comp < evRule('ev.compWatch')) add(null, 'lowCompletion', comp <= evRule('ev.compFlag') && !mobility ? 3 : 2, { sets: [doneAll, total] });
+  // evidence onto the slot findings; the tail belongs to whatever stopped the session
+  slots.forEach(sl => sl.f.forEach(f => {
+    if (!isShort(f)) return;
+    const ev = sl.ev.filter(e => e === 'layoff' || e === 'jointHold' || f.code === 'repsShort' || f.code === 'repsHalf');
+    if (tail && (f.code === 'skipped' || f.code === 'setsShort')) { ev.push('tail'); if (capHit) { ev.push('capHit'); f.cause = 'time'; f.src = 'evidence'; } }
+    if (deload) { ev.push('deload'); f.sev = Math.max(1, f.sev - 1); }
+    if (ev.length) f.ev = ev;
+    if (f.cause) return;
+    if (f.code === 'repsShort' && ev.includes('toFailure')) { f.cause = 'tooHeavy'; f.src = 'evidence'; }
+    else if (f.sev === 2 && ev.includes('layoff')) { f.cause = 'layoff'; f.src = 'evidence'; }
+  }));
+  // systemic: several lifts down in one session, not counting sets lost to the tail
+  if (!setsOnly) {
+    const started = slots.filter(sl => sl.mode !== 'none' && sl.done > 0);
+    const down = started.filter(sl => sl.f.some(f => ['repsShort', 'repsHalf', 'loadDown'].includes(f.code) || (f.code === 'setsShort' && !(f.ev || []).includes('tail'))));
+    if (down.length >= evRule('ev.sysSlots') && down.length * 2 >= started.length) add(null, 'systemic', 3, { slots: [down.length, started.length] });
+  }
+  if (!noTiming && !setsOnly && dur > 0 && dur < 6 * 3600) {
+    const lim = cap || (est ? est * evRule('ev.overEst') : 0);
+    if (lim && dur >= lim) {
+      const f = add(null, 'overTime', 2, { sec: [Math.round(dur), cap || est] }), ratios = [];
+      slots.forEach(sl => { const p = +sl.px.restSec || 0; if (p > 0) rests(sl).forEach(r => ratios.push(r / p)); });
+      const med = evMedian(ratios); if (med != null && med >= evRule('ev.restLong')) f.ev = ['restLong'];
+    }
+  }
+
+  /* ---- patterns over the last sessions ---- */
+  if (deep && !mobility) slots.forEach(sl => {
+    if (sl.block || sl.mode === 'none') return;
+    if (sl.f.some(f => f.code === 'skipped' && f.sev >= 2)) {
+      const runs = evPriorRuns(w, sl.slotId, repeatN - 1);
+      if (runs.length >= repeatN - 1 && runs.every(r => !evSlotDoneN(r.w, r.px))) add(sl, 'repeatSkip', 3, { runs: repeatN });
+    } else if (sl.mode === 'full' && sl.f.some(f => f.sev >= 3 && f.code !== 'skipped' && EV_SHORT.includes(f.code))) {
+      const tr = evTrend(sl.px.exId, at, w.id);
+      if (tr.length >= repeatN - 1 && tr.every(t => t.short && !t.explained)) add(sl, 'repeatShort', 3, { runs: repeatN });
+    }
+  });
+
+  /* ---- verdict ---- */
+  const anyShort = findings.some(isShort), flagged = findings.some(f => isShort(f) && f.sev >= 3);
+  const scoredSlots = slots.filter(sl => sl.mode === 'full' && sl.done > 0), up = scoredSlots.filter(sl => sl.f.some(f => f.code === 'above' || f.code === 'easy'));
+  let verdict = 'onPlan';
+  if (work != null && work <= evRule('ev.wellBelow')) verdict = 'wellBelow';
+  else if ((work != null && work < evRule('ev.below')) || flagged) verdict = 'below';
+  else if (!anyShort && scoredSlots.length && up.length * 2 >= scoredSlots.length) { verdict = 'above'; add(null, 'strongDay', 1); }
+
+  const bySlot = {}; slots.forEach(sl => { bySlot[sl.slotId] = sl; });
+  const rank = f => f.slotId ? EV_ROLE_ORDER[bySlot[f.slotId].role] ?? 3 : -1, size = f => f.slotId ? 1 - (bySlot[f.slotId].work ?? 1) : 1, pos = f => f.slotId ? bySlot[f.slotId].i : -1;
+  findings.sort((a, b) => b.sev - a.sev || rank(a) - rank(b) || size(b) - size(a) || pos(a) - pos(b) || EV_CODES.indexOf(a.code) - EV_CODES.indexOf(b.code));
+  return { rev: EV_REV, verdict, work: work == null ? null : Math.round(work * 1000) / 1000, findings: findings.slice(0, evRule('ev.maxFindings')) };
+}
+
+// History's set markers: `${slotId}:${p}` → { kind: 'short' | 'light' | 'up', text } for done sets that differed from
+// the plan ("10 → 5", "225 lb → 205 lb", "▲"). Only lifts that are compared rep for rep get them.
+function evSetMarks(w) {
+  const out = new Map(); if (!w || !w.plan || w.daily || workoutKind(w) === 'mobility') return out;
+  const pxs = w.plan.exercises || [], blocks = w.plan.blocks || w.blocks || [], roles = slotRoles(pxs, blocks);
+  pxs.forEach((px, i) => {
+    if (blockOf(px.slotId, blocks) || roles[i] === 'prep' || roles[i] === 'mobility') return;
+    const d = evDone(w, px.slotId); if (!d.x || d.x.exId !== px.exId) return;
+    const ex = exById(px.exId), hist = exHistory(px.exId, w.start, w.id), fmt = (t, v) => t.q === 'sec' ? fmtDur(v) : t.q === 'dist' ? v + ' mi' : String(v);
+    evTargets(px, hist.length ? hist[0].sets.filter(isWorkingSet) : null).forEach(t => {
+      const s = d.byP.get(t.i); if (!t.working || !s) return;
+      const got = t.q === 'dist' ? +s.weight || 0 : +s.reps || 0, k = px.slotId + ':' + t.i;
+      const c = t.load != null && s.weight != null && s.weight !== '' ? evLoadCmp(ex.type, px.exId, t.load, +s.weight, w.start).dir : 0;
+      if (t.q && t.floor > 0 && got < t.floor) out.set(k, { kind: 'short', text: `${fmt(t, t.floor)} → ${fmt(t, got)}` });
+      else if (c < 0) out.set(k, { kind: 'light', text: `${fmtW(t.load)} → ${fmtW(+s.weight)}` });
+      else if (c > 0 || (t.q && t.ceil > 0 && (t.q === 'reps' ? got >= t.ceil + evRule('ev.overReps') : got >= t.ceil * (1 + evRule('ev.overTimed'))))) out.set(k, { kind: 'up', text: '▲' });
+    });
+  });
+  return out;
+}
+/* ---------- session review, part 2: ask → resolve (MASTER_PLAN §3.12, §4.6.5–4.6.7; Phase 5A) ---------- */
+// evaluate() (domain/evaluate.js) says what was off. This file stores that on the workout as w.review, picks the
+// questions worth asking (at most ev.maxQ, only about what was flagged), turns the answers into a cause on each
+// finding and into w.checkin (the fields the auto-regulation engine reads), and makes the routine edits an answer
+// can ask for. Nothing here touches the DOM; ui/review.js draws it.
+//
+//   w.review = { rev, at, verdict, work, findings, asked?: QuestionId[], answers?: Answer[], skipped?: true, closedAt? }
+//   Answer   = { q, key (the finding it answers), at, cause?, effort?, joints?: [{ area, sev }], hadMin?, body?, act? }
+//   w.checkin (derived, never typed in) += { src: 'review', offDay?: true, ignore?: slotId[] }; effort and body are optional
+const VERDICT_LABEL = { above: 'Above plan', onPlan: 'On plan', below: 'Below plan', wellBelow: 'Well below plan' };
+const CAUSE_LABEL = { tooHeavy: 'too heavy', fatigue: 'ran out of gas', offDay: 'off day', pain: 'pain', form: 'form broke down', time: 'out of time', equipment: 'equipment', onPurpose: 'meant to', layoff: 'back after a break', tooEasy: 'too easy', goodDay: 'good day', logging: 'logged wrong', other: 'other' };
+const EVIDENCE_LABEL = { firstSetMiss: 'short from the first set', fade: 'faded set by set', toFailure: 'taken to failure', lowRpe: 'stopped with reps in hand', tail: 'at the end of the session', capHit: 'the time cap was up', restLong: 'rests ran long', restShort: 'rests were short', layoff: 'first time in over two weeks', bwUp: 'bodyweight is up', jointHold: 'a joint you flagged lately', deload: 'deload session', noTiming: '' };
+const JOINT_LABEL = { neck: 'Neck', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', upperBack: 'Upper back', lowerBack: 'Lower back', hip: 'Hip', knee: 'Knee', ankle: 'Ankle' };
+const REVIEW_ACT_LABEL = { adoptLoad: "Made today's weight the plan", adoptReps: "Made today's reps the plan", lower5: 'Lowered the weight 5 %', lower10: 'Lowered the weight 10 %', keepSwap: 'Kept the swap', swapVariation: 'Swapped the exercise', removeSlot: 'Removed it from the routine' };
+// Findings that are the same story on a slot from one session to the next.
+function evFamily(code) { return code === 'skipped' ? 'skip' : ['setsShort', 'repsShort', 'repsHalf'].includes(code) ? 'short' : code === 'loadDown' ? 'load' : code === 'swapped' ? 'swap' : null; }
+function evLoadText(type, lbs) { return type === 'bww' ? '+' + fmtW(lbs) : type === 'abw' ? '−' + fmtW(lbs) : fmtW(lbs); }
+function evEffortText(rpe) { return S.settings.effortMode === 'rir' ? 'RIR ' + +(10 - rpe).toFixed(1) : 'RPE ' + rpe; }
+function evPlural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+
+/* ---- words ---- */
+// One plain sentence per finding; every card and prompt is built from it.
+function findingText(f, w) {
+  const n = f.n || {}, ex = f.exId ? exById(f.exId) : null, type = ex ? ex.type : 'wr', px = evPlanSlot(w, f.slotId);
+  const blk = f.block ? ((w.plan && w.plan.blocks) || w.blocks || []).find(b => b.id === f.block) : null;
+  const name = blk ? blockLabel(normBlock(blk)) : ex ? ex.name : '';
+  const amt = v => n.q === 'sec' ? fmtDur(v) : n.q === 'dist' ? v + ' mi' : v, mins = s => Math.round(s / 60);
+  switch (f.code) {
+    case 'skipped': return `${name} wasn't done`;
+    case 'setsShort': return `${name}: ${n.sets[0]} of ${n.sets[1]} planned sets`;
+    case 'repsShort': case 'repsHalf': return `${name}: ${amt(n.reps[0])} of ${amt(n.reps[1])} planned${n.q ? '' : ' reps'}${n.at > 0 ? ' at ' + evLoadText(type, n.at) : ''}`;
+    case 'loadDown': return `${name}: ${evLoadText(type, n.load[0])} instead of ${n.basis === 'last' ? "last time's" : 'the planned'} ${evLoadText(type, n.load[1])}`;
+    case 'swapped': return `${name} instead of ${px ? exById(px.exId).name : 'the planned lift'}`;
+    case 'grind': return `${name}: every rep made, but the last set was ${n.rpe >= 10 ? 'to failure' : 'a grind (' + evEffortText(n.rpe) + ')'}`;
+    case 'easy': return `${name}: every rep made with room to spare`;
+    case 'above':
+      if (n.reps) { const by = (n.reps[0] - n.reps[1]) / Math.max(1, n.sets[0]); return `${name}: every set beat the plan by ${n.q === 'sec' ? fmtDur(Math.floor(by)) : n.q === 'dist' ? evRound(by) + ' mi' : evPlural(Math.floor(by), 'rep')}`; }
+      if (n.load) return `${name}: ${evLoadText(type, n.load[0])} against ${n.basis === 'last' ? "last time's" : 'the planned'} ${evLoadText(type, n.load[1])}`;
+      return `${name}: ${n.sets[0]} sets, ${n.sets[1]} planned`;
+    case 'repeatShort': return `${name} has come up short ${n.runs} sessions running`;
+    case 'repeatSkip': return `${name} skipped ${n.runs} times in a row`;
+    case 'cutShort': return n.sets[0] ? `Stopped with ${evPlural(n.sets[1] - n.sets[0], 'set')} left` : 'Finished without a set done';
+    case 'lowCompletion': return `${n.sets[0]} of ${n.sets[1]} planned sets done`;
+    case 'systemic': return `${n.slots[0]} of ${n.slots[1]} lifts came in under plan`;
+    case 'overTime': {
+      const cap = !!(w.plan && +w.plan.capSec > 0 && +w.plan.capSec === n.sec[1]), over = mins(n.sec[0] - n.sec[1]);
+      return cap ? (over > 0 ? `Ran ${over} min over the ${mins(n.sec[1])}-min cap` : `Used the whole ${mins(n.sec[1])}-min cap`) : `Took ${mins(n.sec[0])} min, planned for about ${mins(n.sec[1])}`;
+    }
+    case 'strongDay': return 'Ahead of the plan on most lifts';
+  }
+  return f.code;
+}
+function evidenceText(f) { return (f.ev || []).map(e => EVIDENCE_LABEL[e]).filter(Boolean).join(' · '); }
+// "Below plan · 72 % of the planned work"
+function verdictText(rv) {
+  const pct = rv.work == null ? '' : `${Math.round(rv.work * 100)} % of the planned work`;
+  return { label: VERDICT_LABEL[rv.verdict] || 'On plan', detail: rv.verdict === 'onPlan' && !(rv.findings || []).length ? 'everything done as written' : pct };
+}
+// History's pill: { text, tone: 'warn' | 'good' } or null when the session went to plan.
+function reviewPill(w) {
+  const rv = w && w.review; if (!rv) return null;
+  const fs = rv.findings || [], flags = fs.filter(f => f.sev >= 2).length, cut = fs.find(f => f.code === 'cutShort');
+  if (cut) return { text: 'Cut short' + (cut.cause ? ' · ' + CAUSE_LABEL[cut.cause] : ''), tone: 'warn' };
+  if (rv.verdict === 'below' || rv.verdict === 'wellBelow') return { text: VERDICT_LABEL[rv.verdict] + (flags ? ' · ' + evPlural(flags, 'flag') : ''), tone: 'warn' };
+  if (rv.verdict === 'above') return { text: 'Above plan', tone: 'good' };
+  return null;
+}
+// "Last time: 5, 5, 5 of 10 · too heavy": shown in the logger when the lift was flagged in its last session.
+function lastTimeNote(exId, w) {
+  const h = exHistory(exId, w.start, w.id)[0]; if (!h) return '';
+  const pw = h.workout, rv = pw.review, slotId = h.ex.slotId; if (!rv || !slotId) return '';
+  const fs = (rv.findings || []).filter(f => f.slotId === slotId && f.exId === exId && f.sev >= 2 && ['setsShort', 'repsShort', 'repsHalf', 'loadDown'].includes(f.code)); if (!fs.length) return '';
+  const px = evPlanSlot(pw, slotId), d = evDone(pw, slotId), ex = exById(exId), bits = [];
+  const rep = fs.find(f => f.code === 'repsShort' || f.code === 'repsHalf'), sets = fs.find(f => f.code === 'setsShort'), load = fs.find(f => f.code === 'loadDown');
+  if (rep && px) {
+    const got = [], want = []; (px.sets || []).forEach((s, i) => { const ds = d.byP.get(i); if (!isWorkingSet(s) || !ds) return; got.push(+ds.reps || 0); if (+s.reps > 0) want.push(+s.reps); });
+    const t = ex.type === 'dur' || ex.type === 'dd' ? fmtDur : v => v, same = want.length && want.every(v => v === want[0]);
+    bits.push(got.map(t).join(', ') + (same ? ' of ' + t(want[0]) : ''));
+  }
+  if (sets) bits.push(`${sets.n.sets[0]} of ${sets.n.sets[1]} sets`);
+  if (load) bits.push(`${evLoadText(ex.type, load.n.load[0])}, planned ${evLoadText(ex.type, load.n.load[1])}`);
+  const cause = (fs.find(f => f.cause) || {}).cause;
+  return 'Last time: ' + bits.join(' · ') + (cause ? ' · ' + CAUSE_LABEL[cause] : '');
+}
+
+/* ---- storing the review ---- */
+// A cause the lifter has already given twice running for the same thing on this slot, and declined to make the plan
+// of: carried over for ev.muteDays instead of asking again (worked out from earlier reviews, nothing is stored).
+function reviewMuteCause(w, f) {
+  const fam = evFamily(f.code); if (!fam || !f.slotId || f.block) return null;
+  const runs = evPriorRuns(w, f.slotId, 12), horizon = evRule('ev.muteDays') * DAY;
+  const got = r => {
+    const rv = r.w.review, g = rv && (rv.findings || []).find(x => x.slotId === f.slotId && evFamily(x.code) === fam);
+    if (!g || !['onPurpose', 'equipment'].includes(g.cause)) return null;
+    const a = (rv.answers || []).find(x => x.key === g.key); return { cause: g.cause, src: g.src, act: a && a.act };
+  };
+  for (let i = 0; i + 1 < runs.length; i++) {
+    if (w.start - runs[i].w.start > horizon) break;
+    const a = got(runs[i]), b = got(runs[i + 1]);
+    if (a && b && a.src === 'answer' && !a.act && a.cause === b.cause) return a.cause;
+  }
+  return null;
+}
+// The same cause was given for this on the slot's previous run: time to offer making it the plan.
+function reviewSaidBefore(w, f, cause) {
+  const fam = evFamily(f.code), r = fam && f.slotId ? evPriorRuns(w, f.slotId, 1)[0] : null, rv = r && r.w.review;
+  return !!rv && (rv.findings || []).some(x => x.slotId === f.slotId && evFamily(x.code) === fam && x.cause === cause && x.src !== 'evidence');
+}
+// A pattern question answered "keep" waits ev.muteDays before it can come back.
+function reviewWaits(w, f) {
+  const horizon = evRule('ev.muteDays') * DAY;
+  return evPriorRuns(w, f.slotId, 12).some(r => w.start - r.w.start <= horizon && ((r.w.review && r.w.review.answers) || []).some(a => a.key === f.key && !a.act));
+}
+// Evaluates w and stores the result as w.review. Answers whose finding is still there are kept, so saving an edited
+// workout or finishing again loses nothing; a finding that disappeared takes its answer with it.
+// Returns the review, or null (and stores nothing) for a workout without a plan.
+function reviewRefresh(w, now = Date.now()) {
+  const r = evaluate(w); if (!r) return null;
+  const old = w.review || null, keys = new Set(r.findings.map(f => f.key));
+  const rv = { rev: r.rev, at: now, verdict: r.verdict, work: r.work, findings: r.findings };
+  rv.findings.forEach(f => { if (f.cause || f.sev < 2) return; const c = reviewMuteCause(w, f); if (c) { f.cause = c; f.src = 'evidence'; } });
+  if (old) {
+    const answers = (old.answers || []).filter(a => a.q === 'effort' || keys.has(a.key));
+    if (old.asked && old.asked.length) rv.asked = old.asked.slice();
+    if (answers.length) rv.answers = answers;
+    if (old.skipped) rv.skipped = true;
+    if (old.closedAt) rv.closedAt = old.closedAt;
+  }
+  w.review = rv; resolveAnswers(w);
+  return rv;
+}
+
+/* ---- answers → causes → checkin ---- */
+// Works out every finding's cause from the answers (evidence-settled causes stay), spreads a session answer to the
+// slots it explains (§4.6.5), then rewrites w.checkin and w.status. Safe to run any number of times.
+function resolveAnswers(w) {
+  const rv = w && w.review; if (!rv) return null;
+  const fs = rv.findings || [], by = new Map(fs.map(f => [f.key, f])), answers = rv.answers || [];
+  const pxs = (w.plan && w.plan.exercises) || [], blocks = (w.plan && w.plan.blocks) || w.blocks || [], roles = slotRoles(pxs, blocks), roleOf = {};
+  pxs.forEach((p, i) => { roleOf[p.slotId] = roles[i]; });
+  fs.forEach(f => { if (f.src === 'answer' || f.src === 'session') { delete f.cause; delete f.src; } });
+  const isShort = f => !!f.slotId && EV_SHORT.includes(f.code), session = a => a.q === 'stopEarly' || a.q === 'sessionDown';
+  // a main lift that was already far short on its first set is asked about even after "tired" or "off day"
+  const hard = new Set(fs.filter(f => f.code === 'repsHalf' && (f.ev || []).includes('firstSetMiss') && roleOf[f.slotId] === 'main').map(f => f.slotId));
+  answers.forEach(a => {
+    if (!session(a) || !a.cause) return;
+    const f = by.get(a.key); if (!f) return;
+    f.cause = a.cause; f.src = 'answer';
+    const c = a.cause, joints = (a.joints || []).map(j => j.area);
+    fs.forEach(g => {
+      if (g === f || g.cause) return;
+      let hit = false;
+      if (!g.slotId) hit = ['cutShort', 'systemic', 'lowCompletion'].includes(g.code);
+      else if (f.code === 'cutShort' && isShort(g) && (g.ev || []).includes('tail')) hit = true; // the tail belongs to whatever stopped the session
+      else if (c === 'onPurpose') hit = g.sev >= 2 || isShort(g) || g.code === 'swapped';
+      else if (c === 'time') hit = g.code === 'setsShort' || (isShort(g) && (g.ev || []).includes('tail'));
+      else if (c === 'fatigue' || c === 'offDay') hit = isShort(g) && !hard.has(g.slotId);
+      else if (c === 'pain') hit = isShort(g) && (exMeta(g.exId).movers || []).some(m => joints.includes(m));
+      else if (c === 'equipment') hit = g.code === 'skipped' || g.code === 'swapped';
+      else if (c === 'tooHeavy') hit = g.code === 'repsShort' || g.code === 'repsHalf';
+      if (hit) { g.cause = c; g.src = 'session'; }
+    });
+  });
+  // an answer about one lift wins over what the session answer said about it, and covers the slot's other shortfalls
+  answers.forEach(a => {
+    if (session(a) || a.q === 'effort' || !a.cause) return;
+    const f = by.get(a.key); if (!f) return;
+    f.cause = a.cause; f.src = 'answer';
+    if (isShort(f) || f.code === 'repeatShort' || f.code === 'repeatSkip') fs.forEach(g => { if (g !== f && g.slotId === f.slotId && isShort(g) && g.src !== 'evidence' && g.src !== 'answer') { g.cause = a.cause; g.src = 'answer'; } });
+  });
+
+  /* checkin: the §3.1 shape the engine reads */
+  const ck = { at: rv.closedAt || rv.at, src: 'review' }, flags = [], ignore = [], joints = {};
+  const TAG = { tooHeavy: 'tooHeavy', tooEasy: 'tooEasy', form: 'tooTechnical', pain: 'pain' };
+  fs.forEach(f => {
+    if (!f.slotId || !f.cause || f.block) return;
+    const tag = TAG[f.cause];
+    if (tag && !flags.some(x => x.slotId === f.slotId && x.tag === tag)) flags.push({ slotId: f.slotId, exId: f.exId, tag });
+    if (['onPurpose', 'logging', 'other', 'equipment'].includes(f.cause) && !ignore.includes(f.slotId)) ignore.push(f.slotId);
+  });
+  answers.forEach(a => (a.joints || []).forEach(j => { if (JOINT_AREAS.includes(j.area)) joints[j.area] = Math.max(joints[j.area] || 0, clamp(Math.round(+j.sev) || 1, 1, 3)); }));
+  const sess = fs.find(f => f.code === 'cutShort' && f.cause) || fs.find(f => f.code === 'lowCompletion' && f.cause) || fs.find(f => f.code === 'systemic' && f.cause), sa = answers.find(session);
+  const left = (w.completion ?? 1) < 1;
+  if (sess) {
+    const c = sess.cause;
+    if (sess.code !== 'systemic' || (c === 'fatigue' && left)) { if (c === 'time' || c === 'fatigue' || c === 'pain' || c === 'equipment') ck.stop = c; else if (c === 'onPurpose') ck.stop = 'other'; }
+    if (c === 'offDay') ck.offDay = true;
+  }
+  if (sa) { if (sa.hadMin > 0) ck.hadMin = Math.round(sa.hadMin); if (sa.body != null) ck.body = clamp(Math.round(+sa.body) || 0, 0, 2); }
+  if (flags.length) ck.flags = flags;
+  if (ignore.length) ck.ignore = ignore;
+  if (Object.keys(joints).length) ck.joints = Object.keys(joints).map(area => ({ area, sev: joints[area] }));
+  const eff = answers.find(a => a.q === 'effort' && a.effort > 0);
+  if (eff) ck.effort = clamp(+eff.effort, 1, 10);
+  else {
+    const tops = [];
+    pxs.forEach((px, i) => {
+      if (roles[i] !== 'main' && roles[i] !== 'secondary') return;
+      const d = evDone(w, px.slotId), r = []; (px.sets || []).forEach((s, k) => { const ds = d.byP.get(k); if (isWorkingSet(s) && ds) { const v = evRpe(ds); if (v != null) r.push(v); } });
+      if (r.length) tops.push(Math.max(...r));
+    });
+    if (tops.length >= 2) ck.effort = Math.round(tops.reduce((a, b) => a + b, 0) / tops.length * 10) / 10;
+  }
+  // a check-in typed into an earlier build of the app (no src) is left as it is
+  if (!w.checkin || w.checkin.src === 'review') { if (Object.keys(ck).length > 2) w.checkin = ck; else delete w.checkin; }
+  if (w.completion != null) { const cut = fs.find(f => f.code === 'cutShort'); w.status = cut && cut.cause ? 'cutShort' : w.completion >= 1 ? 'completed' : 'partial'; }
+  return rv;
+}
+
+/* ---- which questions ---- */
+// The routine slot an answer's action would change: { t, x }, or null when the routine or the slot is gone
+// (a repeat of a past workout, a deleted routine), in which case no action is offered.
+function reviewActSlot(w, slotId) { const t = w && w.templateId ? S.templates[w.templateId] : null, x = t && slotId ? (t.exercises || []).find(e => e.slotId === slotId) : null; return x ? { t, x } : null; }
+// Phase 5B: lifts with a progression target are adjusted by the engine, so "use today's numbers" isn't offered for them.
+function reviewEngineHas(w, slotId) { const px = evPlanSlot(w, slotId); return typeof arOn === 'function' && arOn() && !!(px && px.rx && px.rx.scheme && px.rx.scheme !== 'none' && !px.rx.lock); }
+// One question for a finding: { id, key, slotId?, prompt, hint?, joint?, options: [{ label, cause?, act?, effort?, follow?: 'pain' | 'time' | 'body' | 'act', acts?: [{ act, label }] }] }
+function reviewQuestion(w, f) {
+  const n = f.n || {}, ex = f.exId ? exById(f.exId) : null, name = ex ? ex.name : '', ev = f.ev || [], px = evPlanSlot(w, f.slotId);
+  const can = !!(f.slotId && reviewActSlot(w, f.slotId)), o = (label, cause, more) => ({ label, ...(cause ? { cause } : {}), ...(more || {}) });
+  const offer = (cause, act, label) => can && (cause !== 'onPurpose' || f.code === 'loadDown' || f.code === 'swapped' || reviewSaidBefore(w, f, cause)) ? { follow: 'act', acts: [{ act, label }] } : {};
+  const q = { id: '', key: f.key, prompt: '', options: [] }; if (f.slotId) q.slotId = f.slotId;
+  const hint = evidenceText(f); if (hint) q.hint = hint;
+  switch (f.code) {
+    case 'cutShort': case 'lowCompletion': {
+      q.id = 'stopEarly';
+      const left = n.sets[1] - n.sets[0], not = (w.review.findings || []).filter(g => g.code === 'skipped').map(g => g.block ? 'the block' : exById(g.exId).name);
+      const names = not.length ? ` (${not.length <= 2 ? not.join(' and ') : not.slice(0, 2).join(', ') + ' and ' + (not.length - 2) + ' more'} not started)` : '';
+      q.prompt = n.sets[0] ? `You stopped with ${evPlural(left, 'set')} left${names}. What happened?` : 'You finished without a set done. What happened?';
+      q.options = [o('Out of time', 'time', { follow: 'time' }), o('Too tired', 'fatigue', { follow: 'body' }), o('Pain', 'pain', { follow: 'pain' }), o('Equipment taken', 'equipment'), o('Meant to', 'onPurpose')];
+      break;
+    }
+    case 'systemic':
+      q.id = 'sessionDown'; q.prompt = `${n.slots[0]} of ${n.slots[1]} lifts came in under plan. What was going on?`;
+      q.options = [o('Off day (sleep, food, stress)', 'offDay'), o('Still worn out from training', 'fatigue', { follow: 'body' }), o('Pain', 'pain', { follow: 'pain' }), o('Weights are set too high', 'tooHeavy'), o('Rushed it', 'fatigue')];
+      break;
+    case 'repeatSkip':
+      q.id = 'repeatSkip'; q.prompt = `You've skipped ${name} ${n.runs} times in a row. Keep it?`;
+      q.options = [o('Remove it from the routine', 'onPurpose', { act: 'removeSlot' }), o('Swap it', 'onPurpose', { act: 'swapVariation' }), o('Keep it')];
+      break;
+    case 'repeatShort': {
+      q.id = 'repeatShort'; q.prompt = `${name} has come up short ${n.runs} sessions running. Change something?`;
+      const hit = reviewActSlot(w, f.slotId), loaded = !!hit && ['wr', 'bww'].includes(exById(hit.x.exId).type) && (hit.x.sets || []).some(s => isWorkingSet(s) && +s.weight > 0);
+      q.options = [...(loaded ? [o('Lower the weight 5 %', 'tooHeavy', { act: 'lower5' }), o('Lower it 10 %', 'tooHeavy', { act: 'lower10' })] : []), o('Aim for fewer reps', 'tooHeavy', { act: 'adoptReps' }), o('Try a variation', null, { act: 'swapVariation' }), o('Keep trying')];
+      break;
+    }
+    case 'skipped':
+      q.id = 'liftSkipped'; q.prompt = `${name} wasn't done. Why?`;
+      q.options = [o('No time', 'time'), o('Equipment taken', 'equipment'), o('Pain', 'pain', { follow: 'pain' }), o('Too tired', 'fatigue'), o("Didn't want it", 'onPurpose', offer('onPurpose', 'removeSlot', 'Remove it from the routine'))];
+      break;
+    case 'repsHalf': case 'repsShort': case 'setsShort':
+      q.id = 'liftShort'; q.prompt = findingText(f, w) + '. What happened?';
+      q.options = [o(ev.includes('bwUp') ? 'Heavier bodyweight' : 'Too heavy', 'tooHeavy'), o('Ran out of gas', 'fatigue'), o('Pain', 'pain', { follow: 'pain' }), o('Form broke down', 'form'), o('Meant to', 'onPurpose', f.code === 'setsShort' ? {} : offer('onPurpose', 'adoptReps', "Make today's reps the plan")), o('Logged it wrong', 'logging')];
+      if (ev.includes('restShort')) q.options.splice(1, 0, o('Rushed it', 'fatigue'));
+      break;
+    case 'loadDown':
+      q.id = 'loadDown'; q.prompt = findingText(f, w) + '. Why?';
+      q.options = [o('Planned weight is too heavy', 'tooHeavy'), o('Off day', 'offDay'), o('Pain', 'pain', { follow: 'pain' }), o('Weights not available', 'equipment'), o('Meant to', 'onPurpose', reviewEngineHas(w, f.slotId) ? {} : offer('onPurpose', 'adoptLoad', `Make ${evLoadText(ex.type, n.load[0])} the plan`))];
+      break;
+    case 'above':
+      q.id = 'liftAbove'; q.prompt = findingText(f, w) + '. Was the plan…';
+      q.options = [o('Too easy, raise it', 'tooEasy', reviewEngineHas(w, f.slotId) ? {} : offer('tooEasy', n.load ? 'adoptLoad' : 'adoptReps', "Use today's numbers as the plan")), o('Good day, keep it', 'goodDay')];
+      break;
+    case 'swapped':
+      q.id = 'swapped'; q.prompt = `You did ${name} instead of ${px ? exById(px.exId).name : 'the planned lift'} again. Why?`;
+      q.options = [o('Equipment', 'equipment'), o('Pain', 'pain', { follow: 'pain' }), o('Like it better', 'onPurpose', offer('onPurpose', 'keepSwap', 'Use it in this routine from now on'))];
+      break;
+  }
+  // what the log already shows decides which answer is offered first
+  const lead = test => { const k = q.options.findIndex(test); if (k > 0) q.options.unshift(q.options.splice(k, 1)[0]); };
+  if (q.id === 'liftShort') {
+    if (ev.includes('fade')) lead(x => x.label === (ev.includes('restShort') ? 'Rushed it' : 'Ran out of gas'));
+    if (ev.includes('firstSetMiss') || ev.includes('bwUp')) lead(x => x.cause === 'tooHeavy');
+    if (ev.includes('lowRpe')) { lead(x => x.cause === 'pain'); lead(x => x.cause === 'onPurpose'); }
+  }
+  if (ev.includes('jointHold') && q.options.some(x => x.cause === 'pain')) { lead(x => x.cause === 'pain'); q.joint = reviewSoreJoint(w, f); }
+  // actions need the routine: without it (a repeat, a deleted routine) those options go
+  if (!can) q.options = q.options.filter(x => !x.act);
+  return q;
+}
+// The joint flagged lately that this slot's lift loads (for pre-selecting it in the pain follow-up).
+function reviewSoreJoint(w, f) {
+  const movers = exMeta(f.exId).movers || [], horizon = evRule('ev.painDays') * DAY;
+  for (const pw of derivedSorted()) {
+    if (pw.start >= w.start || pw.id === w.id) continue; if (w.start - pw.start > horizon) break;
+    for (const a of (pw.review && pw.review.answers) || []) for (const j of a.joints || []) if (movers.includes(j.area)) return j.area;
+  }
+  return null;
+}
+// The questions still worth asking about w, in order: the session question first, then one per lift for its worst
+// finding (repeatSkip › repeatShort › skipped › repsHalf › repsShort › setsShort › loadDown › swapped), then at most
+// one "was the plan too easy". opts: { max, skip: Set of finding keys passed over in this sitting, now }.
+function pickQuestions(w, opts = {}) {
+  const rv = w && w.review; if (!rv || !w.plan || !w.end) return [];
+  const mode = (S.settings.autoreg || {}).checkin || 'smart'; if (mode === 'off') return [];
+  const now = opts.now ?? Date.now(); if (now - w.end > evRule('ev.askDays') * DAY) return [];
+  if (workoutKind(w) === 'mobility') return [];
+  const fs = rv.findings || [], answers = rv.answers || [], answered = new Set(answers.map(a => a.key)), skip = opts.skip || new Set();
+  const fresh = f => !f.cause && !answered.has(f.key) && !skip.has(f.key), open = f => f.sev >= 2 && fresh(f);
+  const max = opts.max ?? evRule('ev.maxQ'), out = [];
+  if (w.daily) { // a daily routine never becomes a questionnaire: one question, and only when half or less was done
+    const s = fs.find(f => f.code === 'cutShort' || f.code === 'lowCompletion');
+    if (s && open(s) && rv.work != null && rv.work <= evRule('ev.dailyAsk')) return [reviewQuestion(w, s)];
+    const r = fs.find(f => f.code === 'repeatSkip' && open(f) && !reviewWaits(w, f) && reviewActSlot(w, f.slotId));
+    return r ? [reviewQuestion(w, r)] : [];
+  }
+  const cutF = fs.find(f => f.code === 'cutShort'), sess = cutF || fs.find(f => f.code === 'systemic');
+  if (sess && open(sess) && !answers.some(a => a.q === 'stopEarly' || a.q === 'sessionDown')) out.push(reviewQuestion(w, sess));
+  const ORDER = ['repeatSkip', 'repeatShort', 'skipped', 'repsHalf', 'repsShort', 'setsShort', 'loadDown', 'swapped'];
+  const spoken = new Set(fs.filter(f => f.slotId && answered.has(f.key)).map(f => f.slotId)), pick = new Map();
+  fs.forEach(f => {
+    if (!f.slotId || f.block || !ORDER.includes(f.code) || !open(f) || spoken.has(f.slotId)) return;
+    if (cutF && (f.ev || []).includes('tail')) return; // what was left at the end is the session question's, never one per lift
+    if (f.code === 'repsShort' && f.sev < 3) return; // a minor miss is noted, not asked about
+    if ((f.code === 'repeatSkip' || f.code === 'repeatShort') && (reviewWaits(w, f) || !reviewActSlot(w, f.slotId))) return;
+    const cur = pick.get(f.slotId); if (!cur || ORDER.indexOf(f.code) < ORDER.indexOf(cur.code)) pick.set(f.slotId, f);
+  });
+  fs.forEach(f => { if (pick.get(f.slotId) === f) out.push(reviewQuestion(w, f)); });
+  const up = fs.find(f => f.code === 'above' && fresh(f) && (f.n.reps || f.n.load) && !spoken.has(f.slotId) && !pick.has(f.slotId) && (() => { const px = evPlanSlot(w, f.slotId); return !!(px && px.rx && px.rx.scheme && px.rx.scheme !== 'none'); })());
+  if (up) out.push(reviewQuestion(w, up));
+  if (!out.length && mode === 'always' && !fs.some(f => f.sev >= 2) && !answered.has('effort:session') && !skip.has('effort:session'))
+    out.push({ id: 'effort', key: 'effort:session', prompt: 'How hard was that?', options: [{ label: 'Easy', effort: 5 }, { label: 'Solid', effort: 7 }, { label: 'Hard', effort: 9 }, { label: 'Maxed', effort: 10 }] });
+  return out.slice(0, Math.max(0, max));
+}
+function reviewOpenCount(w) { return pickQuestions(w, { max: 99 }).length; }
+// Notes that a question was put in front of the lifter.
+function reviewAsked(w, q) { const rv = w.review; if (!rv) return; (rv.asked = rv.asked || []).push(q.id); }
+// Records an answer (replacing an earlier one to the same finding) and works the causes out again.
+// more: { joints, hadMin, body, act } from the follow-up.
+function reviewAnswer(w, q, opt, more = {}, now = Date.now()) {
+  const rv = w && w.review; if (!rv) return null;
+  const a = { q: q.id, key: q.key, at: now };
+  if (opt.cause) a.cause = opt.cause; if (opt.effort) a.effort = opt.effort; if (opt.act) a.act = opt.act;
+  if (Array.isArray(more.joints) && more.joints.length) a.joints = more.joints.map(j => ({ area: j.area, sev: clamp(Math.round(+j.sev) || 1, 1, 3) }));
+  if (more.hadMin > 0) a.hadMin = Math.round(more.hadMin); if (more.body != null) a.body = more.body; if (more.act) a.act = more.act;
+  rv.answers = (rv.answers || []).filter(x => x.key !== a.key).concat([a]);
+  resolveAnswers(w); return a;
+}
+// The sheet was closed: stamps the time, and notes when questions were left open.
+function reviewClose(w, now = Date.now()) {
+  const rv = w && w.review; if (!rv) return;
+  rv.closedAt = now; if (reviewOpenCount(w)) rv.skipped = true; else delete rv.skipped;
+  resolveAnswers(w);
+}
+// Pain wording (MASTER_PLAN X6): no diagnosis, only a nudge when it was bad or keeps coming back.
+function reviewPainNote(w, joints) {
+  if (!joints || !joints.length) return '';
+  if (joints.some(j => j.sev >= 3)) return "If it stopped you, it's worth having a professional look at it.";
+  const horizon = evRule('ev.painDays') * DAY, seen = {};
+  derivedSorted().forEach(pw => { if (pw.id === w.id || pw.start >= w.start || w.start - pw.start > horizon) return; const areas = new Set(); ((pw.review && pw.review.answers) || []).forEach(a => (a.joints || []).forEach(j => areas.add(j.area))); areas.forEach(a => { seen[a] = (seen[a] || 0) + 1; }); });
+  const again = joints.find(j => (seen[j.area] || 0) >= 2);
+  return again ? `That's the ${JOINT_LABEL[again.area].toLowerCase()} three sessions in two weeks. Worth having a professional look at it.` : '';
+}
+
+/* ---- actions: the routine edits an answer can ask for ---- */
+// Rounds a weight down to one that can be loaded, never below the empty bar.
+function evRoundDown(lbs, exId) {
+  const step = evStep(exId), bar = exMeta(exId).load === 'barbell' ? +S.settings.barWeight || 0 : 0;
+  return Math.max(bar, bar + Math.floor((lbs - bar) / step + 1e-9) * step);
+}
+// Makes the edit answer a asks for on the routine w came from. exId: the exercise picked for 'swapVariation'.
+// Returns { tid, text } (the caller saves templates/tid with the ordinary save(), so Undo covers it), or null when
+// there is nothing to change. From Phase 5B a slot with a progression target takes weight changes in its lift state.
+function applyReviewAct(w, a, exId) {
+  const f = w && w.review ? (w.review.findings || []).find(x => x.key === a.key) : null, hit = f ? reviewActSlot(w, f.slotId) : null; if (!hit || !a.act) return null;
+  const { t, x } = hit, px = evPlanSlot(w, f.slotId), d = evDone(w, f.slotId), name = exById(x.exId).name;
+  const working = (x.sets || []).filter(isWorkingSet), did = [];
+  ((px && px.sets) || []).forEach((s, i) => { if (isWorkingSet(s)) did.push(d.byP.get(i) || null); });
+  const any = did.filter(Boolean), of = k => did[k] || any[any.length - 1] || null;
+  let text = '';
+  if (typeof arReviewAct === 'function') { const r = arReviewAct(w, f, a, x); if (r) return r; } // Phase 5B (domain/autoreg.js)
+  if (a.act === 'adoptLoad') { if (!any.length) return null; working.forEach((s, k) => { const ds = of(k); if (ds.weight != null) s.weight = +ds.weight; }); text = `${name}: today's weight is now the plan`; }
+  else if (a.act === 'adoptReps') { if (!any.length) return null; working.forEach((s, k) => { const ds = of(k); if (+ds.reps > 0) s.reps = +ds.reps; }); text = `${name}: today's reps are now the plan`; }
+  else if (a.act === 'lower5' || a.act === 'lower10') {
+    const k = a.act === 'lower5' ? 0.95 : 0.9; let n = 0;
+    working.forEach((s, i) => {
+      const base = +s.weight > 0 ? +s.weight : (of(i) && +of(i).weight) || 0; if (!(base > 0)) return;
+      let nw = evRoundDown(base * k, x.exId); if (nw >= base) nw = evRoundDown(base - evStep(x.exId), x.exId);
+      if (nw < base) { s.weight = nw; n++; }
+    });
+    if (!n) return null; text = `${name}: weight lowered ${a.act === 'lower5' ? 5 : 10} %`;
+  }
+  else if (a.act === 'keepSwap') { if (!d.x || d.x.exId === x.exId) return null; x.exId = d.x.exId; working.forEach((s, k) => { const ds = of(k); s.weight = ds && ds.weight != null ? +ds.weight : null; if (ds && +ds.reps > 0) s.reps = +ds.reps; }); text = `${exById(x.exId).name} replaces ${name} in ${t.name}`; }
+  else if (a.act === 'swapVariation') { if (!exId || exId === x.exId) return null; x.exId = exId; working.forEach(s => { s.weight = null; }); text = `${exById(exId).name} replaces ${name} in ${t.name}`; }
+  else if (a.act === 'removeSlot') {
+    t.exercises = t.exercises.filter(e => e !== x);
+    if (Array.isArray(t.blocks)) { t.blocks.forEach(b => { b.slotIds = (b.slotIds || []).filter(id => id !== f.slotId); }); t.blocks = t.blocks.filter(b => b.slotIds.length); if (!t.blocks.length) delete t.blocks; }
+    text = `${name} removed from ${t.name}`;
+  }
+  else return null;
+  t.updatedAt = Date.now();
+  return { tid: t.id, text };
+}
 
 /* ---------- what an undo step is called ---------- */
 // undoText(step) → { text, keep }. The text is worked out from the documents themselves, so a new action gets a
@@ -4233,6 +4993,9 @@ function undoText(st) {
     if (b.id !== a.id) return { text: `Discarded ${undoQ(b.name || 'Workout')} for a new workout`, keep: true };
     return { text: 'Edited the workout', ...(undoListText(b.exercises || [], a.exercises || []) || {}), quiet: true };
   }
+
+  // an answer to a session review question (a routine edit made from one is named by the action itself)
+  if (ws.length === 1 && ws[0].b && ws[0].a && ws[0].a.review && JSON.stringify((ws[0].b.review || {}).answers || []) !== JSON.stringify(ws[0].a.review.answers || [])) return { text: 'Answered session review' };
 
   for (const c in UNDO_NOUN) {
     const ds = of(c); if (!ds.length) continue;
@@ -5328,7 +6091,7 @@ function exBlock(x, i, w, rpe) {
   const cols = colsFor(ex.type); const hold = ex.type === 'dur' && !UI.editingWorkoutId;
   return `<div class="exblock ${x.ss ? 'ss' + x.ss : ''}" id="exb${i}">
     <div class="exhead"><button class="name" onclick="A.openEx('${x.exId}')">${esc(ex.name)}${x.ss ? ` <span class="pill info">Superset ${x.ss}</span>` : ''}${x.role === 'prep' && workoutKind(w) !== 'mobility' ? ' <span class="pill good">Warm-up</span>' : x.role === 'mobility' && workoutKind(w) !== 'mobility' ? ' <span class="pill good">Cool-down</span>' : ''}${ivPill(w, x)}</button>${exVideoBtn(x.exId, true)}<button class="iconbtn" onclick="A.exMenu(${i})" aria-label="Exercise options">${I.more}</button></div>
-    ${targetHintHTML(w, x)}
+    ${targetHintHTML(w, x)}${lastTimeNoteHTML(w, x)}
     <textarea class="exnote" placeholder="Notes for this exercise" oninput="A.exField(${i},'notes',this.value)">${esc(x.notes)}</textarea>
     <div class="rest-inline">${I.timer} Rest <button class="btn xs" onclick="A.exRest(${i})">${x.restSec ? fmtDur(x.restSec) : 'off'}</button>${rec.max1rm ? `<span style="margin-left:auto">Best 1RM ${fmtW(Math.round(rec.max1rm))}</span>` : ''}</div>
     <div class="sets ${rpe ? '' : 'norpe'}" style="grid-template-columns:40px 1fr ${cols.map(() => '66px').join(' ')} ${rpe ? '44px' : ''} ${hold ? '44px ' : ''}44px">
@@ -5445,12 +6208,13 @@ A.finish = async (skipMob) => {
   if (!anyDone && !editing) { if (!(await confirmDlg('No completed sets', 'Finish anyway? The workout will be saved with no sets.', 'Finish'))) return; }
   // keep only done sets; what was left undone is remembered beside them for History (domain/plan.js)
   dropUndone(w);
-  finishPlanFields(w); // completion vs. the plan frozen at start (no-op for workouts without one)
+  if (!editing) w.end = Date.now(); // set before the review, which looks at how long the session took
+  finishPlanFields(w); // completion and the session review vs. the plan frozen at start (no-op for workouts without one)
   if (editing) {
     // recompute PRs and XP in chronological order
     recomputeWorkoutPRs(w); w.xp = xpFor(w).base; UI.editingWorkoutId = null; UI._editBackup = null; save('workouts', w.id); checkAchievements(); checkGoals(); toast('Workout updated'); go('workoutDetail', { id: w.id }, false); return;
   }
-  w.end = Date.now(); stopRest();
+  stopRest();
   const xp = xpFor(w); let bonus = 0;
   const stBefore = streakInfo();
   S.workouts[w.id] = w; S.active = null;
@@ -5468,6 +6232,7 @@ A.finish = async (skipMob) => {
   }
   UI.stack = []; go('home', {}, false);
   showSummary(w, xp, bonus, fresh, goalsDone, stAfter);
+  reviewAfterFinish(w); // questions about what was flagged, over the summary (ui/review.js)
 };
 function recomputeWorkoutPRs(w) {
   const recs = {}; const flat = [];
@@ -5480,6 +6245,7 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   w.exercises.forEach(x => x.sets.forEach(s => { if (s.pr && s.pr.length) prs.push(`${exById(x.exId).name}: ${setDisp(s, exById(x.exId))} — ${s.pr.map(k => PR_LABEL[k]).join(', ')}`); }));
   const lv = levelInfo(totalXP()); const lvBefore = levelInfo(totalXP() - w.xp);
   modal(`<div class="eyebrow">Workout complete</div><h1>${esc(w.name)}</h1>
+  ${reviewCardHTML(w)}
   <div class="xpbig">+${w.xp.toLocaleString()} XP</div>
   <div class="small muted">${[`${xp.workout} for finishing`, xp.sets || workoutKind(w) !== 'mobility' ? `${xp.sets} for ${xp.setCount ?? workoutStats(w).sets} sets` : '', xp.mobility ? `${xp.mobility} for mobility` : '', xp.reps ? `${xp.reps} for ${xp.repCount} reps` : '', xp.minutes ? `${xp.minutes} for ${xp.minCount} min` : '', xp.volume ? `${xp.volume} for volume` : '', xp.prs ? `${xp.prs} for PRs` : '', bonus ? `${bonus} week-${st.current} streak bonus` : ''].filter(Boolean).join(' + ')}</div>
   ${lv.level > lvBefore.level ? `<div class="card accent"><b>Level up!</b> You're now level ${lv.level} — ${esc(lv.title)}</div>` : `<div class="bar"><i style="width:${Math.round(lv.pct * 100)}%"></i></div><div class="small muted">Level ${lv.level} · ${(lv.next - lv.xp).toLocaleString()} XP to next</div>`}
@@ -5489,11 +6255,13 @@ function showSummary(w, xp, bonus, fresh, goalsDone, st) {
   ${goalsDone.length ? `<div class="stack" style="gap:6px"><div class="eyebrow">Goals reached (+${S.settings.xp.goal} XP each)</div>${goalsDone.map(g => `<div class="summary-pr">${I.target}<span>${esc(goalTitle(g))}</span></div>`).join('')}</div>` : ''}
   ${figPending() ? `<button class="btn primary block" onclick="A.closeLayer();A.openFigs()">Open ${figPending()} new figurine${figPending() > 1 ? 's' : ''}</button>` : ''}
   <div class="small muted">${st.thisWeek}/${st.target} workouts this week · ${st.current} week streak</div>
-  <button class="link" onclick="A.undo()">Finished by mistake? Undo and keep going</button>
+  <button class="link" onclick="A.undoFinish('${w.id}')">Finished by mistake? Undo and keep going</button>
   <div class="row">${workoutKind(w) === 'mobility' ? `<button class="btn ghost block" onclick="A.closeLayer();A.mobSaveFromWorkout('${w.id}')">Save as flow</button>` : `<button class="btn ghost block" onclick="A.closeLayer();A.saveAsTemplate('${w.id}')">Save as routine</button>`}<button class="btn primary block" onclick="A.closeLayer()">Done</button></div>`);
   if (prs.length || fresh.length || lv.level > lvBefore.level) confetti();
   if (lv.level > lvBefore.level) sfx.levelup(); else if (fresh.length) sfx.sparkle(); else sfx.finish();
 }
+// Takes the finish back even after review questions were answered (each answer is an undo step of its own).
+A.undoFinish = id => { let n = 0; do { A.undo(); } while (S.workouts[id] && !S.active && undoPeek() && ++n < 12); };
 A.saveAsTemplate = async id => {
   const w = S.workouts[id] || S.active; if (!w) return; const name = await promptDlg('Routine name', w.name); if (!name) return;
   const t = { id: uid(), name, folder: '', createdAt: Date.now(), updatedAt: Date.now(), exercises: w.exercises.map(x => ({ exId: x.exId, notes: x.notes, restSec: x.restSec, ss: x.ss || 0, sets: x.sets.map(s => ({ type: s.type, weight: s.weight, reps: s.reps })) })) };
@@ -6801,7 +7569,8 @@ function effortText(rpe) { return effortRir() ? `RIR ${+(10 - rpe).toFixed(1)}` 
 function trainingCard() {
   const s = S.settings, opt = (v, l) => `<button class="${(s.effortMode || 'rpe') === v ? 'on' : ''}" onclick="A.set('effortMode','${v}')">${l}</button>`;
   return `<div class="card stack" style="gap:12px"><div class="eyebrow">Training</div>
-    <div class="row between"><span>Effort input<div class="small muted">RPE 1–10, or reps in reserve (RIR = 10 − RPE). Saved as RPE either way, so old logs still compare.</div></span><div class="seg" style="width:auto">${opt('rpe', 'RPE')}${opt('rir', 'RIR')}</div></div></div>`;
+    <div class="row between"><span>Effort input<div class="small muted">RPE 1–10, or reps in reserve (RIR = 10 − RPE). Saved as RPE either way, so old logs still compare.</div></span><div class="seg" style="width:auto">${opt('rpe', 'RPE')}${opt('rir', 'RIR')}</div></div>
+    ${reviewSettingsRow()}</div>`;
 }
 
 /* ---- prescription schemes ---- */
@@ -6969,6 +7738,143 @@ function capMeterTick(w) {
   const est = w.plan.estSec ? ` · est. ${Math.round(w.plan.estSec / 60)}` : '';
   const txt = `${Math.floor(el / 60)} / ${Math.round(cap / 60)} min cap${est}`; if (tx.textContent !== txt) tx.textContent = txt;
 }
+/* ====================== SESSION REVIEW (Phase 5A; MASTER_PLAN §4.6, §5) ====================== */
+// What the app worked out about a finished workout (domain/evaluate.js) and the questions about it (domain/review.js).
+//   ReviewCard    verdict + findings, on the workout summary and on the workout's History page
+//   ReviewSheet   one question at a time, at most ev.maxQ per sitting, only about what was flagged
+//   FlagPill      on History cards · SetMarker on History sets · LastTimeNote under an exercise in the logger
+// UI.review = { wid, q, more, step: 'ask' | 'pain' | 'time' | 'body' | 'act', opt, joints, sev, hadMin, skip: Set, n, layer }
+
+function reviewMode() { return (S.settings.autoreg || {}).checkin || 'smart'; }
+
+/* ---- ReviewCard ---- */
+function reviewCardHTML(w) {
+  const rv = w && w.review; if (!rv) return '';
+  const v = verdictText(rv), fs = rv.findings || [], open = reviewOpenCount(w), tone = rv.verdict === 'above' ? 'good' : rv.verdict === 'onPlan' ? '' : 'warn';
+  const row = f => {
+    const ev = f.cause ? '' : evidenceText(f);
+    return `<div class="rvf s${f.sev}"><i></i><div><div>${esc(findingText(f, w))}${f.cause ? ` <span class="pill">${esc(CAUSE_LABEL[f.cause] || f.cause)}</span>` : ''}</div>${ev ? `<div class="small muted">${esc(ev)}</div>` : ''}</div></div>`;
+  };
+  return `<div class="card stack rvcard ${tone}" id="rvcard_${w.id}" style="gap:8px;text-align:left">
+    <div class="row between"><div><div class="eyebrow">Session review</div><b>${esc(v.label)}</b>${v.detail ? ` <span class="small muted">· ${esc(v.detail)}</span>` : ''}</div>${rv.verdict === 'above' ? `<span class="pill good">${I.up}</span>` : tone === 'warn' ? `<span class="pill warn">${I.flag}</span>` : ''}</div>
+    ${fs.length ? `<div class="stack" style="gap:6px">${fs.map(row).join('')}</div>` : ''}
+    ${open ? `<button class="btn sm primary block" onclick="A.reviewOpen('${w.id}')">Answer ${open} question${open > 1 ? 's' : ''}</button>` : ''}
+  </div>`;
+}
+// Redraws the card wherever it is on screen (the summary modal, the workout page).
+function reviewCardSync(wid) {
+  const el = document.getElementById('rvcard_' + wid), w = S.workouts[wid];
+  if (el && w) { const tmp = document.createElement('div'); tmp.innerHTML = reviewCardHTML(w).trim(); if (tmp.firstElementChild) el.replaceWith(tmp.firstElementChild); else el.remove(); }
+  if (typeof nextTimeSync === 'function') nextTimeSync(wid); // Phase 5B card under it
+}
+
+/* ---- FlagPill, SetMarker, LastTimeNote ---- */
+function flagPillHTML(w) { const p = reviewPill(w); return p ? `<span class="pill ${p.tone}">${p.tone === 'warn' ? I.flag : I.up} ${esc(p.text)}</span>` : ''; }
+function setMarkHTML(marks, x, s) { const m = s.p != null && x.slotId ? marks.get(x.slotId + ':' + s.p) : null; return m ? `<span class="setmark ${m.kind}">${esc(m.text)}</span>` : ''; }
+function lastTimeNoteHTML(w, x) { if (UI.editingWorkoutId) return ''; const t = lastTimeNote(x.exId, w); return t ? `<div class="small lastnote">${I.flag}<span>${esc(t)}</span></div>` : ''; }
+
+/* ---- Settings → Training ---- */
+function reviewSettingsRow() {
+  const m = reviewMode(), opt = (v, l) => `<button class="${m === v ? 'on' : ''}" onclick="A.reviewMode('${v}')">${l}</button>`;
+  const hint = m === 'off' ? 'Flags what was off after each workout and never asks.' : m === 'always' ? 'Asks about what was flagged, and how hard it was after a clean session.' : 'Asks only when something was off. A workout that went to plan asks nothing.';
+  return `<div class="stack" style="gap:6px"><div>Session review<div class="small muted">${hint}</div></div><div class="seg">${opt('smart', "When something's off")}${opt('always', 'Always ask')}${opt('off', 'Flags only')}</div></div>`;
+}
+A.reviewMode = v => { S.settings.autoreg = { ...(S.settings.autoreg || {}), checkin: v }; save('settings', 'main'); render(); };
+
+/* ---- ReviewSheet ---- */
+A.reviewOpen = wid => {
+  const w = S.workouts[wid]; if (!w || !w.review) return;
+  UI.review = { wid, skip: new Set(), n: 0, layer: null };
+  if (!reviewNext()) { UI.review = null; toast('Nothing left to answer'); }
+};
+// Opens the sheet after Finish when there is something to ask (not in "Flags only" mode).
+function reviewAfterFinish(w) { if (w && w.review && reviewMode() !== 'off' && pickQuestions(w).length) setTimeout(() => { if (S.workouts[w.id] && !UI.review) A.reviewOpen(w.id); }, 900); }
+// Shows the next question; false when there is none (the sitting is over).
+function reviewNext() {
+  const R = UI.review, w = R && S.workouts[R.wid]; if (!w) return false;
+  const qs = pickQuestions(w, { skip: R.skip, max: evRule('ev.maxQ') - R.n });
+  if (!qs.length) { reviewEnd(); return false; }
+  Object.assign(R, { q: qs[0], more: qs.length - 1, step: 'ask', opt: null, joints: [], sev: 2, hadMin: 0, n: R.n + 1 });
+  reviewAsked(w, R.q); reviewDraw(); return true;
+}
+function reviewDraw() {
+  const R = UI.review; if (!R) return;
+  if (R.layer && R.layer.isConnected) { R.layer._onClose = null; R.layer.remove(); }
+  R.layer = sheet(reviewSheetHTML(), { onClose: () => reviewEnd(true) });
+}
+function reviewSheetHTML() {
+  const R = UI.review, w = S.workouts[R.wid], q = R.q, o = R.opt != null ? q.options[R.opt] : null;
+  const head = `<div class="eyebrow">Session review${R.more ? ` · ${R.more} more after this` : ''}</div><h2 style="margin:2px 0 0;line-height:1.25">${esc(q.prompt)}</h2>`;
+  const back = `<button class="btn ghost" onclick="A.reviewBack()">Back</button>`;
+  if (R.step === 'pain') {
+    const f = (w.review.findings || []).find(x => x.key === q.key), first = f && f.exId && q.slotId ? exMeta(f.exId).movers || [] : [];
+    const areas = first.concat(JOINT_AREAS.filter(a => !first.includes(a))), on = a => R.joints.includes(a), note = reviewPainNote(w, R.joints.map(area => ({ area, sev: R.sev })));
+    return `${head}<div class="small muted">Where? Tap all that apply.</div><div class="chips">${areas.map(a => `<button class="chip ${on(a) ? 'on' : ''}" onclick="A.reviewJoint('${a}')">${JOINT_LABEL[a]}</button>`).join('')}</div>
+      <div class="small muted">How bad?</div><div class="seg">${[[1, 'Noticed it'], [2, 'It limited the lift'], [3, 'Had to stop']].map(([v, l]) => `<button class="${R.sev === v ? 'on' : ''}" onclick="A.reviewSev(${v})">${l}</button>`).join('')}</div>
+      ${note ? `<div class="small" style="color:var(--warn)">${esc(note)}</div>` : ''}
+      <div class="row" style="gap:8px">${back}<button class="btn primary block" onclick="A.reviewFollowDone()">Save</button></div>`;
+  }
+  if (R.step === 'time') return `${head}<div class="small muted">How long did you have?</div>
+      <div class="row" style="justify-content:center;gap:14px"><button class="btn" onclick="A.reviewMin(-5)">−5</button><b class="tnum" style="font-size:26px;min-width:96px;text-align:center">${R.hadMin} min</b><button class="btn" onclick="A.reviewMin(5)">+5</button></div>
+      <div class="row" style="gap:8px">${back}<button class="btn primary block" onclick="A.reviewFollowDone()">Save</button></div>`;
+  if (R.step === 'body') return `${head}<div class="small muted">How does your body feel overall?</div>
+      <div class="menu rvopts">${['Fresh', 'Normal', 'Beat up'].map((l, i) => `<button onclick="A.reviewBody(${i})">${l}</button>`).join('')}</div>${back}`;
+  if (R.step === 'act') return `${head}<div class="small muted">You said: ${esc(o.label)}</div>
+      <div class="menu rvopts">${o.acts.map((a, i) => `<button onclick="A.reviewAct(${i})">${esc(a.label)}</button>`).join('')}<button onclick="A.reviewAct(-1)">No, leave the routine as it is</button></div>${back}`;
+  return `${head}${q.hint ? `<div class="small muted">From your log: ${esc(q.hint)}</div>` : ''}
+    <div class="menu rvopts">${q.options.map((x, i) => `<button onclick="A.reviewPick(${i})">${esc(x.label)}</button>`).join('')}</div>
+    <button class="link" style="align-self:center" onclick="A.reviewSkip()">Skip</button>`;
+}
+A.reviewPick = i => {
+  const R = UI.review; if (!R || !R.q) return; const o = R.q.options[i], w = S.workouts[R.wid]; if (!o || !w) return;
+  R.opt = i;
+  if (o.follow === 'pain') { R.step = 'pain'; R.joints = R.q.joint ? [R.q.joint] : []; reviewDraw(); }
+  else if (o.follow === 'time') { R.step = 'time'; R.hadMin = Math.max(5, Math.round((w.end - w.start) / 300000) * 5); reviewDraw(); }
+  else if (o.follow === 'body') { R.step = 'body'; reviewDraw(); }
+  else if (o.follow === 'act') { R.step = 'act'; reviewDraw(); }
+  else if (o.act === 'swapVariation') reviewSwapPick(o);
+  else reviewCommit(o, {});
+};
+A.reviewBack = () => { const R = UI.review; if (!R) return; R.step = 'ask'; R.opt = null; reviewDraw(); };
+A.reviewSkip = () => { const R = UI.review; if (!R) return; R.skip.add(R.q.key); reviewNext(); };
+A.reviewJoint = a => { const R = UI.review; if (!R) return; R.joints = R.joints.includes(a) ? R.joints.filter(x => x !== a) : R.joints.concat([a]); reviewDraw(); };
+A.reviewSev = v => { const R = UI.review; if (!R) return; R.sev = v; reviewDraw(); };
+A.reviewMin = d => { const R = UI.review; if (!R) return; R.hadMin = clamp(R.hadMin + d, 5, 240); reviewDraw(); };
+A.reviewBody = v => { const R = UI.review; if (!R) return; reviewCommit(R.q.options[R.opt], { body: v }); };
+A.reviewAct = i => { const R = UI.review; if (!R) return; const o = R.q.options[R.opt]; reviewCommit(o, i >= 0 ? { act: o.acts[i].act } : {}); };
+A.reviewFollowDone = () => {
+  const R = UI.review; if (!R) return; const o = R.q.options[R.opt];
+  reviewCommit(o, R.step === 'pain' ? { joints: R.joints.map(area => ({ area, sev: R.sev })) } : { hadMin: R.hadMin });
+};
+// "Swap it" / "Try a variation": the picker opens over the sheet, on the lift's own family.
+function reviewSwapPick(o) {
+  const R = UI.review, w = S.workouts[R.wid], px = evPlanSlot(w, R.q.slotId);
+  openPicker({ single: true, title: 'Replace with', near: px ? px.exId : null, onPick: ids => { if (UI.review === R) reviewCommit(o, {}, ids[0]); } });
+}
+// Stores the answer, makes the routine edit it asked for, and moves on.
+function reviewCommit(o, more, exId) {
+  const R = UI.review, w = R && S.workouts[R.wid]; if (!w) return;
+  const a = reviewAnswer(w, R.q, o, more); let said = '';
+  if (a.act) {
+    const r = applyReviewAct(w, a, exId);
+    if (r) { if (r.tid) save('templates', r.tid); if (r.save) r.save.forEach(([c, id]) => save(c, id)); said = r.text; undoName(r.text); }
+    else { delete a.act; resolveAnswers(w); }
+  }
+  if (typeof arAfterReview === 'function') arAfterReview(w); // Phase 5B: the next session follows the answer
+  save('workouts', w.id);
+  if (said) { toast(said, 3500); R.said = true; }
+  if (a.cause === 'logging') { reviewEnd(false, true); A.editWorkout(w.id); toast('Fix the numbers, then Save'); return; }
+  reviewNext();
+}
+// The sitting is over: every question answered or skipped (closed = false), or the sheet was dismissed.
+function reviewEnd(dismissed, silent) {
+  const R = UI.review; if (!R) return; UI.review = null;
+  if (R.layer && R.layer.isConnected && !dismissed) { R.layer._onClose = null; R.layer.remove(); }
+  const w = S.workouts[R.wid]; if (!w || !w.review) return;
+  reviewClose(w); saveQuiet('workouts', w.id);
+  reviewCardSync(w.id); if (UI.view === 'workoutDetail' && UI.params.id === w.id && !document.getElementById('rvcard_' + w.id)) render();
+  if (!dismissed && !silent && !R.said && (w.review.answers || []).length) toast('Noted');
+}
 /* ====================== EXERCISES ====================== */
 function vExercises() {
   const f = UI.exFilter; const q = f.q.toLowerCase();
@@ -7130,7 +8036,7 @@ function vHistory() {
 function workoutCard(w) {
   const st = workoutStats(w);
   return `<button class="card stack" style="text-align:left;gap:6px" onclick="A.openWorkout('${w.id}')"><div class="row between"><b style="font-size:16px">${esc(w.name)}</b><span class="small muted">${relDate(w.start)}</span></div>
-  <div class="row small muted" style="gap:10px;flex-wrap:wrap"><span>${I.clock} ${fmtDurShort(st.duration)}</span>${workoutKind(w) === 'mobility' ? `<span class="pill good">${I.stretch} Mobility</span>` : `<span>${I.bell} ${fmtVol(st.volume)} ${unit()}</span>`}${st.prs ? `<span class="pill pr">${I.trophy} ${st.prs} PR</span>` : ''}<span class="pill acc">+${w.xp || 0} XP</span></div>
+  <div class="row small muted" style="gap:10px;flex-wrap:wrap"><span>${I.clock} ${fmtDurShort(st.duration)}</span>${workoutKind(w) === 'mobility' ? `<span class="pill good">${I.stretch} Mobility</span>` : `<span>${I.bell} ${fmtVol(st.volume)} ${unit()}</span>`}${st.prs ? `<span class="pill pr">${I.trophy} ${st.prs} PR</span>` : ''}<span class="pill acc">+${w.xp || 0} XP</span>${flagPillHTML(w)}</div>
   <div class="small" style="line-height:1.5">${exercisesWithUndone(w).map(({ x, undone }) => { const ex = exById(x.exId); if (undone) return `<div class="row between undone"><span>0/${x.sets.length} × ${esc(ex.name)}</span><span>Not done</span></div>`; const best = x.sets.filter(s => s.type !== 'W').sort((a, b) => e1rm(effWeight(b, ex, w.start), b.reps) - e1rm(effWeight(a, ex, w.start), a.reps))[0]; const left = (x.undone || []).length; return `<div class="row between"><span>${x.sets.length}${left ? `<span class="undone">/${x.sets.length + left}</span>` : ''} × ${esc(ex.name)}</span><span class="muted tnum">${best ? setDisp(best, ex) : ''}</span></div>`; }).join('')}</div></button>`;
 }
 function calendarHTML() {
@@ -7150,11 +8056,12 @@ A.calDay = k => { UI.calDay = k; render(); };
 function undoneDisp(s, ex) { return s.weight == null && s.reps == null ? '—' : setDisp(s, ex); }
 A.openWorkout = id => go('workoutDetail', { id });
 function vWorkoutDetail() {
-  const w = S.workouts[UI.params.id]; if (!w) { UI.view = 'history'; return vHistory(); } const st = workoutStats(w);
+  const w = S.workouts[UI.params.id]; if (!w) { UI.view = 'history'; return vHistory(); } const st = workoutStats(w), marks = evSetMarks(w);
   return `${topbar(w.name, { back: true, sub: `${fmtDate(w.start, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · ${fmtTime(w.start)}`, right: `<button class="iconbtn" onclick="A.wdMenu('${w.id}')">${I.more}</button>` })}
   <div class="grid3"><div class="tile"><div class="v">${fmtDurShort(st.duration)}</div><div class="l">Duration</div></div><div class="tile"><div class="v">${fmtVol(st.volume)}</div><div class="l">Volume ${unit()}</div></div><div class="tile"><div class="v">${st.sets}</div><div class="l">Sets</div></div><div class="tile"><div class="v">${st.prs}</div><div class="l">PRs</div></div><div class="tile"><div class="v">${st.reps}</div><div class="l">Reps</div></div><div class="tile"><div class="v">+${w.xp || 0}</div><div class="l">XP</div></div></div>
+  ${reviewCardHTML(w)}
   ${w.notes ? `<div class="card small">${esc(w.notes)}</div>` : ''}
-  ${exercisesWithUndone(w).map(({ x, undone }) => { const ex = exById(x.exId), rows = undone ? x.sets.map(s => ({ s, undone: true })) : setsWithUndone(x), all = rows.map(r => r.s); return `<div class="card stack${undone ? ' undone' : ''}" style="gap:6px"><button class="row between" style="text-align:left" onclick="A.openEx('${ex.id}')"><b style="color:var(--accent-text)">${esc(ex.name)}</b>${undone ? '<span class="pill">Not done</span>' : x.ss ? `<span class="pill info">SS ${x.ss}</span>` : ''}</button>${x.notes ? `<div class="small muted">${esc(x.notes)}</div>` : ''}${rows.map((r, j) => { const s = r.s; return r.undone ? `<div class="row small undone" style="gap:8px"><span class="tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${undoneDisp(s, ex)}</span>${undone ? '' : '<span>not done</span>'}</div>` : `<div class="row small" style="gap:8px"><span class="muted tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${setDisp(s, ex)}</span>${s.rpe ? `<span class="muted">@${s.rpe}</span>` : ''}${s.pr && s.pr.length ? `<span class="pill pr">${I.trophy} ${s.pr.map(k => PR_LABEL[k]).join(', ')}</span>` : ''}</div>`; }).join('')}</div>`; }).join('')}
+  ${exercisesWithUndone(w).map(({ x, undone }) => { const ex = exById(x.exId), rows = undone ? x.sets.map(s => ({ s, undone: true })) : setsWithUndone(x), all = rows.map(r => r.s); return `<div class="card stack${undone ? ' undone' : ''}" style="gap:6px"><button class="row between" style="text-align:left" onclick="A.openEx('${ex.id}')"><b style="color:var(--accent-text)">${esc(ex.name)}</b>${undone ? '<span class="pill">Not done</span>' : x.ss ? `<span class="pill info">SS ${x.ss}</span>` : ''}</button>${x.notes ? `<div class="small muted">${esc(x.notes)}</div>` : ''}${rows.map((r, j) => { const s = r.s; return r.undone ? `<div class="row small undone" style="gap:8px"><span class="tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${undoneDisp(s, ex)}</span>${undone ? '' : '<span>not done</span>'}</div>` : `<div class="row small" style="gap:8px"><span class="muted tnum" style="width:20px">${setLabel(s, j, all)}</span><span class="tnum">${setDisp(s, ex)}</span>${setMarkHTML(marks, x, s)}${s.rpe ? `<span class="muted">@${s.rpe}</span>` : ''}${s.pr && s.pr.length ? `<span class="pill pr">${I.trophy} ${s.pr.map(k => PR_LABEL[k]).join(', ')}</span>` : ''}</div>`; }).join('')}</div>`; }).join('')}
   <div class="row"><button class="btn block" onclick="A.repeatWorkout('${w.id}')">${I.copy} Repeat</button><button class="btn block" onclick="A.editWorkout('${w.id}')">${I.edit} Edit</button></div>`;
 }
 A.wdMenu = id => sheet(`<div class="menu"><button onclick="A.closeLayer();A.repeatWorkout('${id}')">${I.copy} Repeat this workout</button><button onclick="A.closeLayer();A.editWorkout('${id}')">${I.edit} Edit workout</button><button onclick="A.closeLayer();A.saveAsTemplate('${id}')">${I.note} Save as routine</button><button onclick="A.closeLayer();A.combineWorkoutWith('${id}')">${I.link} Combine with…</button><button class="danger" onclick="A.closeLayer();A.delWorkout('${id}')">${I.trash} Delete workout</button></div>`);

@@ -55,6 +55,13 @@ function undoScan() {
   const seen = new Set(); [...undoDocs(), ...[...UNDO.shadow.keys()].filter(k => k[0] !== '~').map(k => [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)])]
     .forEach(([c, id]) => { const k = c + '/' + id; if (!seen.has(k)) { seen.add(k); undoRecord(c, id); } });
 }
+// For bookkeeping that isn't the lifter's change (a sheet was shown or closed): saved like anything else, but it is
+// not an undo step of its own.
+function saveQuiet(coll, id) {
+  const was = UNDO.busy; UNDO.busy = true;
+  try { save(coll, id); } finally { UNDO.busy = was; }
+  if (UNDO.on && !was) UNDO.shadow.set(coll + '/' + id, undoPack(coll, docData(coll, id)));
+}
 // Names the step being made, where the documents alone don't tell the story ("Imported a backup").
 function undoName(label) { UNDO.label = label; }
 

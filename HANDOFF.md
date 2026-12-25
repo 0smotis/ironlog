@@ -1,6 +1,6 @@
 # IronLog — Handoff Note
 
-_Last updated: December 22, 2026 (undo and redo for every change); earlier: December 14, 2026 (mobility countdown/no-timer, editable mode and ready-made flows, examples as own routines, combine routines/workouts); earlier: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
+_Last updated: December 25, 2026 (Phase 5: session review and auto-regulation); earlier: December 22, 2026 (undo and redo for every change); earlier: December 14, 2026 (mobility countdown/no-timer, editable mode and ready-made flows, examples as own routines, combine routines/workouts); earlier: December 9, 2026 (Phases 1–3 and 4A of MASTER_PLAN.md: modular source, schema v2, Home dashboard, mobility, prescriptions + session time + interval blocks)_
 
 IronLog is Noah's personal workout tracker. It's modeled on the STRONG app, with more customization and more incentives: XP, streaks, goals, badges and figurines. Calisthenics and hybrid training are first-class, alongside barbell work.
 
@@ -41,7 +41,7 @@ ironlog/                                   ← repo root
 │   ├── assets/                            generated data: figurines, exercise art, sounds (never hand-edited)
 │   ├── core/                              util, state, store (persistence), migrate, derived (memoised selectors), undo (history), units
 │   ├── data/                              icons, exercise library, mobility drills + flows, chains, exercise meta, figures, videos, example routines
-│   ├── domain/                            exercise maths, stats, achievements, goals, plan, bodyweight, schedule, mobility builder, daily goals, interval blocks, time fit (no DOM)
+│   ├── domain/                            exercise maths, stats, achievements, goals, plan, bodyweight, schedule, mobility builder, daily goals, interval blocks, time fit, session review (evaluate, review), auto-regulation (rules, autoreg) (no DOM)
 │   ├── platform/                          theme, audio, native bridge, errors, app updates
 │   ├── ui/                                one file per screen or feature; ui/home/ holds the Home dashboard cards
 │   └── boot.js
@@ -53,7 +53,7 @@ ironlog/                                   ← repo root
 ├── dist/                                  build output for the artifact (git-ignored)
 ├── www/
 │   ├── index.html                         THE APP, built from src/ (≈8.7 MB single file: HTML+CSS+JS+art+sounds)
-│   └── version.json                       live-update manifest (current: 202612090626)
+│   └── version.json                       live-update manifest (see the file for the current version)
 ├── .github/workflows/android.yml          builds signed APK → GitHub release v1.3.N
 └── android/                               Capacitor 8 Android project
     ├── variables.gradle                   minSdk 24, compile/target 36
@@ -303,6 +303,19 @@ Goal = { id, type: 'e1rm'|'weightReps'|'weekly'|'workouts'|'volume'|'bodyweight'
 - **Runners:** the mobility flow keeps its Back button; interval blocks now have one too (`A.ivBack`, `UI.iv.hist`) for a mistaken Done, Round done or Skip. Skipping a rest and cancelling a timed-set timer offer Undo in the toast.
 - **Limits:** the history is in memory only, so it ends when the app closes or reloads (a page update reloads it). Not covered: the GitHub token, and view state such as filters or the month shown. No schema change.
 
+### Session review and auto-regulation (Phase 5, added 2026-12-25)
+
+- **Session review (5A).** At Finish the app compares the workout with its frozen plan: sets done, reps against the planned reps or rep range, weight against the planned weight. The summary and the workout's History page show a **Session review** card with a verdict (Above plan, On plan, Below plan, Well below plan) and one sentence per flag, for example "Bench Press (Barbell): 15 of 30 planned reps at 135 lbs". Sets that fell short are marked in History ("10 → 5"); History cards carry a flag pill.
+- **Questions only about the flags.** When something was flagged, a sheet asks up to 3 questions, worst first ("What happened?" with Too heavy / Ran out of gas / Pain / Form broke down / Meant to / Logged it wrong, and so on). Pain asks where and how bad, out of time asks how long there was. A workout done as written asks nothing. Evidence in the log can settle a flag without a question (a set taken to failure, the time cap reached). Skipped questions stay answerable from History for 7 days. Daily routines ask at most one question; mobility flows never ask.
+- **Settings → Training → Session review:** Ask when something's off (default) · Always ask (adds one effort question after a clean session) · Flags only.
+- **Next time in the logger:** a note under the exercise says how it went last time ("Last time: 5, 5, 5 of 10 · too heavy").
+- **Auto-regulation (5B).** For lifts that have a **Target & progression** (routine editor), the next session starts from what was done and what the review was told: up one step when on target, a bigger step when it was easy, the same again after a grind or a small miss, 5 % lighter after a big miss, 5 % then 10 % lighter after repeated stalls, held after a form or pain answer (pain also takes 10 % off and stays held until cleared), no penalty when time ran out or it was an off day. **Lifts without a target are never changed, and the routine itself is never edited.**
+- **Next time card** (summary and workout page): every change with its reason and **Undo**; in "Ask first" mode each one waits for **Apply**. In the logger an **Auto** pill under the lift opens a sheet with the next prescription, the last decisions, "Clear the hold", "Start over from the routine" and "Lock it in this routine".
+- **Time:** stopping for lack of time fits the routine to the time there was (Undo on the card). At 85 % of a routine's cap with sets left, a time check offers Superset what's left / Drop to 2 sets each / Keep going.
+- **Deload and breaks:** two hard or off sessions in the last three, or three lifts missed in one session, propose a deload week (−10 % load, fewer accessory sets, progression paused); it is never applied without a yes. After more than 14 days away from a lift it starts 10 % lighter, after 28 days 20 %.
+- **Settings → Training:** Auto-regulation On / Off · Changes Automatic / Ask first · Smallest jump (bar upper, bar lower, dumbbell, machine).
+- **How it works:** `domain/evaluate.js` writes `workout.review`; `domain/review.js` picks the questions and turns the answers into `workout.checkin` (`src: 'review'`); `domain/autoreg.js` replays every finished workout that has a plan into `S.liftStates` (a cache, rebuilt by `arRebuildSave()` after finish, edit, delete, combine, import and every answer), records what it decided on `workout.autoreg`, and `arCompose()` applies the lift state when `newWorkoutFromTemplate` starts a workout. Rules and thresholds are tables: `EV_RULES` (evaluate), `AR_RULES` (rules.js); `progression.overrides` replaces single values. Schema: MASTER_PLAN §3.1 and §3.12. All new fields are optional; the page before it loads and saves the same storage (checked).
+
 ### Multi-select
 
 - Press and hold a routine, workout, exercise, set, goal, measurement or saved flow to start selecting; tap more of the same kind; act on all of them from the bar at the bottom: delete, move routines to a folder, duplicate, superset or ungroup exercises, wrap them in an interval block, change set types, start a workout or a routine from library exercises. X or Escape ends it; right-click starts it on a computer. (`ui/select.js`, `domain/bulk.js`.)
@@ -369,7 +382,7 @@ The key is a PKCS12 file with alias `ironlog`. The values are in the private set
 
 ### Testing
 
-`node tools/test.mjs` runs the DOM-free tests in `tests/` (migration, persistence, plan/completion, selectors, exercise meta, build, schedule, daily goals, chart trends, mobility, time fit, interval blocks, undo). Put a real exported backup in `tests/fixtures/private/` to run the migration tests on real data. For the UI, the test setup is Playwright with a mocked `window.Capacitor`. It uses `nativePromise` to record payloads and `addListener` to simulate banner taps. The Android Java is checked by compiling it against stubs, because the cloud workspace can't reach Google or Maven to build an APK. Real APK builds only happen in GitHub Actions.
+`node tools/test.mjs` runs the DOM-free tests in `tests/` (migration, persistence, plan/completion, selectors, exercise meta, build, schedule, daily goals, chart trends, mobility, time fit, interval blocks, undo, session review: `evaluate` and `review`, auto-regulation: `autoreg`; `tests/helpers.mjs` has `REVIEW_KIT` for building a routine and logging a session in one line). Put a real exported backup in `tests/fixtures/private/` to run the migration tests on real data. For the UI, the test setup is Playwright with a mocked `window.Capacitor`. It uses `nativePromise` to record payloads and `addListener` to simulate banner taps. The Android Java is checked by compiling it against stubs, because the cloud workspace can't reach Google or Maven to build an APK. Real APK builds only happen in GitHub Actions.
 
 ---
 
@@ -383,16 +396,16 @@ The key is a PKCS12 file with alias `ironlog`. The values are in the private set
 - **Never tested on a real phone:** the lock-screen banner, the live updater and the Obtainium flow have been built and tested with mocks only. Report anything odd.
 - **Lock-screen button label:** during a timed set, the native **"Skip rest"** button acts as **Done**. Its label can only be changed in an APK update.
 - **Workflow warning:** GitHub warns that `actions/checkout@v4`, `actions/setup-java@v4` and `actions/setup-node@v4` target Node 20, which is deprecated. They still work; move them to v5 on the next workflow edit.
-- **Planning doc:** `MASTER_PLAN.md`. Phases 1–3 and 4A are built (build notes are under each phase's checklist); Phase 4B (goal audit wizard + program generator) is next.
-- **Phase 5 redesigned (2026-12-25, plan only, nothing built):** the after-workout tap check-in is replaced by an automatic session review. The app compares each workout with its frozen plan (reps, weight, sets done), flags what fell short or ran over, and asks up to 3 questions about only those flags. `MASTER_PLAN.md` §3.12 (schema: optional `workout.review`), §4.6 (rules, findings, questions) and §6 Phase 5A (build checklist). 5A can be built before 4B. 5B (changing the next session from the answers) follows it.
+- **Planning doc:** `MASTER_PLAN.md`. Phases 1–3, 4A and 5 are built (build notes are under each phase's checklist); Phase 4B (goal audit wizard + program generator) is next.
+- **Phase 5 built (2026-12-25):** session review (5A, commit `9ef6476`) and auto-regulation (5B, commit `498b60b`) are on `main`; see "Session review and auto-regulation" in section 5 and the build notes in `MASTER_PLAN.md` Phase 5. The plan's open decisions D4–D7 were built with their defaults (changes apply automatically with Undo; daily routines ask at most one question; at most 3 questions per workout). Not built: a calibration first session for a lift with no history. Not tried on a real phone or on Noah's real history yet: the first Finish after the update replays every past workout that has a plan, so lifts that already have a target may start their next session changed (shown with the Auto pill and on the Next time card).
+- **The 2026-12-09 auto-regulation build is recovered:** the web artifact held an engine that was never in the repo (the "unshipped work" below). Its rules and engine are now in `src/domain/rules.js` and `src/domain/autoreg.js`. Its tap check-in screen was deliberately left behind (replaced by the session review). The artifact itself is still not republished.
 - **Estimator check on real data:** MASTER_PLAN asks for the time estimate to land within ±15 % of 5 real sessions. Only synthetic data was available (the web database has 2 workouts; the phone's data isn't in the repo). Export a backup from the phone, drop it in `tests/fixtures/private/` and run `node tools/test.mjs`: the timefit test prints each session's estimate vs actual.
 - **Interval blocks on a locked phone:** the alarm rings at the end of the current segment only; segments that pass while locked are logged when IronLog is opened (EMOM rounds not tapped count as missed). Ringing every segment would need an APK change.
 - **Mobility on a locked phone:** a flow doesn't move to the next drill while the phone is locked; the alarm rings at the end of the current drill and the next starts when IronLog is opened. Auto-advancing while locked would need an APK change. During a flow, the banner's "Skip rest" button acts as Done.
 - **Goal reminders on off days:** the phone repeats reminders daily; a weekday-only goal can ring on an off day if IronLog wasn't opened that day. Fixing that needs an APK change.
 - **Domain gaps against the project brief:** not yet built:
-  - Auto-regulated progression: suggesting next load from RPE/RIR (Phase 5; targets and schemes can already be set).
   - Goal audit and program generator (Phase 4B).
 
-  Done since: completion rate (Phase 1B), time caps and fit, RIR input, EMOM/Tabata/circuits/AMRAP (Phase 4A).
+  Done since: completion rate (Phase 1B), time caps and fit, RIR input, EMOM/Tabata/circuits/AMRAP (Phase 4A), session review and auto-regulated progression (Phase 5).
 
   These are good candidates for the first `MASTER_PLAN.md` phases. Add new fields as optional (section 3.8) so existing logs keep loading.

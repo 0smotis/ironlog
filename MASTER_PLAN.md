@@ -187,9 +187,16 @@ Workout += {
     capSec?:  number,                    // session time cap used for this session
     estSec?:  number,                    // estimator's prediction at start
     exercises: [{ slotId, exId, role, rx?, restSec, ss,
-                  sets:[{ type, weight, reps }] }]         // what was prescribed
-    blocks?:  Block[]
+                  sets:[{ type, weight, reps }],           // what was prescribed
+                  tsig?: string,                           // 5B: signature of the routine's own sets for this slot
+                  base?: exId,                             // 5B: the routine's lift, when a chain step replaced it
+                  zone?: 'H' | 'M' | 'L',                  // 5B: undulating day
+                  adj?: { rules: string[], text: string }  // 5B: what auto-regulation changed for today
+               }],
+    blocks?:  Block[],
+    deload?:  true                       // 5B: started during an accepted deload week
   },
+  capPrompt?: { at, choice: 'superset' | 'drop' | 'keep' },   // 5B: the 85 % time check was shown
   status?:     'completed' | 'partial' | 'cutShort',       // missing ⇒ 'completed'
   completion?: number,                   // done planned working sets ÷ planned working sets, 0..1
   checkin?: {
@@ -202,8 +209,12 @@ Workout += {
     note?: string, skipped?: true
   },
   autoreg?: { rev: number, at,           // rules revision that produced the decisions
-              decisions: [{ slotId, exId, ruleId, action, from, to, reason, undone?: true }],
-              session:   [{ ruleId, action, detail }] },    // time-fit / deload proposals
+              decisions: [{ slotId, exId, done: exId, variant, mode, ruleId, action, from, to, reason,
+                            suggest?, soft?: true,          // soft = held without counting as a stall
+                            undone?: true,                  // the lifter kept the lift as it was
+                            set?: { weight?, reps?, secs? } }],   // the lifter's own numbers
+              session?:  [{ ruleId: 'R9' | 'R10', action: 'fit' | 'cap' | 'saveFirst' | 'deload', detail,
+                            accepted: boolean, auto?: true, undone?: true, declined?: true }] },
   blocks?: Block[]
 }
 Workout.exercises[] += { slotId?: string, role?: Role }
@@ -339,14 +350,19 @@ Rx = {                                   // on a template exercise
   priority?: 1 | 2 | 3,                  // trim order; 1 is never trimmed
   lock?: boolean                         // engine may not change this slot
 }
-LiftState = {                            // liftStates/{exId} — rebuildable cache
-  id: exId, scheme, weight?: lbs, reps?: number, secs?: number, tier?: exId,
-  stall: 0..3, grind: 0..2, easy: 0..2,
-  zones?: { [key]: { weight, reps } }, tm?: lbs,
+LiftState = {                            // liftStates/{exId} — rebuildable cache (as built in 5B)
+  id: exId,
+  v: { [variant]: {                      // variant = `${scheme}:${repMin}:${repMax}`: one prescription of the lift
+    scheme, weight?: lbs, reps?: number, secs?: number, tier?: exId, sets?: number, rest?: number,
+    stall: 0..3, grind: 0..2, easy: 0..2, topRuns: number,
+    zones?: { [key]: { weight, reps } }, zoneNext?: key, tm?: lbs,
+    tmpl: { [templateId]: tsig },        // the routine's own sets when this was decided: an edit since then wins
+    at, workoutId
+  } },
   hold?: { reason: 'pain' | 'technical', since },
-  override?: { at, weight?, reps?, secs?, tier? },          // manual edit made after the last decision
+  bw?: lbs,                              // bodyweight at the last session (bodyweight lifts)
   lastWorkoutId, lastAt, rev,
-  log: [{ at, workoutId, ruleId, action, from, to }]        // last 6
+  log: [{ at, workoutId, ruleId, action, variant, from, to }]   // last 6; action 'kept' = the lifter undid it
 }
 Routine += {
   programId?, kind?, capSec?, blocks?: Block[],
@@ -363,8 +379,9 @@ Routine.exercises[] += { slotId: string, role?: Role, rx?: Rx }
 Progression = {                          // progression/main
   rev: number,
   overrides: { [ruleKey]: number | boolean },
-  deload?: { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD', reason, accepted: boolean },
-  fatigue: [{ at, effort, body }]        // last 10 check-ins
+  deload?: { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD', reason, accepted: boolean } | null,
+  fatigue: [{ at, effort, body, off?: true }],   // last 10 sessions that said something about fatigue
+  marks?:  { [exId]: { clear?: ms, reset?: ms } }   // 5B: a hold cleared by hand; a lift started over
 }
 ```
 
@@ -476,7 +493,9 @@ Finding = {
   code: FindingCode,
   sev:  1 | 2 | 3,                       // 1 note · 2 watch · 3 flag
   slotId?: string, exId?: string,        // exId = the lift actually done
-  n?:  { sets?: [done, planned], reps?: [done, planned], load?: [done, planned], basis?: 'plan' | 'last' },
+  n?:  { sets?: [done, planned], reps?: [done, planned], load?: [done, planned], basis?: 'plan' | 'last',
+         q?: number[], at?: lbs, slots?: number, sec?: [actual, planned], rpe?: number, runs?: number },   // as built
+  block?: true,                          // the slot is inside an interval block: shown, never asked about per lift
   ev?: Evidence[],                       // what the log already shows (§4.6.4)
   cause?: Cause,
   src?: 'answer' | 'evidence' | 'session'   // session = explained by the session-level answer
@@ -1026,17 +1045,19 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
 
 _Redesigned 2026-12-25 (Noah's request). The tap check-in of §4.5 is replaced by the automatic session review of §4.6. 5A can ship and be used by itself; 5B makes the app act on it._
 
+**Built 2026-12-25, both parts, on `main`:** 5A in commit `9ef6476`, 5B in commit `498b60b`. Build notes are under each checklist. Decisions D4–D7 (§8) were not answered before the build, so their defaults were used.
+
 **5A · Session review: evaluate, flag, ask** (depends on 1B `plan`; uses 4A `rx` when a slot has one, but works without)
 
-- [ ] `domain/evaluate.js` (manifest: after `domain/timefit.js`): `EV_RULES` and `evRule(k)`; `evTargets(planSlot)` (floor, ceiling, load basis per set); `evaluate(w, ctx) → { verdict, work, findings }` per §4.6.1–4.6.4 and §4.6.8; `evTrend(exId, before)` re-evaluates the 2 earlier sessions that planned the lift, memoised in `core/derived`.
-- [ ] `domain/review.js`: `QUESTIONS` (§4.6.6); `pickQuestions(review, ctx)` per §4.6.5; `resolveAnswers(w, answers)` (sets causes, spreads the session answer, writes `checkin` per §4.6.7); `findingText(f)` (one plain sentence per finding, used by every card); `applyReviewAct(answer)` for the routine edits.
-- [ ] `domain/plan.js`: `finishPlanFields` stores `w.review`. `status` becomes `cutShort` when `stopEarly` is answered with a reason or `capHit` settles it; otherwise `completed` / `partial` as today.
-- [ ] `ui/review.js`: `ReviewCard`, `ReviewSheet`, `FlagPill`, `SetMarker`, `LastTimeNote` (§5).
-- [ ] `ui/workout.js`: Finish shows the summary with the `ReviewCard` on top; when questions were picked and `autoreg.checkin !== 'off'`, the `ReviewSheet` opens over it. Saving an edited past workout re-evaluates and keeps the answers whose finding `key` still exists.
-- [ ] `ui/history.js`: `FlagPill` on workout cards; `ReviewCard` and `SetMarker`s on the workout page; open questions answerable there for 7 days.
-- [ ] Settings → Training: "Session review" with three choices on the existing `autoreg.checkin`: Ask when something's off (`smart`) · Always ask (`always`) · Flags only (`off`).
-- [ ] `domain/undo-text.js`: names for "Answered session review" and each `act`.
-- [ ] Tests: `tests/evaluate.test.mjs`, `tests/review.test.mjs`; Playwright smoke incl. the rollback check.
+- [x] `domain/evaluate.js` (manifest: after `domain/timefit.js`): `EV_RULES` and `evRule(k)`; `evTargets(planSlot)` (floor, ceiling, load basis per set); `evaluate(w, ctx) → { verdict, work, findings }` per §4.6.1–4.6.4 and §4.6.8; `evTrend(exId, before)` re-evaluates the 2 earlier sessions that planned the lift, memoised in `core/derived`.
+- [x] `domain/review.js`: `QUESTIONS` (§4.6.6); `pickQuestions(review, ctx)` per §4.6.5; `resolveAnswers(w, answers)` (sets causes, spreads the session answer, writes `checkin` per §4.6.7); `findingText(f)` (one plain sentence per finding, used by every card); `applyReviewAct(answer)` for the routine edits.
+- [x] `domain/plan.js`: `finishPlanFields` stores `w.review`. `status` becomes `cutShort` when `stopEarly` is answered with a reason or `capHit` settles it; otherwise `completed` / `partial` as today.
+- [x] `ui/review.js`: `ReviewCard`, `ReviewSheet`, `FlagPill`, `SetMarker`, `LastTimeNote` (§5).
+- [x] `ui/workout.js`: Finish shows the summary with the `ReviewCard` on top; when questions were picked and `autoreg.checkin !== 'off'`, the `ReviewSheet` opens over it. Saving an edited past workout re-evaluates and keeps the answers whose finding `key` still exists.
+- [x] `ui/history.js`: `FlagPill` on workout cards; `ReviewCard` and `SetMarker`s on the workout page; open questions answerable there for 7 days.
+- [x] Settings → Training: "Session review" with three choices on the existing `autoreg.checkin`: Ask when something's off (`smart`) · Always ask (`always`) · Flags only (`off`).
+- [x] `domain/undo-text.js`: names for "Answered session review" and each `act`.
+- [x] Tests: `tests/evaluate.test.mjs`, `tests/review.test.mjs`; Playwright smoke incl. the rollback check.
 - **No change to:** stored v1 fields, `dropUndone` / `undone`, `completionOf`, XP, PRs, the native bridge, the changes-file grammar. No routine or prescription changes except an `act` the user taps.
 - **Edge cases:**
   - Planned reps blank: use `rx.repMin`; with neither, the slot is scored on sets only. Planned weight blank: compare with the same set last time (`basis: 'last'`); a lift never done before has no load finding.
@@ -1071,19 +1092,36 @@ _Redesigned 2026-12-25 (Noah's request). The tap check-in of §4.5 is replaced b
   - A Daily routine at 100 % asks nothing; at 40 % it asks exactly one question.
   - Workouts without `plan` get no `review`; all existing tests still pass; rollback check passes with a reviewed workout in storage.
 - **Ships as:** page only (G3). Push to `main`; the artifact republish stays on hold for the reason in HANDOFF §7.
+- **Build notes (5A, 2026-12-25, `9ef6476`):**
+  - Files as planned: `domain/evaluate.js`, `domain/review.js`, `ui/review.js`; hooks in `domain/plan.js` (`finishPlanFields` → `reviewRefresh`), `ui/workout.js`, `ui/history.js`, `ui/rx-editor.js` (Settings row). `core/undo.js` gained `saveQuiet` (save without an undo step, for the sheet's close stamp).
+  - `Finding.n` also carries `q` (reps per set as logged), `at` (load), `slots`, `sec`, `rpe`, `runs` where a sentence needs them; a finding inside an interval block has `block: true` and is never asked about per lift (§3.12 updated).
+  - Questions come out worst first with the session question leading. When the session was cut short, lifts in the untouched tail are not asked about one by one: the cut-short answer covers them.
+  - "Finished by mistake? Undo and keep going" is on the summary; it uses the ordinary undo step of Finish.
+  - Tests: `tests/evaluate.test.mjs` (13), `tests/review.test.mjs` (11). Playwright run: 30 checks, including the rollback check against the page before it.
 
 **5B · Act on the review: auto-regulation** (depends on 5A, 4A `rx`, time-fit)
 
-- [ ] First step: find out whether the web artifact still holds the 2026-12-09 Phase 5 build (`PHASE5_NOTES.md` in the project files). If it does, port `domain/rules`, `domain/autoreg`, `ui/nexttime` and `tests/autoreg.test.mjs` from it and leave `ui/checkin` behind. If not, build them from §4.2.
-- [ ] `domain/rules` (`DEFAULT_RULES` = `EST_RULES` + `EV_RULES` + `ar.*`, overrides) and `domain/autoreg`: `evaluate(workout, liftStates, rules) → decisions`, `rebuildLiftStates(workouts)`, compose in `newWorkoutFromTemplate`.
-- [ ] Engine input is `checkin` as written by `resolveAnswers` (§4.6.7), including the new `offDay` and `ignore`. Unanswered findings fall back to the data-only rules.
-- [ ] `NextTimeCard` with per-decision Undo; auto badge in the logger; per-slot lock; `confirm` mode.
-- [ ] Time loop: R9 → fit ladder → restore after 2 spare sessions; live prompt at 85 % of cap with sets remaining ("Superset the rest / drop to 2 sets / keep going").
-- [ ] Deload proposal (R10) and layoff ramp (R11).
-- [ ] `repeatShort` answers (`lower5`, `lower10`) and `adoptLoad` go to the lift state for slots with an `rx`, not the routine.
-- [ ] Recompute when the most recent session of a lift is edited or deleted, or its review is answered later from History.
+- [x] First step: find out whether the web artifact still holds the 2026-12-09 Phase 5 build (`PHASE5_NOTES.md` in the project files). If it does, port `domain/rules`, `domain/autoreg`, `ui/nexttime` and `tests/autoreg.test.mjs` from it and leave `ui/checkin` behind. If not, build them from §4.2.
+- [x] `domain/rules` (`DEFAULT_RULES` = `EST_RULES` + `EV_RULES` + `ar.*`, overrides) and `domain/autoreg`: `evaluate(workout, liftStates, rules) → decisions`, `rebuildLiftStates(workouts)`, compose in `newWorkoutFromTemplate`.
+- [x] Engine input is `checkin` as written by `resolveAnswers` (§4.6.7), including the new `offDay` and `ignore`. Unanswered findings fall back to the data-only rules.
+- [x] `NextTimeCard` with per-decision Undo; auto badge in the logger; per-slot lock; `confirm` mode.
+- [x] Time loop: R9 → fit ladder → restore after 2 spare sessions; live prompt at 85 % of cap with sets remaining ("Superset the rest / drop to 2 sets / keep going").
+- [x] Deload proposal (R10) and layoff ramp (R11).
+- [x] `repeatShort` answers (`lower5`, `lower10`) and `adoptLoad` go to the lift state for slots with an `rx`, not the routine.
+- [x] Recompute when the most recent session of a lift is edited or deleted, or its review is answered later from History.
 - **Edge cases:** review skipped · no RPE logged anywhere · user did more than planned (extra sets, heavier load: evaluate planned sets, then adopt the heavier load as the new baseline if R2 holds) · exercise replaced mid-session (decisions go to the lift actually done) · same lift twice in one session · same lift in two routines · bodyweight change ≥ 3 % between sessions for `bw`/`bww` lifts · deload rounds below the bar · example routine (lift-level progression works; time-fit asks to save it as your own first) · workouts imported by patch file (no `plan`, ignored) · undo after the next session has already started · a question answered days later changes a decision the next session already used (that session keeps its sets; the change applies from the one after).
 - **Accept:** table-driven tests cover every rule row and the precedence order · replaying the full history twice yields identical `liftStates` · deleting the latest session restores the previous prescription · a session stopped for time produces no stall and a fitted next session · an `offDay` answer holds without a stall · nothing changes for routines without `rx`.
+- **Build notes (5B, 2026-12-25, `498b60b`):**
+  - The web artifact still held the 2026-12-09 build, so `domain/rules.js` and `domain/autoreg.js` were ported from it and changed to read the session review (`checkin.src === 'review'`, `checkin.ignore`, `checkin.offDay`, the causes on the findings) instead of the tap check-in. `ui/nexttime.js` and `tests/autoreg.test.mjs` were written fresh. `ui/checkin` was not carried over.
+  - **Only lifts with an `rx` are ever changed.** A routine whose lifts have no "Target & progression" starts exactly as written, and nothing is stored for it. The routine is never edited: the next prescription lives in `liftStates/{exId}` per variant (`scheme:repMin:repMax`) and is composed in by `arCompose` inside `newWorkoutFromTemplate`. Editing the routine's own sets afterwards wins (compared by `tsig`).
+  - Review causes → rules (§4.6.7): too heavy → R5 · too easy → R1 · form → R7 hold, cleared by one clean session · pain or a joint at "limited the lift" or worse → R8, −10 % and a hold until cleared by hand · out of time → R9, no stall · off day, first session back, ≥ 3 % heavier on a bodyweight lift, rests cut short → held, not a stall · "ran out of gas" on one lift → repeat (R4), never a cut · "meant to", "logged it wrong", equipment → the session says nothing about that lift · "good day, keep it" → the ordinary step, not the bigger jump.
+  - A lift replaced mid-session is judged from what was lifted, not from the planned load of the other lift.
+  - Out of time: in `apply: 'auto'` the routine is fitted to the time there was straight away (shown on the Next time card with Undo); in `'confirm'` it waits for Apply. A deload week is always only proposed. The restore-after-two-spare-sessions loop is Phase 4A's `timefit` code, unchanged.
+  - `lower5` / `lower10` / `adoptLoad` / `adoptReps` on a lift with an `rx` are stored as the lifter's own choice on that session's decision (`decisions[].set`), so they survive every replay.
+  - Recompute (`arRebuildSave`) runs after Finish, saving an edited workout, a review answer, delete (single and multi-select), combine, backup import and a changes file.
+  - Settings → Training: Auto-regulation On / Off, Changes Automatic / Ask first, Smallest jump per kind of load.
+  - Tests: `tests/autoreg.test.mjs` (14 groups: every rule row, precedence, causes, schemes, rounding, time, deload, layoff, undo/apply/ask-first, replay, edge cases, review actions, overrides and storage). 175 tests pass. Playwright run: 37 checks, including the rollback check against the 5A page.
+  - Not built: a calibration first session for a lift with no history (§4.2 "Starting loads"). A lift starts from the routine's own sets.
 
 ### Kickoff prompt for each Opus thread
 
@@ -1112,12 +1150,14 @@ Not in 5A or 5B: prompts during the workout itself (for example offering a light
 
 ## 8. Decisions needed before building
 
+_✅ = answered by Noah. ◻ default used = built with the default; it can still be changed (D4 is a switch in Settings → Training; D6 and D7 are the rules `ev.maxQ`, `ev.dailyAsk` in `domain/evaluate.js`)._
+
 | # | Question | Default if you say nothing |
 |---|---|---|
 | D1 ✅ yes (2026-12-09) | Phase 2 removes the "Today's dailies" card and shows the same routines inside the new Daily Goals card. Data and reminders are untouched. OK to replace the component? | Wait for your yes (project rule on deleting components) |
 | D2 | Delete the stray duplicate `.github/workflows/.github/workflows/android.yml`? | Leave it |
 | D3 | Use bodyweight **at the time of each workout** for bodyweight-lift volume and e1RM. Stored data does not change, but past charts and lifetime volume for those lifts will shift | Yes |
-| D4 | Auto-regulation applies changes automatically with Undo (`apply:'auto'`), rather than asking each time | Auto |
-| D5 (2026-12-25) | After the review flags and asks (5A), should the app also change the next session's weights and reps from the answers (5B)? | Build 5A first; 5B follows as planned |
-| D6 (2026-12-25) | Daily routines such as Daily Base: at most one question, only when half or less was done or a drill was skipped 3 times running. Mobility flows never ask | Yes |
-| D7 (2026-12-25) | At most 3 questions per workout; a workout that went to plan asks nothing | Yes |
+| D4 ◻ default used (built 2026-12-25) | Auto-regulation applies changes automatically with Undo (`apply:'auto'`), rather than asking each time | Auto |
+| D5 ◻ default used: 5A then 5B, both built 2026-12-25 (Noah: "Build everything") | After the review flags and asks (5A), should the app also change the next session's weights and reps from the answers (5B)? | Build 5A first; 5B follows as planned |
+| D6 ◻ default used (built 2026-12-25) | Daily routines such as Daily Base: at most one question, only when half or less was done or a drill was skipped 3 times running. Mobility flows never ask | Yes |
+| D7 ◻ default used (built 2026-12-25) | At most 3 questions per workout; a workout that went to plan asks nothing | Yes |

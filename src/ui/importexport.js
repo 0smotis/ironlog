@@ -214,7 +214,7 @@ A.applyPatch = () => {
   plan.created.forEach(ex => { S.exercises[ex.id] = ex; save('exercises', ex.id); });
   let n = 0, failed = [];
   plan.items.forEach(i => { if (i.status === 'error' || !i.run) return; try { i.run(); n++; } catch (e) { failed.push(i.desc + ': ' + e.message); reportErr(e, 'apply changes'); } });
-  runMigrate('patch');
+  runMigrate('patch'); arRebuildSave();
   UI.patchPlan = null; closeLayer(); checkGoals(); checkAchievements(); render();
   const changed = !!UNDO.open;
   sheet(`<h2>${n} change${n === 1 ? '' : 's'} applied</h2>${failed.length ? `<div class="small muted">${failed.map(esc).join('<br>')}</div>` : ''}<p class="small muted" style="margin:0">Changed your mind? Undo works until you close the app.</p>

@@ -1,6 +1,6 @@
 {
-  "version": 202612250423,
-  "size": 10537598,
-  "sha256": "866c64b1b44b36f127995f426b4c7b2441d61d9c39109580a40a24abebceb954",
-  "notes": "Session review: the app checks each workout against its plan, flags what came up short, and asks only about that"
+  "version": 202612250442,
+  "size": 10607338,
+  "sha256": "3cbbe374392f1b23b8c96ac2749a2d33cf26a537781f2a8be28eb7940ba252eb",
+  "notes": "Phase 5B: auto-regulation. Lifts with a target and progression start the next session from what you did and what you told the review; every change is on a Next time card with Undo. Out of time fits the routine, repeated hard sessions propose a deload week."
 }

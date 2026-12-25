@@ -21,6 +21,9 @@ function planFrom(exs) {
       if (x.rx) e.rx = JSON.parse(JSON.stringify(x.rx));
       e.restSec = x.restSec ?? S.settings.restDefault; e.ss = x.ss || 0;
       e.sets = (x.sets || []).map(s => ({ type: s.type || 'N', weight: s.weight ?? null, reps: s.reps ?? null }));
+      // Phase 5B (domain/autoreg.js): the routine slot's own signature, the routine's lift when a chain step replaced
+      // it, the undulating day, and what auto-regulation changed for this session
+      if (x.tsig) e.tsig = x.tsig; if (x.base) e.base = x.base; if (x.zone) e.zone = x.zone; if (x.adj) e.adj = x.adj;
       return e;
     })
   };
@@ -32,17 +35,19 @@ function planFrom(exs) {
 function newWorkoutFromTemplate(t) {
   // A saved routine keeps its slot ids (the caller saves it); example routines and repeats get fresh ones for this workout.
   if (t && t.id && S.templates[t.id] === t) ensureSlots(t.exercises);
-  const src = t ? composeRoutine(t).exercises : [];
+  // routine ⊕ time fit ⊕ lift state: what auto-regulation prescribes for today (the routine itself is never edited)
+  const comp = t ? arCompose(composeRoutine(t).exercises, t) : { exercises: [], blocks: [] }, src = comp.exercises;
   const slots = src.map(x => x.slotId || newSlotId()), idMap = {};
   src.forEach((x, i) => { if (x.slotId) idMap[x.slotId] = slots[i]; });
   const w = { id: uid(), name: t ? t.name : 'Workout', templateId: t ? t.id : null, daily: !!(t && t.daily), start: Date.now(), end: null, notes: '', exercises: src.map((x, i) => { const e = { exId: x.exId, notes: x.notes || '', restSec: x.restSec ?? S.settings.restDefault, ss: x.ss || 0, sets: x.sets.map((s, p) => ({ type: s.type || 'N', weight: s.weight ?? null, reps: s.reps ?? null, rpe: null, done: false, pr: [], p })), slotId: slots[i] }; if (x.role) e.role = x.role; return e; }) };
   if (t && t.kind) w.kind = t.kind;
-  const blocks = t && t.blocks && t.blocks.length ? blocksForWorkout(t.blocks, idMap) : [];
+  const blocks = comp.blocks && comp.blocks.length ? blocksForWorkout(comp.blocks, idMap) : [];
   if (blocks.length) w.blocks = blocks;
   if (src.length) {
     w.plan = planFrom(src.map((x, i) => ({ ...x, slotId: slots[i] }))); // frozen prescription (MASTER_PLAN §3.1)
     if (blocks.length) w.plan.blocks = JSON.parse(JSON.stringify(blocks));
     if (+t.capSec > 0) w.plan.capSec = +t.capSec;
+    if (comp.deload) w.plan.deload = true;
     w.plan.estSec = Math.round(tfEstimate(w.plan.exercises, blocks).sec * templatePace(t.id));
   }
   return w;

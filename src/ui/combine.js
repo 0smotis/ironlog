@@ -59,7 +59,7 @@ function combineWorkoutsDlg(ids) {
     const w = combineWorkouts(ws, { name: o.querySelector('#cmw_name').value }); if (!w) return;
     undoName('Combined workouts');
     ws.forEach(x => { if (x.id !== w.id) { delete S.workouts[x.id]; save('workouts', x.id); } });
-    S.workouts[w.id] = w; recomputeWorkoutPRs(w); save('workouts', w.id);
+    S.workouts[w.id] = w; recomputeWorkoutPRs(w); save('workouts', w.id); arRebuildSave();
     o.remove(); checkAchievements(); checkGoals(); toast(`Combined into "${w.name}"`);
     if (UI.view === 'workoutDetail') go('workoutDetail', { id: w.id }, false); else render();
   };

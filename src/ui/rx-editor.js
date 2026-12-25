@@ -15,7 +15,8 @@ function trainingCard() {
   const s = S.settings, opt = (v, l) => `<button class="${(s.effortMode || 'rpe') === v ? 'on' : ''}" onclick="A.set('effortMode','${v}')">${l}</button>`;
   return `<div class="card stack" style="gap:12px"><div class="eyebrow">Training</div>
     <div class="row between"><span>Effort input<div class="small muted">RPE 1–10, or reps in reserve (RIR = 10 − RPE). Saved as RPE either way, so old logs still compare.</div></span><div class="seg" style="width:auto">${opt('rpe', 'RPE')}${opt('rir', 'RIR')}</div></div>
-    ${reviewSettingsRow()}</div>`;
+    ${reviewSettingsRow()}
+    ${arSettingsRows()}</div>`;
 }
 
 /* ---- prescription schemes ---- */
@@ -29,7 +30,7 @@ const RX_SCHEMES = {
   timed: { label: 'Timed holds', hint: 'Add 5 s per set up to the top hold, then the next step.' },
   density: { label: 'Density', hint: 'More rounds or less rest when it felt easy (circuits and conditioning).' },
 };
-const DUP_ZONES = [{ key: 'H', sets: 3, repMin: 3, repMax: 5, pct: 85 }, { key: 'M', sets: 3, repMin: 6, repMax: 8, pct: 75 }, { key: 'L', sets: 2, repMin: 10, repMax: 12, pct: 65 }];
+// DUP_ZONES (the default undulating zones) lives in domain/rules.js: the engine reads it too.
 function rxPlannedReps(x) { const r = (x.sets || []).filter(s => s.type !== 'W' && +s.reps > 0).map(s => +s.reps); return r.length ? r : []; }
 // A starting prescription for a scheme, from the slot's own sets and the exercise's chain.
 function rxDefaults(scheme, x, prev = {}) {
@@ -182,4 +183,5 @@ function capMeterTick(w) {
   document.getElementById('capm').classList.toggle('warn', p >= 0.85 && p < 1); document.getElementById('capm').classList.toggle('over', p >= 1);
   const est = w.plan.estSec ? ` · est. ${Math.round(w.plan.estSec / 60)}` : '';
   const txt = `${Math.floor(el / 60)} / ${Math.round(cap / 60)} min cap${est}`; if (tx.textContent !== txt) tx.textContent = txt;
+  capPromptTick(w); // 85 % of the cap with planned sets left (ui/nexttime.js)
 }

@@ -198,7 +198,7 @@ const SEL_ACTIONS = {
   } }],
   workout: ids => [{ ic: 'link', label: 'Combine', off: ids.length < 2, fn: () => { SEL = null; selPaint(); combineWorkoutsDlg(ids); } }, { ic: 'trash', label: 'Delete', danger: true, fn: async () => {
     if (!(await confirmDlg(`Delete ${selN(ids.length, 'workout')}?`, 'This removes them and their PRs from your history.', 'Delete', true))) return;
-    ids.forEach(id => { delete S.workouts[id]; save('workouts', id); }); selDone(`${selN(ids.length, 'workout')} deleted`);
+    ids.forEach(id => { delete S.workouts[id]; save('workouts', id); }); arRebuildSave(); selDone(`${selN(ids.length, 'workout')} deleted`);
   } }],
   exercise: ids => [
     { ic: S.active ? 'plus' : 'play', label: S.active ? 'Add to workout' : 'Start workout', fn: () => selExStart(ids) },

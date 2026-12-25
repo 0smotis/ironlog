@@ -51,6 +51,7 @@ A.doImport = async () => {
   mergeState({ ...emptyExt(), ...data }); runMigrate('import');
   save('settings', 'main'); save('profile', 'main'); save('measurements', 'main'); save('active', 'main'); save('progression', 'main'); save('audit', 'main');
   MAP_COLLS.forEach(c => Object.keys(S[c]).forEach(id => save(c, id)));
+  arRebuildSave(); // lift states are a cache of the history just loaded
   undoScan();
   closeLayer(); applyTheme(); toast('Imported'); render();
 };

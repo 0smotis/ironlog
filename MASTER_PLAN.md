@@ -4,7 +4,7 @@ _Architect: Fable 5.2 · Written 2026-12-08 · Baseline: page version `202612081
 
 This is the blueprint for refactoring IronLog into modules and adding four feature groups: the Home dashboard, time-adaptive mobility, the goal audit + program generator, and the post-workout auto-regulation loop. It contains no application code. Each phase in section 6 is sized to be built and tested in its own Opus 5.5 thread.
 
-**Status:** Phase 1 (1A + 1B) built 2026-12-09, page `202612090118`. Phase 2 built 2026-12-09, page `202612090140`. D1 answered: yes, replace the dailies card. Phase 3 built 2026-12-09, page `202612090557`. Phase 4A built 2026-12-09, page `202612090626`. Next: Phase 4B.
+**Status:** Phase 1 (1A + 1B) built 2026-12-09, page `202612090118`. Phase 2 built 2026-12-09, page `202612090140`. D1 answered: yes, replace the dailies card. Phase 3 built 2026-12-09, page `202612090557`. Phase 4A built 2026-12-09, page `202612090626`. Phase 5 redesigned 2026-12-25: the tap check-in is replaced by an automatic session review (§3.12, §4.6) and the phase is split into 5A (evaluate, flag, ask) and 5B (act on it). Next: Phase 5A or 4B, in either order.
 
 ---
 
@@ -145,7 +145,8 @@ Added by later phases:
 | 3 | `data/mobility-lib.js`, `domain/mobility.js`, `ui/sequence.js` (queue timer), `ui/mobility.js` |
 | 4A | `domain/timefit.js`, `domain/blocks.js`, `ui/rx-editor.js`, `ui/intervals.js` |
 | 4B | `data/program-blueprints.js`, `domain/generator.js`, `ui/audit.js`, `ui/program.js` |
-| 5 | `domain/rules.js`, `domain/autoreg.js`, `ui/checkin.js`, `ui/nexttime.js` |
+| 5A | `domain/evaluate.js`, `domain/review.js`, `ui/review.js` |
+| 5B | `domain/rules.js`, `domain/autoreg.js`, `ui/nexttime.js` (`ui/checkin.js` is dropped: §4.6 replaces it) |
 
 ### 2.3 Build, test and ship
 
@@ -219,6 +220,7 @@ Rules:
 - Sets stay flat inside `exercises[]` even inside a block: one set per round. `workoutStats`, `exHistory`, PRs and history cards need no change.
 - `finish` still strips undone sets. Completion, misses and time-outs are derived from `plan` vs `exercises` by `p`.
 - A workout without `plan` (all history to date, empty workouts, patch-file imports) is valid and produces no engine decisions.
+- From Phase 5A, `checkin` is not typed in by the user: it is derived from the session review (`Workout.review`, §3.12 and §4.6). Its shape stays as above, with the optional additions listed in §3.12.
 
 ### 3.2 Exercises
 
@@ -402,6 +404,8 @@ ChartId = 'bw' | 'tonnage' | 'frequency' | 'completion' | `e1rm:${exId}` | `vol:
 
 Defaults: `home.pinned:'bw'`, `slides:['bw','tonnage','e1rm:<3 most-trained lifts>','frequency']`, `range:'12w'`, `cal:'week'`; `effortMode:'rpe'`; `autoreg:{on:true, apply:'auto', checkin:'smart'}`; `increments:{upper:5, lower:5, dumbbell:5, machine:5}` (upper becomes 2.5 once plates below 2.5 lb are listed); `mobility:{pre:'ask', post:'off', guided:true}`; `xp.mobility:15`. `mergeState` deep-merges these nested objects the way it already does for `xp`.
 
+From Phase 5A `autoreg.checkin` controls the session review's questions (§4.6): `smart` asks only when something was flagged, `always` also asks one effort question after a clean session, `off` shows flags and never asks.
+
 ### 3.10 State tree after v2
 
 ```
@@ -409,7 +413,7 @@ S
 ├─ settings            (+ home, effortMode, autoreg, increments, mobility)
 ├─ exercises{}         (+ meta)
 ├─ templates{}         (+ slotId, role, rx, mobility, auto, programId, kind, capSec, blocks)
-├─ workouts{}          (+ kind, programId, plan, status, completion, checkin, autoreg, blocks)
+├─ workouts{}          (+ kind, programId, plan, status, completion, review, checkin, autoreg, blocks)
 ├─ goals{}
 ├─ measurements        (+ note, src on entries)
 ├─ profile             (+ schemaVersion)
@@ -423,7 +427,7 @@ UI
 ├─ home     { slide, calCursor, daySheet }
 ├─ flow     { queue[], idx, phase, endsAt, paused }       // sequence timer
 ├─ audit    { step, draft }
-└─ checkin  { workoutId, draft }
+└─ review   { workoutId, queue[], idx, draft[] }      // ReviewSheet: questions picked, position, answers so far (replaces checkin)
 ```
 
 In memory the ext collections sit directly on `S` (`S.dailyGoals`, …); only the local-storage key differs.
@@ -448,6 +452,65 @@ Safety rules:
 4. Backup export becomes `version: 2` and includes ext collections; import accepts 1 and 2.
 
 **Rollback check (every phase):** load the new page, use the new feature, then open the previous commit's `www/index.html` on the same storage → no error pill, history intact; reopen the new page → new data still there.
+
+### 3.12 Session review (added 2026-12-25, Phase 5A)
+
+Inspected first: `Workout`, `Set`, `plan`, `undone`, `checkin` and `settings.autoreg` as they are on `main` (HANDOFF §3). Everything below is optional and additive (G1). No new collection, no new settings group, no migration step.
+
+```ts
+Workout += {
+  review?: {                             // written at Finish; rewritten when the workout is edited and saved
+    rev:     number,                     // EV_RULES revision that produced the findings
+    at:      number,
+    verdict: 'above' | 'onPlan' | 'below' | 'wellBelow',
+    work:    number | null,              // plan adherence 0..1 (§4.6.2); null when nothing could be scored
+    findings: Finding[],                 // [] = nothing to report; at most 12, highest severity first
+    asked?:   QuestionId[],              // questions shown, in order
+    answers?: Answer[],
+    skipped?: true,                      // the sheet was closed with questions still open
+    closedAt?: number
+  }
+}
+Finding = {
+  key:  string,                          // `${code}:${slotId}` or `${code}:session`; stable across re-evaluation
+  code: FindingCode,
+  sev:  1 | 2 | 3,                       // 1 note · 2 watch · 3 flag
+  slotId?: string, exId?: string,        // exId = the lift actually done
+  n?:  { sets?: [done, planned], reps?: [done, planned], load?: [done, planned], basis?: 'plan' | 'last' },
+  ev?: Evidence[],                       // what the log already shows (§4.6.4)
+  cause?: Cause,
+  src?: 'answer' | 'evidence' | 'session'   // session = explained by the session-level answer
+}
+FindingCode = 'skipped' | 'setsShort' | 'repsShort' | 'repsHalf' | 'loadDown' | 'swapped' | 'grind'
+            | 'easy' | 'above' | 'repeatShort' | 'repeatSkip'                        // per slot
+            | 'cutShort' | 'lowCompletion' | 'systemic' | 'overTime' | 'strongDay'   // per session
+Evidence    = 'firstSetMiss' | 'fade' | 'toFailure' | 'lowRpe' | 'tail' | 'capHit' | 'restLong' | 'restShort'
+            | 'layoff' | 'bwUp' | 'jointHold' | 'deload' | 'noTiming'
+Cause       = 'tooHeavy' | 'fatigue' | 'offDay' | 'pain' | 'form' | 'time' | 'equipment' | 'onPurpose' | 'layoff'
+            | 'tooEasy' | 'goodDay' | 'logging' | 'other'
+QuestionId  = 'stopEarly' | 'sessionDown' | 'liftShort' | 'liftSkipped' | 'loadDown' | 'liftAbove' | 'swapped'
+            | 'repeatShort' | 'repeatSkip' | 'effort'
+Answer = {
+  q: QuestionId, key: string,            // key = the finding it answers
+  cause?: Cause, at: number,             // absent when the option only picks an action or "keep"
+  effort?: number,                                    // 'effort' question only (session RPE)
+  joints?: [{ area: JointArea, sev: 1 | 2 | 3 }],     // follow-up to 'pain'
+  hadMin?: number,                                    // follow-up to 'time'
+  body?:   0 | 1 | 2,                                 // follow-up to 'fatigue' on a session question
+  act?:    'adoptLoad' | 'adoptReps' | 'keepSwap' | 'removeSlot' | 'lower5' | 'lower10' | 'swapVariation'
+}
+
+Workout.checkin += { src?: 'review', offDay?: true, ignore?: string[] }   // ignore: slotIds the engine must skip
+// checkin.effort and checkin.body become optional: the review fills them only when the log or an answer supplies them.
+```
+
+Rules:
+- `review` sits inside the workout document (the `ironlog_v1` key), so the previous page keeps it on rollback (§3.11 rule 3) and it travels in backups, changes files and cloud saves.
+- `findings` is a snapshot of what was flagged at the time. `evaluate()` is a pure function of the workout, earlier workouts and `EV_RULES`, so it can be re-run on any workout that has a `plan`; trends over older sessions are computed that way and never stored.
+- `checkin` is no longer typed in by the user. `resolveAnswers()` derives it from the answers (§4.6.7), in the §3.1 shape, so the §4.2 engine reads the same fields it was designed for.
+- Workouts without `plan` (history before Phase 1B, empty workouts, patch-file imports) get no `review`.
+- Settings reuse `autoreg.checkin`, which is already on `main`: `'smart'` (default) asks only when something was flagged; `'always'` also asks one effort question on a clean session; `'off'` shows flags and never asks.
+- Size: about 0.3–0.6 KB per flagged workout, nothing for a clean one beyond `{ rev, at, verdict, work, findings: [] }` (X2).
 
 ---
 
@@ -555,7 +618,9 @@ Deterministic and rule-based: `generate(audit, records, lib) → { program, temp
 
 Re-running the audit creates a new program; existing routines and history are untouched.
 
-### 4.5 Check-in flow (`ui/checkin`)
+### 4.5 Check-in flow (`ui/checkin`) — superseded by §4.6 on 2026-12-25
+
+_Kept for reference only. Do not build this sheet. Its fields (`effort`, `body`, `joints`, `flags`, `stop`, `hadMin`) are still what the engine reads; §4.6 fills them from the log and from targeted questions instead of asking for them after every workout._
 
 Trigger: `A.finish` on a live workout (not when editing history). In `smart` mode the full card shows only when sets were left undone, an RPE is missing on a `main` slot, or effort was high last time; otherwise a one-tap effort row.
 
@@ -568,6 +633,165 @@ Trigger: `A.finish` on a live workout (not when editing history). In `smart` mod
 | Skip | Always available | `skipped: true` — engine uses logged data only |
 
 Then: engine runs → decisions saved on the workout → existing summary modal gains a **Next time** card listing each change with reason and Undo.
+
+### 4.6 Session review: evaluate → flag → ask (`domain/evaluate`, `domain/review`)
+
+_Added 2026-12-25 at Noah's request. Replaces the tap check-in of §4.5: the app works out how the session went from reps, weight and completion, flags what was off, and asks only about what it flagged. A session that went to plan asks nothing._
+
+```
+Finish ─► evaluate(w, ctx) ─► verdict + findings ─► pickQuestions() ─► ReviewSheet (0–3 questions)
+           pure, no DOM        saved on w.review     pure                │ answers
+                                                                         ▼
+                                              resolveAnswers() ─► w.review.answers, finding.cause, w.checkin
+                                                                         └─► Phase 5B: engine (§4.2)
+```
+
+`ctx` = earlier workouts (through `core/derived`), `exMeta`, `bodyWeightAt`, `EV_RULES`. Thresholds live in `EV_RULES` under `ev.*` keys, read through `evRule(k)` the way `tfRule` reads `EST_RULES` (so `progression.overrides` can replace single values). Phase 5B folds both tables into `DEFAULT_RULES`.
+
+#### 4.6.1 What is compared
+
+Planned values come from `w.plan` (frozen at start); done values from `w.exercises`, matched by `slotId` + `p`. Working sets only: `W` and `D` sets are left out, as in §4.2.
+
+| Quantity | Planned | Done | Notes |
+|---|---|---|---|
+| Sets | planned working sets of the slot | done sets carrying that `p` | Extra sets never make up for a missing planned set |
+| Reps / seconds | the set's planned reps; blank → `rx.repMin`; neither → not scored | reps of the done set | Range schemes: floor = `repMin`, ceiling = `repMax`, so anything inside the range is on plan. Otherwise floor = ceiling = planned reps. `dur`: seconds. `dd`: distance when planned, else seconds |
+| Load | the set's planned weight; blank → the same set the last time this lift was done (`basis: 'last'`); neither → not scored | weight of the done set | `bw` / `bww` / `abw` through `effWeight` at the workout's time; on `abw` more assistance is lighter. A difference counts only at ≥ 5 % **and** at least one loadable step, so kg rounding never flags |
+| Effort | `rx.targetRpe` | highest RPE logged on the slot's working sets; an `F` set = 10 | Never required. No RPE means no effort finding |
+| Time | `plan.capSec`, `plan.estSec`, the slot's `restSec` | `end − start`; gaps between `doneAt` | A gap over 15 min is a break, not rest. Sets ticked in a burst give `noTiming` and no time evidence |
+
+#### 4.6.2 Scores and verdict
+
+- Set score = `min(done, floor) ÷ floor`; 0 for a planned set not done; 1 for a done set with nothing to score.
+- Slot `work` = mean of its set scores. Session `work` = mean over every planned working set. Half the designed reps on every set gives 0.5; so does skipping half the sets.
+- A slot has a **shortfall** when it carries `skipped`, `setsShort`, `repsShort`, `repsHalf` or `loadDown`.
+
+| Verdict | When |
+|---|---|
+| `wellBelow` | `work` ≤ 0.60 (`ev.wellBelow`) |
+| `below` | `work` < 0.90 (`ev.below`), or any severity-3 shortfall |
+| `above` | no shortfall, and at least half the scored slots are `above` or `easy` |
+| `onPlan` | everything else |
+
+#### 4.6.3 Findings
+
+Per slot:
+
+| Code | Condition | Severity |
+|---|---|---|
+| `skipped` | No planned working set done | 3 on main / secondary / skill slots, else 2 |
+| `setsShort` | Some planned working sets not done | 2; 3 when half or fewer were done |
+| `repsShort` | Done sets fell short of the floor. Minor: one set, 1–2 reps in total (R4). Major: 3+ reps in total, or 2+ sets short (R5). Timed sets: minor up to 10 % of the planned seconds | minor 2, major 3 |
+| `repsHalf` | Reps on the done sets ≤ 50 % of planned (`ev.half`) and at least 3 reps short. Replaces `repsShort` | 3 |
+| `loadDown` | Lighter than planned (see Load above) on at least half the done sets | 2; 3 at ≥ 10 % (`ev.loadFlag`) |
+| `swapped` | The lift done isn't the lift planned (replaced mid-session). Sets are compared; reps and load are not | 1; 2 the second session running |
+| `grind` | Every floor met, last-set RPE ≥ target + 1 (or ≥ 9.5, or an `F` set) | 2 |
+| `easy` | Every floor met, highest RPE ≤ target − 2 | 1 |
+| `above` | Every done set ≥ ceiling + 2 reps (`ev.overReps`), or load ≥ planned + 5 % with every floor met | 1 |
+| `repeatShort` | A severity-3 shortfall on this lift now and in the 2 sessions before it that planned it (`ev.repeatN` 3), none of them explained by `time`, `equipment` or `onPurpose` | 3 |
+| `repeatSkip` | `skipped` now and in the previous 2 runs of the same routine | 3 |
+
+Per session:
+
+| Code | Condition | Severity |
+|---|---|---|
+| `cutShort` | At least one slot skipped, and every undone planned set comes after the last done set (`tail`) | 3 |
+| `lowCompletion` | Completion < 0.8 (`ev.compWatch`) without the tail pattern | 2; 3 at ≤ 0.5 |
+| `systemic` | 3+ slots with a shortfall (`ev.sysSlots`) and they are at least half of the slots started | 3 |
+| `overTime` | Duration ≥ the cap, or ≥ 115 % of `plan.estSec` when there is no cap | 2 |
+| `strongDay` | Verdict `above` | 1 |
+
+#### 4.6.4 Evidence: what the log answers by itself
+
+Evidence tags are attached to findings. They either settle the cause without a question or decide which option is offered first.
+
+| Tag | Detected when | Effect |
+|---|---|---|
+| `firstSetMiss` | The first working set was already short | "Too heavy" is the first option |
+| `fade` | First set met its floor; the last done set has ≤ 70 % of its reps | "Ran out of gas" first |
+| `toFailure` | A short set is type `F` or RPE ≥ 9.5 | Cause `tooHeavy` from evidence, no question (still asked on `repsHalf`) |
+| `lowRpe` | A short set was logged at RPE ≤ 7 | Stopped with reps in hand: ask, "Meant to" and "Pain" first |
+| `tail` | Undone sets all sit at the end of the session | One session question replaces the per-lift ones |
+| `capHit` | Elapsed time ≥ 95 % of the cap at the last done set | With `tail`: cause `time` from evidence, shown as a statement with "Not right?" |
+| `restLong` | Median rest ≥ 150 % of the planned rest | Shown on `overTime`; no question |
+| `restShort` | Median rest ≤ 60 % of the planned rest | Shown on `fade`; "Rushed it" first |
+| `layoff` | Lift not trained for more than 14 days | Severity-2 shortfalls get cause `layoff`, no question |
+| `bwUp` | Bodyweight up ≥ 3 % since the lift's last session (`bw` / `bww` / `abw`) | Shown; first option reads "Heavier bodyweight" (→ `tooHeavy`) |
+| `jointHold` | A `pain` answer in the last 14 days (`ev.painDays`) named a joint in this slot's `movers` | "Pain" first, that joint pre-selected |
+| `deload` | `plan.deload` | Shortfalls drop one severity; `above` is not raised |
+| `noTiming` | Half or more of the `doneAt` gaps are under 5 s | Rest and cap evidence not computed |
+
+#### 4.6.5 Which questions get asked
+
+1. Candidates: findings of severity 2–3 with no cause yet, plus at most one `above` on a slot that has an `rx` target.
+2. Session first: `cutShort` asks `stopEarly`; otherwise `systemic` asks `sessionDown`. The answer spreads to the slots it explains (table below) before any per-lift question is picked.
+3. One question per slot, for its worst finding: `repeatSkip` › `repeatShort` › `skipped` › `repsHalf` › `repsShort` › `setsShort` › `loadDown` › `swapped` › `above`.
+4. Order: severity, then role (main, secondary, skill, accessory, conditioning), then size of the shortfall.
+5. At most 3 questions per workout (`ev.maxQ`); each has at most one follow-up, which doesn't count. Whatever is left stays an open flag and can be answered from the workout's History page for 7 days (`ev.askDays`).
+6. No nagging: when the same slot gets `onPurpose` or `equipment` for the same finding two sessions running, the matching "make this the plan?" action is offered once; if declined, that finding is muted on that slot for 30 days (`ev.muteDays`). This is derived from earlier reviews, not stored.
+
+| Session answer | Slots that take the cause | Still asked individually |
+|---|---|---|
+| Out of time | every tail slot and every `setsShort` slot | none |
+| Too tired · Off day | every slot with a shortfall | a main lift with both `firstSetMiss` and `repsHalf` |
+| Pain (joint) | slots whose `movers` include that joint | the others |
+| Equipment | skipped and swapped slots | slots with rep shortfalls |
+| Weights set too high | every slot with a rep shortfall | none |
+| Meant to | all | none |
+
+#### 4.6.6 Question catalog
+
+Prompts are built from the finding's numbers. Every question has Skip.
+
+| Id | Asked on | Example prompt | Options → cause | Follow-up |
+|---|---|---|---|---|
+| `stopEarly` | `cutShort` | "You stopped with 7 sets left (Row and Curl not started). What happened?" | Out of time → `time` · Too tired → `fatigue` · Pain → `pain` · Equipment taken → `equipment` · Meant to → `onPurpose` | time: "How long did you have?" (± 5 min, starts at the session's length) → `hadMin` · fatigue: Fresh / Normal / Beat up → `body` · pain: joint and severity |
+| `sessionDown` | `systemic` | "4 of 6 lifts came in under plan. What was going on?" | Off day (sleep, food, stress) → `offDay` · Still worn out from training → `fatigue` · Pain → `pain` · Weights are set too high → `tooHeavy` · Rushed it → `fatigue` | fatigue: body · pain: joint and severity |
+| `liftShort` | `repsHalf`, major `repsShort`, `setsShort` | "Bench Press: 15 of 30 planned reps at 135 lb. What happened?" | Too heavy → `tooHeavy` · Ran out of gas → `fatigue` · Pain → `pain` · Form broke down → `form` · Meant to → `onPurpose` · Logged it wrong → `logging` (opens the workout editor) | pain: joint and severity |
+| `liftSkipped` | `skipped` | "Face Pull wasn't done. Why?" | No time → `time` · Equipment taken → `equipment` · Pain → `pain` · Too tired → `fatigue` · Didn't want it → `onPurpose` | pain: joint and severity |
+| `loadDown` | `loadDown` | "Squat: 205 lb instead of the planned 225 lb. Why?" | Planned weight is too heavy → `tooHeavy` · Off day → `offDay` · Pain → `pain` · Weights not available → `equipment` · Meant to → `onPurpose` | onPurpose: "Make 205 lb the plan?" → `adoptLoad` |
+| `liftAbove` | `above` | "Pull-up: every set beat the plan by 3 reps. Was the plan…" | Too easy, raise it → `tooEasy` · Good day, keep it → `goodDay` | tooEasy: "Use today's numbers as the plan?" → `adoptLoad` / `adoptReps` (5A only; in 5B rule R1 does this) |
+| `swapped` | `swapped` at severity 2 | "You did Dumbbell Press instead of Bench Press again. Why?" | Equipment → `equipment` · Pain → `pain` · Like it better → `onPurpose` | onPurpose: "Use it in this routine from now on?" → `keepSwap` |
+| `repeatShort` | `repeatShort` | "Overhead Press has come up short 3 sessions running. Change something?" | Lower the weight 5 % → `lower5` · Lower it 10 % → `lower10` · Aim for fewer reps → `adoptReps` · Try a variation → `swapVariation` (picker opens on its family) · Keep trying | — |
+| `repeatSkip` | `repeatSkip` | "You've skipped Copenhagen Plank 3 times in a row. Keep it?" | Remove it from the routine → `removeSlot` · Swap it → `swapVariation` · Keep it | — |
+| `effort` | A clean session, only in `always` mode | "How hard was that?" | Easy · Solid · Hard · Maxed → `effort` 5 / 7 / 9 / 10 | — |
+
+- **Causes on the pattern questions:** on `repeatShort`, lowering the weight or the reps records cause `tooHeavy`; "Try a variation" and "Keep trying" record none. On `repeatSkip`, Remove and Swap record `onPurpose`; "Keep it" records none and the question waits 30 days before it can come back.
+- **Pain follow-up:** joint chips (the slot's `movers` first; all nine on a session question) and severity: 1 noticed it · 2 it limited the lift · 3 had to stop. Wording per X6: at severity 3, or the same joint in 3 sessions within 14 days, the card adds one line suggesting a professional look at it. No diagnosis.
+- **Actions (`act`)** are the user's own routine edits, made with the normal `save()` so Undo covers them: `adoptLoad` / `adoptReps` / `lower5` / `lower10` rewrite the planned weight or reps of that slot's working sets (decreases round down to a loadable weight, never below the bar); `keepSwap` and `swapVariation` change the slot's exercise and keep its `slotId`; `removeSlot` removes it. An example routine is saved as your own first. From 5B on, a slot that has an `rx` takes load changes in its lift state instead of the routine (AD-4).
+
+#### 4.6.7 Cause → what it changes
+
+Phase 5A records the cause and shows it. Phase 5B feeds it to the §4.2 engine through `checkin`.
+
+| Cause | Written to `checkin` | Engine effect in 5B |
+|---|---|---|
+| `tooHeavy` | `flags += { slotId, exId, tag: 'tooHeavy' }` | R5 |
+| `tooEasy` | `flags += tooEasy` | R1 |
+| `form` | `flags += tooTechnical` | R7 |
+| `pain` | `flags += pain`, `joints` | R8 |
+| `time` | `stop: 'time'`, `hadMin` | R9: no stall, time-fit |
+| `fatigue` on the session | `stop: 'fatigue'` when sets were left, `body` | Undone sets count as misses; input to R10 |
+| `fatigue` on one lift | — | R4 hold. With `restShort`: no stall, and a suggestion to lengthen the rest |
+| `offDay` | `offDay: true` | Hold every short slot, no stall. A second off day within 3 sessions counts toward R10 |
+| `equipment` | `stop: 'equipment'`, or `ignore += slotId` | Slot ignored |
+| `onPurpose`, `logging`, `other` | `ignore += slotId` | Slot ignored: no progress, no stall |
+| `goodDay` | — | R2 as logged |
+| `layoff` (evidence) | — | R11 |
+| No answer | — | Data only: R1–R5 as written in §4.2 |
+
+`checkin.effort` = the `effort` answer when there is one; else the mean of the highest logged RPE of each main and secondary slot when at least two have one; otherwise left out. `checkin.at` = `review.closedAt`.
+
+#### 4.6.8 By kind of session
+
+| Session | Evaluated | Questions |
+|---|---|---|
+| Strength routine | Everything above | Up to 3 |
+| Daily routine (`w.daily`, e.g. Daily Base) | Completion, `skipped`, `repeatSkip` | At most 1, and only at completion ≤ 0.5 or on `repeatSkip` |
+| Mobility flow (`kind: 'mobility'`); warm-up and cool-down drills inside a lifting session | Completion only (those drills aren't in `plan`) | None |
+| Interval blocks | Per block: rounds done ÷ rounds planned as `setsShort`. A missed EMOM round is an undone set. AMRAP is never short | `stopEarly` only |
+| Repeat of a past workout | Same as a routine; the plan is what was done last time | Up to 3 |
+| Empty workout, patch-file import, history before Phase 1B | Not evaluated | None |
 
 ---
 
@@ -615,8 +839,18 @@ RoutineEditor (ui/template) +
 WorkoutScreen (ui/workout) +
 ├─ TopBar += CapMeter                elapsed vs cap
 ├─ ExBlock += TargetHint             "Target 8–12 @ RPE 8" · auto badge when the engine changed it
+│            += LastTimeNote          "Last time: 5, 5, 5 of 10 · too heavy" when the lift was flagged in its last session (5A)
 ├─ IntervalRunner (ui/intervals)     round n/N · work/rest clock · logs one set per round
-└─ Finish → CheckinSheet → Summary + NextTimeCard
+└─ Finish → Summary
+   ├─ ReviewCard (ui/review, 5A)     verdict line · finding rows by severity, each with its cause once known · "Answer n questions"
+   ├─ ReviewSheet (5A)               opens over the summary when questions were picked
+   │  └─ QuestionCard × ≤3           prompt with the numbers · option chips · one follow-up (joint + severity · minutes · body · action) · Skip
+   └─ NextTimeCard (5B)
+
+History (ui/history) +
+├─ WorkoutCard += FlagPill           "Below plan · 2 flags" · "Cut short" · nothing when on plan
+└─ WorkoutDetail += ReviewCard       findings, causes, open questions (answerable for 7 days)
+                  += SetMarker       planned → done on each short or lighter set ("10 → 5"), ▲ on sets above plan
 
 AuditWizard (ui/audit)               7 steps + review
 ├─ Goal · Experience · Equipment · Schedule · TimeCap · Modality · Limits & skills
@@ -641,7 +875,7 @@ Progress +
 
 ## 6. Phased Build Roadmap
 
-Dependency order: **1A → 1B → 2 → 3 → 4A → 4B → 5**. Each phase leaves the app shippable.
+Dependency order: **1A → 1B → 2 → 3 → 4A → 4B → 5A → 5B**. 5A needs only 1B and 4A, so it can be built before 4B. Each phase leaves the app shippable.
 
 ### Phase 1 — Foundation (two threads)
 
@@ -788,18 +1022,68 @@ Depends on 1B (meta) and 2 (schedule for "today's movers", mobility goal kind).
 - **Edge cases:** no equipment at all · 2 days with a 20-min cap (must still produce a valid plan) · a limitation removes every candidate for a pattern (fall back to the nearest pattern, flag it in the preview) · skill selected without the needed equipment · re-running the audit with a program active · user deletes a generated routine (program shows the gap) · kg users (loads rounded in kg plates).
 - **Accept:** every modality × days (2–6) × cap combination generates without error in tests and fits the cap · generated routines open and run in the existing logger with no special casing · "Linear 5×5" day A/B alternate correctly on the calendar across a missed day.
 
-### Phase 5 — Check-in and auto-regulation
+### Phase 5 — Session review and auto-regulation (two threads)
 
-Depends on 1B (`plan`), 4A (`rx`, time-fit). Works best after 4B but does not require it.
+_Redesigned 2026-12-25 (Noah's request). The tap check-in of §4.5 is replaced by the automatic session review of §4.6. 5A can ship and be used by itself; 5B makes the app act on it._
 
-- [ ] `ui/checkin` per §4.5; "Finish" with undone planned sets sets `status`.
-- [ ] `domain/rules` (`DEFAULT_RULES`, overrides) and `domain/autoreg`: `evaluate(workout, liftStates, rules) → decisions`, `rebuildLiftStates(workouts)`, compose in `newWorkoutFromTemplate`.
+**5A · Session review: evaluate, flag, ask** (depends on 1B `plan`; uses 4A `rx` when a slot has one, but works without)
+
+- [ ] `domain/evaluate.js` (manifest: after `domain/timefit.js`): `EV_RULES` and `evRule(k)`; `evTargets(planSlot)` (floor, ceiling, load basis per set); `evaluate(w, ctx) → { verdict, work, findings }` per §4.6.1–4.6.4 and §4.6.8; `evTrend(exId, before)` re-evaluates the 2 earlier sessions that planned the lift, memoised in `core/derived`.
+- [ ] `domain/review.js`: `QUESTIONS` (§4.6.6); `pickQuestions(review, ctx)` per §4.6.5; `resolveAnswers(w, answers)` (sets causes, spreads the session answer, writes `checkin` per §4.6.7); `findingText(f)` (one plain sentence per finding, used by every card); `applyReviewAct(answer)` for the routine edits.
+- [ ] `domain/plan.js`: `finishPlanFields` stores `w.review`. `status` becomes `cutShort` when `stopEarly` is answered with a reason or `capHit` settles it; otherwise `completed` / `partial` as today.
+- [ ] `ui/review.js`: `ReviewCard`, `ReviewSheet`, `FlagPill`, `SetMarker`, `LastTimeNote` (§5).
+- [ ] `ui/workout.js`: Finish shows the summary with the `ReviewCard` on top; when questions were picked and `autoreg.checkin !== 'off'`, the `ReviewSheet` opens over it. Saving an edited past workout re-evaluates and keeps the answers whose finding `key` still exists.
+- [ ] `ui/history.js`: `FlagPill` on workout cards; `ReviewCard` and `SetMarker`s on the workout page; open questions answerable there for 7 days.
+- [ ] Settings → Training: "Session review" with three choices on the existing `autoreg.checkin`: Ask when something's off (`smart`) · Always ask (`always`) · Flags only (`off`).
+- [ ] `domain/undo-text.js`: names for "Answered session review" and each `act`.
+- [ ] Tests: `tests/evaluate.test.mjs`, `tests/review.test.mjs`; Playwright smoke incl. the rollback check.
+- **No change to:** stored v1 fields, `dropUndone` / `undone`, `completionOf`, XP, PRs, the native bridge, the changes-file grammar. No routine or prescription changes except an `act` the user taps.
+- **Edge cases:**
+  - Planned reps blank: use `rx.repMin`; with neither, the slot is scored on sets only. Planned weight blank: compare with the same set last time (`basis: 'last'`); a lift never done before has no load finding.
+  - Routine reps are prefilled in the logger, so a set ticked without correcting the number logs the planned reps and reads as on plan. Not detectable; "Logged it wrong" and editing the workout are the way back.
+  - Extra sets and added exercises (no `p`): never offset a shortfall; they count toward `above` only when every planned set met its floor.
+  - A planned set deleted mid-session, or an exercise removed: counts as not done. Replaced exercise: `swapped`, `slotId` kept, reps and load not compared.
+  - Same lift in two slots: each slot is judged by itself; `repeatShort` follows the lift, `repeatSkip` the slot.
+  - Low-rep sets: 1 rep short on one heavy triple is minor, not `repsHalf` (needs 3+ reps short).
+  - Rep ranges: 8 reps logged against "8–12" is on plan even when 10 was prefilled.
+  - `F` sets and RPE ≥ 9.5 on a short set settle the cause without a question; RPE ≤ 7 on a short set forces one.
+  - kg users: the 5 % + one-step tolerance must not flag 60 kg against a planned 135 lb.
+  - `abw` lifts (more assistance = lighter), `bww` with 0 planned added load, `bw` after a ≥ 3 % bodyweight change.
+  - Timed holds and `dd` sets; interval blocks (EMOM missed rounds, AMRAP never short, Tabata by sets).
+  - Sets ticked in a burst at the end: `noTiming`, no rest or cap evidence, no `overTime`.
+  - Session with a warm-up flow or cool-down: those drills are outside `plan` and are ignored.
+  - Daily routines and mobility flows follow §4.6.8, so Daily Base never becomes a questionnaire.
+  - Deload sessions (`plan.deload`, 5B) drop one severity.
+  - Finish with no sets done: verdict `wellBelow`, `cutShort`, one `stopEarly` question.
+  - Sheet closed or app killed mid-questions: `skipped: true`, findings kept, questions stay open in History.
+  - "Finished by mistake? Undo and keep going": the review leaves with the undo; finishing again re-evaluates and keeps answers by `key`.
+  - Editing a past workout so a finding disappears drops that finding and its answer; a new finding on an old workout is shown but not asked.
+  - `logging` answer: opens the editor on that workout; saving re-evaluates.
+  - `act` on an example routine, on a routine deleted since, or on a workout with no routine (repeat, empty): offer "Save as routine" or hide the action.
+  - History before this phase: no `review`; trends re-evaluate those workouts when they have a `plan`.
+  - Backup import, cloud load, changes files: `review` travels inside the workout; nothing to rebuild.
+- **Accept:**
+  - Noah's example: a slot planned 3 × 10 at 135 lb, logged 5, 5, 5 → slot `work` 0.5, `repsHalf` at severity 3, verdict `below` (`wellBelow` when it is the routine's only lift), `liftShort` asked with "15 of 30 planned reps at 135 lb"; answering Too heavy stores the cause and `checkin.flags` gets `tooHeavy`.
+  - A session logged exactly to plan → no findings, no sheet, the summary says "On plan".
+  - Stopping after 3 of 6 exercises at 58 min of a 60-min cap → `cutShort` with cause `time` from evidence and no per-lift question.
+  - Table-driven tests cover every row of §4.6.3, §4.6.4, the spread table of §4.6.5 and §4.6.7; never more than `ev.maxQ` questions; `evaluate` run twice gives identical output.
+  - Fixing the reps of a flagged workout in History removes the finding and its answer.
+  - A Daily routine at 100 % asks nothing; at 40 % it asks exactly one question.
+  - Workouts without `plan` get no `review`; all existing tests still pass; rollback check passes with a reviewed workout in storage.
+- **Ships as:** page only (G3). Push to `main`; the artifact republish stays on hold for the reason in HANDOFF §7.
+
+**5B · Act on the review: auto-regulation** (depends on 5A, 4A `rx`, time-fit)
+
+- [ ] First step: find out whether the web artifact still holds the 2026-12-09 Phase 5 build (`PHASE5_NOTES.md` in the project files). If it does, port `domain/rules`, `domain/autoreg`, `ui/nexttime` and `tests/autoreg.test.mjs` from it and leave `ui/checkin` behind. If not, build them from §4.2.
+- [ ] `domain/rules` (`DEFAULT_RULES` = `EST_RULES` + `EV_RULES` + `ar.*`, overrides) and `domain/autoreg`: `evaluate(workout, liftStates, rules) → decisions`, `rebuildLiftStates(workouts)`, compose in `newWorkoutFromTemplate`.
+- [ ] Engine input is `checkin` as written by `resolveAnswers` (§4.6.7), including the new `offDay` and `ignore`. Unanswered findings fall back to the data-only rules.
 - [ ] `NextTimeCard` with per-decision Undo; auto badge in the logger; per-slot lock; `confirm` mode.
 - [ ] Time loop: R9 → fit ladder → restore after 2 spare sessions; live prompt at 85 % of cap with sets remaining ("Superset the rest / drop to 2 sets / keep going").
 - [ ] Deload proposal (R10) and layoff ramp (R11).
-- [ ] Recompute when the most recent session of a lift is edited or deleted.
-- **Edge cases:** check-in skipped · no RPE logged anywhere · user did more than planned (extra sets, heavier load: evaluate planned sets, then adopt the heavier load as the new baseline if R2 holds) · exercise replaced mid-session (decisions go to the lift actually done) · same lift twice in one session · same lift in two routines · bodyweight change ≥ 3 % between sessions for `bw`/`bww` lifts · deload rounds below the bar · example routine (lift-level progression works; time-fit asks to save it as your own first) · workouts imported by patch file (no `plan`, ignored) · undo after the next session has already started.
-- **Accept:** table-driven tests cover every rule row and the precedence order · replaying the full history twice yields identical `liftStates` · deleting the latest session restores the previous prescription · a session stopped for time produces no stall and a fitted next session · nothing changes for routines without `rx`.
+- [ ] `repeatShort` answers (`lower5`, `lower10`) and `adoptLoad` go to the lift state for slots with an `rx`, not the routine.
+- [ ] Recompute when the most recent session of a lift is edited or deleted, or its review is answered later from History.
+- **Edge cases:** review skipped · no RPE logged anywhere · user did more than planned (extra sets, heavier load: evaluate planned sets, then adopt the heavier load as the new baseline if R2 holds) · exercise replaced mid-session (decisions go to the lift actually done) · same lift twice in one session · same lift in two routines · bodyweight change ≥ 3 % between sessions for `bw`/`bww` lifts · deload rounds below the bar · example routine (lift-level progression works; time-fit asks to save it as your own first) · workouts imported by patch file (no `plan`, ignored) · undo after the next session has already started · a question answered days later changes a decision the next session already used (that session keeps its sets; the change applies from the one after).
+- **Accept:** table-driven tests cover every rule row and the precedence order · replaying the full history twice yields identical `liftStates` · deleting the latest session restores the previous prescription · a session stopped for time produces no stall and a fitted next session · an `offDay` answer holds without a stall · nothing changes for routines without `rx`.
 
 ### Kickoff prompt for each Opus thread
 
@@ -822,6 +1106,8 @@ Depends on 1B (`plan`), 4A (`rx`, time-fit). Works best after 4B but does not re
 
 Out of scope for all five phases: native Android changes, automatic phone↔web sync, nutrition tracking beyond a countable daily goal, wearable/heart-rate input, AI-written programs.
 
+Not in 5A or 5B: prompts during the workout itself (for example offering a lighter weight straight after a set comes in at half its reps). A candidate for a later phase once the review's flags have been in use for a few weeks.
+
 ---
 
 ## 8. Decisions needed before building
@@ -832,3 +1118,6 @@ Out of scope for all five phases: native Android changes, automatic phone↔web 
 | D2 | Delete the stray duplicate `.github/workflows/.github/workflows/android.yml`? | Leave it |
 | D3 | Use bodyweight **at the time of each workout** for bodyweight-lift volume and e1RM. Stored data does not change, but past charts and lifetime volume for those lifts will shift | Yes |
 | D4 | Auto-regulation applies changes automatically with Undo (`apply:'auto'`), rather than asking each time | Auto |
+| D5 (2026-12-25) | After the review flags and asks (5A), should the app also change the next session's weights and reps from the answers (5B)? | Build 5A first; 5B follows as planned |
+| D6 (2026-12-25) | Daily routines such as Daily Base: at most one question, only when half or less was done or a drill was skipped 3 times running. Mobility flows never ask | Yes |
+| D7 (2026-12-25) | At most 3 questions per workout; a workout that went to plan asks nothing | Yes |
